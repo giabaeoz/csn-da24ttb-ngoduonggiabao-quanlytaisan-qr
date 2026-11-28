@@ -279,9 +279,9 @@ if ($thietBiVuaQuet !== '') {
                                     <tr class="<?= $daTra ? 'bg-light text-muted' : ($laThietBiVuaQuet ? 'table-active' : '') ?>"
                                         id="hang_tb_<?= (int)$it['id'] ?>"
                                         <?php if ($daTra): ?>
-                                        data-da-tra-ma="<?= e($it['ma_tai_san']) ?>"
-                                        data-da-tra-qr="<?= e($it['ma_qr']) ?>"
-                                        data-da-tra-ten="<?= e($it['ten_tai_san']) ?>"
+                                            data-da-tra-ma="<?= e($it['ma_tai_san']) ?>"
+                                            data-da-tra-qr="<?= e($it['ma_qr']) ?>"
+                                            data-da-tra-ten="<?= e($it['ten_tai_san']) ?>"
                                         <?php endif; ?>>
                                         <td class="text-center text-nowrap">
                                             <?php if (!$daTra): ?>
@@ -514,9 +514,9 @@ if ($thietBiVuaQuet !== '') {
     }
 
     <?php if ($thongBaoLoiTimKiem !== ''): ?>
-        window.addEventListener('DOMContentLoaded', function() {
-            hienThongBaoQuet(<?= json_encode($thongBaoLoiTimKiem, JSON_UNESCAPED_UNICODE) ?>, 'loi');
-        });
+    window.addEventListener('DOMContentLoaded', function () {
+        hienThongBaoQuet(<?= json_encode($thongBaoLoiTimKiem, JSON_UNESCAPED_UNICODE) ?>, 'loi');
+    });
     <?php endif; ?>
 
     function capNhatPreviewTra() {
