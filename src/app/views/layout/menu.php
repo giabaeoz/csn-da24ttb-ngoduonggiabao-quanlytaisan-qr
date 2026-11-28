@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Thanh điều hướng Sidebar bên trái - Bám sát phác thảo
+ * Thanh điều hướng sidebar bên trái.
  */
 
 declare(strict_types=1);
@@ -18,16 +18,21 @@ $duongDanHienTai = $_SERVER['PHP_SELF'] ?? '';
 $nguoiDung = nguoi_dung_hien_tai();
 $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
 ?>
-<aside class="sidebar-app">
+<aside class="sidebar-app" id="sidebarApp">
     <div class="sidebar-dau">
-        <div class="d-flex align-items-center gap-3">
-            <div class="logo-box">
-                <img src="<?= url('assets/images/logo-he-thong.jpg') ?>" alt="Logo TÀI SẢN QR" class="logo-anh" width="36" height="36">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="logo-box">
+                    <img src="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/images/logo-he-thong.png')) ?>" alt="Logo TÀI SẢN QR" class="logo-anh" width="52" height="52">
+                </div>
+                <div class="min-w-0">
+                    <div class="ten-he-thong">HỆ THỐNG QUẢN LÝ BẰNG MÃ QR</div>
+                    <div class="ten-phong-truc"><?= e($tenPhong) ?></div>
+                </div>
             </div>
-            <div>
-                <div class="ten-he-thong">TÀI SẢN QR</div>
-                <div class="ten-phong-truc"><?= e($tenPhong) ?></div>
-            </div>
+            <button type="button" id="btnDongMenuMobile" class="nut-dong-menu-mobile d-inline-flex d-lg-none" aria-label="Đóng menu">
+                <?= icon('x', 'bieu-tuong') ?>
+            </button>
         </div>
     </div>
 
@@ -135,11 +140,5 @@ $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
             </div>
         <?php endif; ?>
     </nav>
-
-    <div class="sidebar-song-bg" aria-hidden="true">
-        <svg viewBox="0 0 248 120" fill="none" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 60 C80 20 160 90 248 40 L248 120 L0 120 Z" fill="rgba(255, 255, 255, 0.05)" />
-            <path d="M0 80 C90 50 170 110 248 70 L248 120 L0 120 Z" fill="rgba(255, 255, 255, 0.07)" />
-        </svg>
-    </div>
 </aside>
+<div class="lop-phu-sidebar-mobile d-lg-none" id="lopPhuSidebarMobile" aria-hidden="true"></div>

@@ -52,11 +52,8 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
                 <?= icon('users') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)($thongKe['tong_so'] ?? 0)) ?></div>
+                <div class="so-lieu"><?= number_format((int)($thongKe['tong_so'] ?? 0), 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Tổng tài khoản</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('users') ?>
             </div>
         </div>
     </div>
@@ -66,11 +63,8 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
                 <?= icon('check-circle-2') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)($thongKe['dang_hoat_dong'] ?? 0)) ?></div>
+                <div class="so-lieu"><?= number_format((int)($thongKe['dang_hoat_dong'] ?? 0), 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Đang hoạt động</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('check-circle-2') ?>
             </div>
         </div>
     </div>
@@ -80,11 +74,8 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
                 <?= icon('user-cog') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)($thongKe['nhan_vien'] ?? 0)) ?></div>
+                <div class="so-lieu"><?= number_format((int)($thongKe['nhan_vien'] ?? 0), 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Nhân viên trực</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('user-cog') ?>
             </div>
         </div>
     </div>
@@ -94,11 +85,8 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
                 <?= icon('lock') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)($thongKe['tam_khoa'] ?? 0)) ?></div>
+                <div class="so-lieu"><?= number_format((int)($thongKe['tam_khoa'] ?? 0), 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Tạm khóa</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('lock') ?>
             </div>
         </div>
     </div>

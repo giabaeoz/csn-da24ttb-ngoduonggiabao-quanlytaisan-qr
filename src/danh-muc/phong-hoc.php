@@ -85,9 +85,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Tìm kiếm lọc
+// Tìm kiếm lọc (giới hạn phạm vi phòng trực nếu không phải Quản trị viên)
 $tuKhoa = trim((string)($_GET['q'] ?? ''));
-$danhSachPhongHoc = phong_hoc_danh_sach(false, $tuKhoa !== '' ? $tuKhoa : null);
+$nguoiDungPh = nguoi_dung_hien_tai();
+$phongTrucPhamVi = ($nguoiDungPh && $nguoiDungPh['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDungPh['phong_truc_id']))
+    ? (int)$nguoiDungPh['phong_truc_id']
+    : null;
+$danhSachPhongHoc = phong_hoc_danh_sach(false, $tuKhoa !== '' ? $tuKhoa : null, $phongTrucPhamVi);
 
 // Nạp giao diện
 require dirname(__DIR__) . '/app/views/danh-muc/phong-hoc.php';

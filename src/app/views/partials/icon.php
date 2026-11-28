@@ -54,3 +54,42 @@ if (!function_exists('minh_hoa_hop_trong')) {
             . '</div>';
     }
 }
+
+if (!function_exists('tai_san_anh_nho')) {
+    /**
+     * Hiển thị ảnh thu nhỏ đại diện của thiết bị (có bấm phóng to), tự rơi về biểu tượng mặc định nếu chưa có ảnh.
+     */
+    function tai_san_anh_nho(?string $hinhAnh, string $tenTaiSan = '', int $kichThuoc = 40): string
+    {
+        $urlAnh = null;
+        if ($hinhAnh !== null && trim($hinhAnh) !== '') {
+            if (function_exists('tai_san_lay_url_anh')) {
+                $urlAnh = tai_san_lay_url_anh($hinhAnh);
+            } else {
+                $duongDan = ltrim(str_replace('\\', '/', trim($hinhAnh)), '/');
+                if (is_file(dirname(__DIR__, 3) . '/' . $duongDan)) {
+                    $urlAnh = url($duongDan);
+                }
+            }
+        }
+
+        $style = sprintf('width:%dpx;height:%dpx;background-color:#f8fafc;', $kichThuoc, $kichThuoc);
+        if ($urlAnh !== null) {
+            return sprintf(
+                '<a href="%s" target="_blank" title="Bấm xem ảnh phóng to" class="flex-shrink-0 d-block border rounded overflow-hidden shadow-sm" style="%s">'
+                . '<img src="%s" alt="%s" class="w-100 h-100 object-fit-cover">'
+                . '</a>',
+                e($urlAnh),
+                $style,
+                e($urlAnh),
+                e($tenTaiSan)
+            );
+        }
+
+        return sprintf(
+            '<div class="flex-shrink-0 d-flex align-items-center justify-content-center border rounded bg-light text-muted" style="%s" title="Chưa có ảnh nhận diện">%s</div>',
+            $style,
+            icon('package', 'bieu-tuong-sm text-secondary')
+        );
+    }
+}

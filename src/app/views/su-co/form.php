@@ -55,22 +55,27 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         <label class="nhan-truong">Thiết bị gặp sự cố <span class="text-danger">*</span></label>
                         
                         <div id="theThietBiChon" class="<?= $taiSanChon ? '' : 'd-none' ?> p-3 bg-light rounded border mb-2">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="fw-bold font-monospace text-primary fs-6" id="viewMaTaiSan">
-                                        <?= e($taiSanChon['ma_tai_san'] ?? '') ?>
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div id="viewAnhTaiSan">
+                                        <?= tai_san_anh_nho($taiSanChon['hinh_anh'] ?? null, (string)($taiSanChon['ten_tai_san'] ?? ''), 54) ?>
                                     </div>
-                                    <div class="fw-semibold text-dark fs-6 mt-1" id="viewTenTaiSan">
-                                        <?= e($taiSanChon['ten_tai_san'] ?? '') ?>
-                                    </div>
-                                    <div class="small text-muted mt-1" id="viewMoTaPhu">
-                                        <?php if ($taiSanChon): ?>
-                                            Phòng trực: <strong><?= e($taiSanChon['ten_phong_truc'] ?? '') ?></strong> &bull;
-                                            Vị trí: <strong><?= e($taiSanChon['ma_phong'] ?? 'Kho trực') ?></strong>
-                                        <?php endif; ?>
+                                    <div>
+                                        <div class="fw-bold font-monospace text-primary fs-6" id="viewMaTaiSan">
+                                            <?= e($taiSanChon['ma_tai_san'] ?? '') ?>
+                                        </div>
+                                        <div class="fw-semibold text-dark fs-6 mt-1" id="viewTenTaiSan">
+                                            <?= e($taiSanChon['ten_tai_san'] ?? '') ?>
+                                        </div>
+                                        <div class="small text-muted mt-1" id="viewMoTaPhu">
+                                            <?php if ($taiSanChon): ?>
+                                                Phòng trực: <strong><?= e($taiSanChon['ten_phong_truc'] ?? '') ?></strong> -
+                                                Vị trí: <strong><?= e($taiSanChon['ma_phong'] ?? 'Kho trực') ?></strong>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-phu text-danger" onclick="huyChonThietBi()">
+                                <button type="button" class="btn btn-sm btn-phu text-danger flex-shrink-0" onclick="huyChonThietBi()">
                                     Đổi thiết bị
                                 </button>
                             </div>
@@ -90,11 +95,13 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 <select class="o-nhap" id="selectTaiSan" onchange="chonTaiSanTuSelect(this)">
                                     <option value="">-- Chọn thiết bị từ danh sách --</option>
                                     <?php foreach ($danhSachTaiSan as $ts): ?>
+                                        <?php $urlAnhOpt = !empty($ts['hinh_anh']) ? (tai_san_lay_url_anh($ts['hinh_anh']) ?? '') : ''; ?>
                                         <option value="<?= (int)$ts['id'] ?>" 
                                                 data-ma="<?= e($ts['ma_tai_san']) ?>" 
                                                 data-ten="<?= e($ts['ten_tai_san']) ?>"
                                                 data-vitri="<?= e($ts['ma_phong'] ?? 'Kho trực') ?>"
                                                 data-phongtruc="<?= e($ts['ten_phong_truc'] ?? '') ?>"
+                                                data-anh="<?= e($urlAnhOpt) ?>"
                                                 <?= ((int)$duLieu['tai_san_id'] === (int)$ts['id']) ? 'selected' : '' ?>>
                                             <?= e($ts['ma_tai_san']) ?> - <?= e($ts['ten_tai_san']) ?> (<?= e($ts['ten_loai_tai_san'] ?? '') ?>)
                                         </option>
@@ -167,14 +174,18 @@ function chonTaiSanTuSelect(sel) {
     const opt = sel.options[sel.selectedIndex];
     if (!opt || !opt.value) return;
 
-    hienThiTheThietBi(opt.value, opt.dataset.ma, opt.dataset.ten, opt.dataset.vitri, opt.dataset.phongtruc);
+    hienThiTheThietBi(opt.value, opt.dataset.ma, opt.dataset.ten, opt.dataset.vitri, opt.dataset.phongtruc, opt.dataset.anh || '');
 }
 
-function hienThiTheThietBi(id, ma, ten, vitri, phongtruc) {
+function hienThiTheThietBi(id, ma, ten, vitri, phongtruc, urlAnh) {
     document.getElementById('inputTaiSanId').value = id;
     document.getElementById('viewMaTaiSan').textContent = ma;
     document.getElementById('viewTenTaiSan').textContent = ten;
-    document.getElementById('viewMoTaPhu').innerHTML = 'Phòng trực: <strong>' + (phongtruc || 'Kho trực') + '</strong> &bull; Vị trí: <strong>' + (vitri || 'Kho trực') + '</strong>';
+    document.getElementById('viewMoTaPhu').innerHTML = 'Phòng trực: <strong>' + (phongtruc || 'Kho trực') + '</strong> - Vị trí: <strong>' + (vitri || 'Kho trực') + '</strong>';
+    const anhEl = document.getElementById('viewAnhTaiSan');
+    if (anhEl && typeof window.renderAnhThietBi === 'function') {
+        anhEl.innerHTML = window.renderAnhThietBi(urlAnh || '', ten, 54);
+    }
 
     document.getElementById('theThietBiChon').classList.remove('d-none');
     document.getElementById('khungChonThietBi').classList.add('d-none');

@@ -1,5 +1,5 @@
 -- =====================================================================
--- HỆ THỐNG QUẢN LÝ MƯỢN – TRẢ VÀ KIỂM KÊ TÀI SẢN BẰNG MÃ QR (QLTS-QR)
+-- HỆ THỐNG QUẢN LÝ MƯỢN - TRẢ VÀ KIỂM KÊ TÀI SẢN BẰNG MÃ QR (QLTS-QR)
 -- DỮ LIỆU MẪU MÔI TRƯỜNG THỰC TẾ TRƯỜNG ĐẠI HỌC
 -- MÃ HÓA: UTF-8 / utf8mb4
 -- =====================================================================
@@ -33,7 +33,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 INSERT INTO `phong_truc` (`id`, `ma_phong_truc`, `ten_phong_truc`, `vi_tri`, `dang_hoat_dong`) VALUES
 (1, 'D6',      'Phòng trực thiết bị D6',      'Tầng trệt tòa D6',      1),
 (2, 'B2',      'Phòng trực thiết bị B2',      'Tầng trệt tòa B2',      1),
-(3, 'VICTORY', 'Phòng trực khu Victory',      'Tòa nhà Victory',       1);
+(3, 'E',       'Phòng trực khu E',            'Khu E',                 1);
 
 -- ---------------------------------------------------------------------
 -- 2. DỮ LIỆU PHÒNG HỌC (Kèm thông tin hãng, model các thiết bị gắn cố định)
@@ -54,7 +54,7 @@ INSERT INTO `phong_hoc` (`id`, `ma_phong`, `ten_phong`, `toa_nha`, `tang`, `thie
 (5, 'B71.201', 'Phòng đa phương tiện B71.201',    'B71', '2', 
     '[{"ten": "Máy lạnh", "hang": "Daikin", "model": "FTV35B"}, {"ten": "Máy chiếu", "hang": "Epson", "model": "EB-2250U"}, {"ten": "Dàn âm thanh", "hang": "Shure", "model": "SVX24"}]', 1),
 
-(6, 'D6.201',  'Phòng thực hành D6.201',          'D6',  '2', 
+(6, 'D61.201',  'Phòng thực hành D61.201',          'D6',  '2', 
     '[{"ten": "Máy lạnh", "hang": "Panasonic", "model": "CU-N9"}, {"ten": "Máy chiếu", "hang": "Sony", "model": "VPL-EX435"}]', 1);
 
 -- ---------------------------------------------------------------------
@@ -115,7 +115,7 @@ INSERT INTO `tai_san` (
      'Sony', 'VPL-EX435', NULL, NULL, 'TOT', 'SAN_SANG', '2025-03-01', 'Máy chiếu độ sáng 3200 Lumens', 'LINH_HOAT', NULL),
 
 (9,  'RMC-02', 'RMC-02', 'Remote máy chiếu Sony',             2, 2, 
-     'Sony', 'VPL-EX435', 6, NULL, 'TOT', 'SAN_SANG', '2025-03-05', 'Tem dán D6.201, dùng cho phòng có máy chiếu Sony', 'THEO_THIET_BI', NULL),
+     'Sony', 'VPL-EX435', 6, NULL, 'TOT', 'SAN_SANG', '2025-03-05', 'Tem dán D61.201, dùng cho phòng có máy chiếu Sony', 'THEO_THIET_BI', NULL),
 
 (10, 'MIC-02', 'MIC-02', 'Micro không dây Soundking SK-12',   3, 2, 
      'Soundking', 'SK-12', 3, NULL, 'TOT', 'SAN_SANG', '2025-03-10', 'Bộ thu 2 kênh, tương thích âm thanh Soundking (B31.103/B71.101)', 'THEO_THIET_BI', NULL),
@@ -126,7 +126,7 @@ INSERT INTO `tai_san` (
 (12, 'OCD-02', 'OCD-02', 'Ổ cắm điện đa năng Comet 5m',       6, 2, 
      'Comet', '4L5M', NULL, NULL, 'TOT', 'SAN_SANG', '2025-03-15', 'Ổ cắm 4 lỗ 3 chấu', 'LINH_HOAT', NULL),
 
--- Tài sản thuộc phòng trực Victory (id: 3)
+-- Tài sản thuộc phòng trực khu E (id: 3)
 (13, 'MC-04',  'MC-04',  'Máy chiếu hội thảo Epson EB-2250U', 1, 3, 
      'Epson', 'EB-2250U', NULL, NULL, 'TOT', 'SAN_SANG', '2025-04-01', 'Máy chiếu độ phân giải cao hội thảo', 'LINH_HOAT', NULL),
 

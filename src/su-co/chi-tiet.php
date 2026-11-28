@@ -54,7 +54,8 @@ if (la_post()) {
 
 // Tải lại thông tin mới nhất
 $suCo = su_co_tim_theo_id($id);
-$danhSachPhongHoc = phong_hoc_danh_sach(true);
+$phongTrucSuCoId = (int)($suCo['phong_truc_id'] ?? ($nguoiDung['phong_truc_id'] ?? 0));
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucSuCoId > 0 ? $phongTrucSuCoId : null);
 
 $tieuDeTrang = 'Chi tiết sự cố: ' . $suCo['ma_su_co'];
 require dirname(__DIR__) . '/app/views/su-co/chi-tiet.php';

@@ -23,6 +23,9 @@ if ($laDangMuon && !empty($phieu['han_tra'])) {
 }
 
 $dsChiTiet = $phieu['chi_tiet'] ?? [];
+
+// Tên đã chứa sẵn mã (ví dụ "Phòng học D61.202" và mã "D61.202") thì không lặp lại
+$tenChuaMa = static fn(string $ten, string $ma): bool => $ma !== '' && mb_stripos($ten, $ma) !== false;
 $tongThietBi = count($dsChiTiet);
 $chuaTraCount = 0;
 foreach ($dsChiTiet as $item) {
@@ -61,12 +64,21 @@ foreach ($dsChiTiet as $item) {
     </div>
 </div>
 
+<?php if (!empty($phieu['nguoi_muon_id']) && !empty($_GET['tu_nguoi_muon'])): ?>
+    <div class="mb-3 no-print">
+        <a href="<?= url('nguoi-muon/chi-tiet.php?id=' . (int)$phieu['nguoi_muon_id']) ?>" class="btn btn-phu btn-sm">
+            <?= icon('arrow-left', 'bieu-tuong-sm') ?>
+            <span>Quay về hồ sơ người mượn</span>
+        </a>
+    </div>
+<?php endif; ?>
+
 <!-- Cảnh báo nếu phiếu mượn quá hạn -->
 <?php if ($quaHan): ?>
     <div class="alert alert-danger d-flex align-items-center gap-3 mb-3 no-print" role="alert">
         <?= icon('alert-triangle', 'bieu-tuong-md') ?>
         <div>
-            <strong>Cảnh báo quá hạn trả:</strong> Hạn trả dự kiến là <strong><?= dinh_dang_ngay_gio($phieu['han_tra']) ?></strong> nhưng hiện còn <strong><?= $chuaTraCount ?></strong> thiết bị chưa hoàn trả về phòng trực.
+            Quá hạn trả từ <strong><?= dinh_dang_ngay_gio($phieu['han_tra']) ?></strong>, còn <strong><?= $chuaTraCount ?></strong> thiết bị chưa trả.
         </div>
     </div>
 <?php endif; ?>
@@ -104,17 +116,16 @@ foreach ($dsChiTiet as $item) {
                     <h3 class="tieu-de-khoi mb-0">Thông tin phiếu mượn</h3>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <?php if ($laDangMuon): ?>
+                    <?php if ($quaHan): ?>
+                        <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">
+                            <?= icon('alert-triangle', 'bieu-tuong-sm') ?>
+                            <span>Quá hạn &middot; còn <?= $chuaTraCount ?></span>
+                        </span>
+                    <?php elseif ($laDangMuon): ?>
                         <span class="huy-hieu-tt huy-hieu-tt-canh-bao">
                             <?= icon('clock', 'bieu-tuong-sm') ?>
-                            <span>Đang mượn (còn <?= $chuaTraCount ?> máy)</span>
+                            <span>Đang mượn &middot; còn <?= $chuaTraCount ?></span>
                         </span>
-                        <?php if ($quaHan): ?>
-                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">
-                                <?= icon('alert-triangle', 'bieu-tuong-sm') ?>
-                                <span>Quá hạn</span>
-                            </span>
-                        <?php endif; ?>
                     <?php else: ?>
                         <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">
                             <?= icon('check-circle-2', 'bieu-tuong-sm') ?>
@@ -128,12 +139,12 @@ foreach ($dsChiTiet as $item) {
                 <div>
                     <!-- Khối nổi bật: Người mượn & Phòng học sử dụng -->
                     <div class="p-3 rounded-3 border mb-4" style="background-color: var(--nen-tieu-de-bang);">
-                        <div class="row g-3 align-items-center">
-                            <!-- Người mượn -->
+                        <div class="row g-3">
+                            <!-- Người mượn: tên, rồi một hàng gồm loại người mượn + mã số · đơn vị -->
                             <div class="col-12 col-md-6 border-end-md pe-md-4">
-                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Người mượn thiết bị</div>
-                                <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <span class="fw-bold fs-5 text-dark"><?= e($phieu['ten_nguoi_muon'] ?? '') ?></span>
+                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Người mượn</div>
+                                <div class="fw-bold fs-5 text-dark"><?= e($phieu['ten_nguoi_muon'] ?? '') ?></div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
                                     <?php
                                     $loaiNm = $phieu['loai_nguoi_muon'] ?? '';
                                     if ($loaiNm === 'SINH_VIEN') {
@@ -144,25 +155,27 @@ foreach ($dsChiTiet as $item) {
                                         echo '<span class="huy-hieu huy-hieu-xam">Cán bộ / NV</span>';
                                     }
                                     ?>
-                                </div>
-                                <div class="text-secondary small mt-1">
-                                    Mã số: <strong class="font-monospace text-dark"><?= e($phieu['ma_so_truong'] ?? '---') ?></strong>
-                                    &bull; Đơn vị: <strong><?= e($phieu['lop_don_vi'] ?? '---') ?></strong>
+                                    <span class="text-secondary small">
+                                        <span class="font-monospace text-dark"><?= e($phieu['ma_so_truong'] ?? '-') ?></span>
+                                        &middot; <?= e($phieu['lop_don_vi'] ?? '-') ?>
+                                    </span>
                                 </div>
                             </div>
 
                             <!-- Phòng học đích -->
                             <div class="col-12 col-md-6 ps-md-4">
-                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Phòng học sử dụng</div>
+                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Phòng học</div>
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
                                     <span class="huy-hieu huy-hieu-chinh font-monospace fs-6 px-3 py-1">
                                         <?= e($phieu['ma_phong'] ?? '') ?>
                                     </span>
-                                    <span class="fw-bold text-dark fs-6"><?= e($phieu['ten_phong'] ?? '') ?></span>
+                                    <?php if (!$tenChuaMa((string)($phieu['ten_phong'] ?? ''), (string)($phieu['ma_phong'] ?? ''))): ?>
+                                        <span class="fw-bold text-dark fs-6"><?= e($phieu['ten_phong'] ?? '') ?></span>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="text-secondary small mt-1">
                                     <?php if (!empty($phieu['toa_nha'])): ?>
-                                        Tòa <?= e($phieu['toa_nha']) ?><?= !empty($phieu['tang']) ? ' &bull; Tầng ' . e((string)$phieu['tang']) : '' ?>
+                                        Tòa <?= e($phieu['toa_nha']) ?><?= !empty($phieu['tang']) ? ', tầng ' . e((string)$phieu['tang']) : '' ?>
                                     <?php else: ?>
                                         Phòng học giảng đường
                                     <?php endif; ?>
@@ -177,7 +190,7 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('clock', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Thời gian mượn</span>
+                                    <span>Mượn lúc</span>
                                 </div>
                                 <div class="fw-semibold text-dark mt-1">
                                     <?= dinh_dang_ngay_gio($phieu['thoi_gian_muon'] ?? '') ?>
@@ -189,7 +202,7 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('calendar', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Hạn trả dự kiến</span>
+                                    <span>Hạn trả</span>
                                 </div>
                                 <div class="fw-semibold mt-1 <?= $quaHan ? 'text-danger fw-bold' : 'text-dark' ?>">
                                     <?= dinh_dang_ngay_gio($phieu['han_tra'] ?? '') ?>
@@ -201,7 +214,7 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('phone', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Số điện thoại liên hệ</span>
+                                    <span>Điện thoại</span>
                                 </div>
                                 <div class="fw-semibold mt-1">
                                     <?php if (!empty($phieu['so_dien_thoai'])): ?>
@@ -209,7 +222,7 @@ foreach ($dsChiTiet as $item) {
                                             <?= e($phieu['so_dien_thoai']) ?>
                                         </a>
                                     <?php else: ?>
-                                        <span class="text-muted">Chưa cập nhật</span>
+                                        <span class="text-muted">&mdash;</span>
                                     <?php endif; ?>
                                 </div>
                             </div>
@@ -219,10 +232,10 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('home', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Phòng trực cấp thiết bị</span>
+                                    <span>Phòng trực</span>
                                 </div>
                                 <div class="fw-semibold text-dark mt-1">
-                                    <?= e($phieu['ten_phong_truc'] ?? '') ?> (<?= e($phieu['ma_phong_truc'] ?? '') ?>)
+                                    <?= e($phieu['ten_phong_truc'] ?? '') ?><?= $tenChuaMa((string)($phieu['ten_phong_truc'] ?? ''), (string)($phieu['ma_phong_truc'] ?? '')) ? '' : ' (' . e($phieu['ma_phong_truc'] ?? '') . ')' ?>
                                 </div>
                             </div>
                         </div>
@@ -231,7 +244,7 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('user-check', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Cán bộ lập phiếu</span>
+                                    <span>Người lập phiếu</span>
                                 </div>
                                 <div class="fw-semibold text-dark mt-1">
                                     <?= e($phieu['ten_nhan_vien_lap'] ?? '---') ?>
@@ -243,10 +256,10 @@ foreach ($dsChiTiet as $item) {
                             <div class="p-3 rounded border bg-white h-100">
                                 <div class="text-muted small d-flex align-items-center gap-1">
                                     <?= icon('info', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Ghi chú phiếu mượn</span>
+                                    <span>Ghi chú</span>
                                 </div>
                                 <div class="fw-semibold text-dark mt-1">
-                                    <?= !empty($phieu['ghi_chu']) ? e($phieu['ghi_chu']) : '<span class="text-muted fw-normal">Không có ghi chú</span>' ?>
+                                    <?= !empty($phieu['ghi_chu']) ? e($phieu['ghi_chu']) : '<span class="text-muted fw-normal">&mdash;</span>' ?>
                                 </div>
                             </div>
                         </div>
@@ -263,16 +276,14 @@ foreach ($dsChiTiet as $item) {
                 <div class="hop-icon-dau">
                     <?= icon('qr-code', 'bieu-tuong-sm') ?>
                 </div>
-                <h3 class="tieu-de-khoi mb-0">Mã QR phiếu mượn</h3>
+                <h3 class="tieu-de-khoi mb-0">Mã QR</h3>
             </div>
             <div class="the-noi-dung-than p-4 flex-grow-1 d-flex flex-column align-items-center justify-content-center">
                 <div class="p-3 rounded-3 border mb-3" style="background-color: var(--nen-tieu-de-bang);">
                     <div id="ticket_qr" data-qr="<?= e($phieu['ma_phieu']) ?>" data-qr-size="140" class="p-2 bg-white border rounded shadow-sm d-inline-flex align-items-center justify-content-center"></div>
                 </div>
                 <div class="font-monospace fw-bold text-primary fs-5 mb-1"><?= e($phieu['ma_phieu']) ?></div>
-                <div class="mo-ta-phu">
-                    Quét mã này tại bàn tiếp đón phòng trực để đối chiếu hoặc nhận trả nhanh thiết bị.
-                </div>
+                <div class="mo-ta-phu">Quét để đối chiếu hoặc nhận trả</div>
             </div>
         </div>
     </div>
@@ -285,18 +296,18 @@ foreach ($dsChiTiet as $item) {
             <div class="hop-icon-dau">
                 <?= icon('package', 'bieu-tuong-sm') ?>
             </div>
-            <h3 class="tieu-de-khoi mb-0">Danh sách thiết bị mượn (<?= $tongThietBi ?>)</h3>
+            <h3 class="tieu-de-khoi mb-0">Thiết bị mượn (<?= $tongThietBi ?>)</h3>
         </div>
         <div>
             <?php if ($chuaTraCount === 0): ?>
                 <span class="huy-hieu huy-hieu-thanh-cong">
                     <?= icon('check-circle-2', 'bieu-tuong-sm') ?>
-                    <span>Đã trả: <?= $tongThietBi ?> / <?= $tongThietBi ?> thiết bị</span>
+                    <span>Đã trả <?= $tongThietBi ?>/<?= $tongThietBi ?></span>
                 </span>
             <?php else: ?>
                 <span class="huy-hieu huy-hieu-canh-bao">
                     <?= icon('clock', 'bieu-tuong-sm') ?>
-                    <span>Đã trả: <?= $tongThietBi - $chuaTraCount ?> / <?= $tongThietBi ?> thiết bị</span>
+                    <span>Đã trả <?= $tongThietBi - $chuaTraCount ?>/<?= $tongThietBi ?></span>
                 </span>
             <?php endif; ?>
         </div>
@@ -357,8 +368,8 @@ foreach ($dsChiTiet as $item) {
                                             </a>
                                             <div class="mo-ta-phu">
                                                 <?= e($item['ten_loai'] ?? 'Thiết bị') ?>
-                                                <?php if (!empty($item['hang_san_xuat']) || !empty($item['model'])): ?>
-                                                    &bull; <?= e(trim(($item['hang_san_xuat'] ?? '') . (!empty($item['model']) ? ' ' . $item['model'] : ''))) ?>
+                                                <?php if ((!empty($item['hang_san_xuat']) || !empty($item['model'])) && (empty($item['model']) || mb_stripos((string)($item['ten_tai_san'] ?? ''), (string)$item['model']) === false)): ?>
+                                                    - <?= e(trim(($item['hang_san_xuat'] ?? '') . (!empty($item['model']) ? ' ' . $item['model'] : ''))) ?>
                                                 <?php endif; ?>
                                             </div>
                                         </div>
@@ -376,7 +387,7 @@ foreach ($dsChiTiet as $item) {
                                             </span>
                                             <span class="small text-dark fw-medium"><?= dinh_dang_ngay_gio($item['thoi_gian_tra']) ?></span>
                                             <?php if (!empty($labelTtTra)): ?>
-                                                <span class="mo-ta-phu">(Tình trạng: <strong class="text-dark"><?= e($labelTtTra) ?></strong>)</span>
+                                                <span class="<?= $ttTra === 'HU_HONG' ? 'text-danger fw-semibold' : 'mo-ta-phu' ?>">&middot; <?= e($labelTtTra) ?></span>
                                             <?php endif; ?>
                                         </div>
                                     <?php else: ?>
@@ -388,9 +399,9 @@ foreach ($dsChiTiet as $item) {
                                 </td>
                                 <td>
                                     <?php if ($daTra): ?>
-                                        <span class="fw-medium text-dark"><?= e($item['ten_nhan_vien_nhan'] ?? '---') ?></span>
+                                        <span class="fw-medium text-dark"><?= e($item['ten_nhan_vien_nhan'] ?? '-') ?></span>
                                     <?php else: ?>
-                                        <span class="text-muted">---</span>
+                                        <span class="text-muted">&mdash;</span>
                                     <?php endif; ?>
                                 </td>
                             </tr>

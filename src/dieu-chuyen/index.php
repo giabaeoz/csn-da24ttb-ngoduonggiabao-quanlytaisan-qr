@@ -36,8 +36,9 @@ $danhSachDieuChuyen = $ketQua['danh_sach'];
 $tongSo = $ketQua['tong_so'];
 $tongTrang = $ketQua['tong_trang'];
 
-// Danh sách phòng học để đổ vào combobox lọc
-$danhSachPhongHoc = phong_hoc_danh_sach_tat_ca();
+// Danh sách phòng học để đổ vào combobox lọc (theo phạm vi phòng trực)
+$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? $phongTrucId : null;
+$danhSachPhongHoc = phong_hoc_danh_sach_tat_ca($phongTrucPhamVi);
 
 $tieuDeTrang = 'Điều chuyển thiết bị';
 require dirname(__DIR__) . '/app/views/dieu-chuyen/danh-sach.php';

@@ -23,7 +23,7 @@ if ($thongBao !== null):
      role="alert"
      id="thong-bao-he-thong"
      data-loai="<?= e($laThanhCong ? 'thanh_cong' : 'loi') ?>"
-     data-thoi-gian="<?= e((string)($thongBao['thoi_gian'] ?? date('H:i • d/m/Y'))) ?>">
+     data-thoi-gian="<?= e((string)($thongBao['thoi_gian'] ?? date('H:i - d/m/Y'))) ?>">
     <div class="d-flex align-items-center gap-2 flex-grow-1">
         <?= icon($bieuTuong, 'bieu-tuong-md text-white flex-shrink-0') ?>
         <div class="fw-semibold text-white"><?= e($noiDungHienThi) ?></div>

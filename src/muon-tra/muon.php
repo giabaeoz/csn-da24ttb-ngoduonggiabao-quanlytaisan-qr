@@ -87,26 +87,52 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
         }
 
-        $ketQua = muon_tao_phieu([
-            'nguoi_muon_id'       => $nguoiMuonId,
-            'dang_ky_nhanh'       => $dangKyNhanh,
-            'phong_hoc_id'        => $phongHocId,
-            'danh_sach_tai_san_id'=> is_array($dsTsRaw) ? $dsTsRaw : explode(',', (string)$dsTsRaw),
-            'han_tra'             => $hanTra,
-            'muc_dich_su_dung'    => $mucDich,
-        ], (int)$nguoiDung['id'], $phongTrucId);
+        $dsTsIds = is_array($dsTsRaw) ? $dsTsRaw : explode(',', (string)$dsTsRaw);
+        $gopVaoPhieuId = doc_so_nguyen('gop_vao_phieu_id', 0, $_POST);
 
-        if ($ketQua['thanh_cong']) {
-            dat_thong_bao('thanh_cong', "Lập phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
-            chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+        if ($gopVaoPhieuId > 0) {
+            // Xác thực lại ở tầng server: chỉ cho phép gộp khi trùng toàn bộ thông tin cá nhân với phiếu đang mở
+            $phieuTrungKhop = muon_tim_phieu_dang_muon_trung_nguoi([
+                'ma_so_truong'    => $maSoNhap,
+                'ho_ten'          => $hoTenNhap,
+                'loai_nguoi_muon' => $loaiNhap,
+                'lop_don_vi'      => $lopNhap,
+                'so_dien_thoai'   => $sdtNhap,
+            ], $phongTrucId);
+
+            if ($phieuTrungKhop !== null && (int)$phieuTrungKhop['id'] === $gopVaoPhieuId) {
+                $ketQua = muon_gop_vao_phieu($gopVaoPhieuId, $dsTsIds, $phongTrucId, $phongHocId, $hanTra);
+                if ($ketQua['thanh_cong']) {
+                    dat_thong_bao('thanh_cong', "Đã gộp thêm thiết bị vào phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
+                    chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+                } else {
+                    $thongBaoLoi = $ketQua['loi'];
+                }
+            } else {
+                $thongBaoLoi = 'Thông tin cá nhân không còn trùng khớp với phiếu mượn cần gộp hoặc phiếu đã hoàn tất trả. Vui lòng kiểm tra lại.';
+            }
         } else {
-            $thongBaoLoi = $ketQua['loi'];
+            $ketQua = muon_tao_phieu([
+                'nguoi_muon_id'       => $nguoiMuonId,
+                'dang_ky_nhanh'       => $dangKyNhanh,
+                'phong_hoc_id'        => $phongHocId,
+                'danh_sach_tai_san_id'=> $dsTsIds,
+                'han_tra'             => $hanTra,
+                'muc_dich_su_dung'    => $mucDich,
+            ], (int)$nguoiDung['id'], $phongTrucId);
+
+            if ($ketQua['thanh_cong']) {
+                dat_thong_bao('thanh_cong', "Lập phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
+                chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+            } else {
+                $thongBaoLoi = $ketQua['loi'];
+            }
         }
     }
 }
 
-// Lấy danh sách phòng học đang hoạt động
-$danhSachPhongHoc = phong_hoc_danh_sach(true);
+// Lấy danh sách phòng học đang hoạt động thuộc phạm vi phòng trực hiện tại
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucId > 0 ? $phongTrucId : null);
 
 // Lấy danh sách phòng trực (cho quản trị viên chọn)
 $danhSachPhongTruc = phong_truc_danh_sach(true);

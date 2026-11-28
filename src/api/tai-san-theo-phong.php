@@ -29,7 +29,7 @@ if ($phongHocDiId <= 0) {
 // Nếu là quản trị / quản lý không gán cố định phòng trực, lấy tất cả hoặc phòng trực đầu tiên
 if ($phongTrucId <= 0) {
     $db = db();
-    $sql = "SELECT ts.id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hang_san_xuat, ts.model,
+    $sql = "SELECT ts.id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh, ts.hang_san_xuat, ts.model,
                    ts.tinh_trang, ts.trang_thai, ts.pham_vi_tuong_thich, ts.phong_tuong_thich,
                    lts.ten_loai AS ten_loai_tai_san
             FROM tai_san ts
@@ -58,6 +58,7 @@ if ($phongHocDenId > 0) {
 }
 
 foreach ($danhSach as &$item) {
+    $item['hinh_anh_url'] = tai_san_lay_url_anh($item['hinh_anh'] ?? null);
     if ($roomDen !== null) {
         $kq = tai_san_kiem_tra_tuong_thich($item, $roomDen);
         $item['tuong_thich'] = $kq['tuong_thich'];

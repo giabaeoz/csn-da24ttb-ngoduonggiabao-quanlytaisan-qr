@@ -276,7 +276,7 @@ function kiem_ke_lay_chi_tiet_dot(int $dotKiemKeId, array $boLoc = []): array {
 
     $sql = "SELECT ct.*,
                    ct.ket_qua AS ket_qua_kiem_ke,
-                   ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hang_san_xuat, ts.model,
+                   ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh, ts.hang_san_xuat, ts.model,
                    ts.tinh_trang AS tinh_trang_hien_tai, ts.trang_thai AS trang_thai_hien_tai,
                    lts.ten_loai AS ten_loai_tai_san,
                    ps.ma_phong AS ma_phong_so_sach, ps.ten_phong AS ten_phong_so_sach,

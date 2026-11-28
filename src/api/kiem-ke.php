@@ -77,6 +77,11 @@ if ($hanhDong === 'tra_cuu') {
         $stmt2->close();
     }
 
+    $taiSan['hinh_anh_url'] = tai_san_lay_url_anh($taiSan['hinh_anh'] ?? null);
+    if (is_array($chiTiet)) {
+        $chiTiet['hinh_anh_url'] = $taiSan['hinh_anh_url'];
+    }
+
     phan_hoi_json([
         'thanh_cong' => true,
         'tai_san'    => $taiSan,

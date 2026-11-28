@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Bộ kiểm thử tự động Module Quản lý Tài sản & Sinh mã QR (G4).
  * Chạy: C:\xampp\php\php.exe setup/tests/thu_tai_san.php
@@ -42,9 +43,9 @@ $resThem = tai_san_luu([
     'phong_truc_id'       => 1, // D6
     'hang_san_xuat'       => 'Daikin',
     'model'               => 'FTKB25W',
-    'phong_hoc_phu_hop_id'=> 1, // B31.101 (gợi ý vị trí tủ)
+    'phong_hoc_phu_hop_id' => 1, // B31.101 (gợi ý vị trí tủ)
     'pham_vi_tuong_thich' => TUONG_THICH_THEO_THIET_BI,
-    'ngay_dua_vao_su_dung'=> date('Y-m-d'),
+    'ngay_dua_vao_su_dung' => date('Y-m-d'),
     'mo_ta'               => 'Thiết bị tạo tự động để kiểm thử',
 ]);
 kiem_thu('Thêm mới thiết bị kèm Hãng & Model thành công', $resThem['thanh_cong'] === true && $resThem['id'] > 0);
@@ -84,9 +85,9 @@ $phongD6_201  = phong_hoc_tim_theo_id(6); // Chỉ có Máy lạnh Panasonic CU-
 $kqTuongThichHopLe = tai_san_kiem_tra_tuong_thich($tsMoi, $phongB31_101);
 kiem_thu('Tương thích Hãng/Model HỢP LỆ (Daikin FTKB25W với phòng B31.101)', $kqTuongThichHopLe['tuong_thich'] === true, $kqTuongThichHopLe['ly_do']);
 
-// 7.2. Tương thích theo Hãng & Model: Thiết bị Daikin FTKB25W với phòng D6.201 (KHÔNG có Daikin)
+// 7.2. Tương thích theo Hãng & Model: Thiết bị Daikin FTKB25W với phòng D61.201 (KHÔNG có Daikin)
 $kqTuongThichKhongHopLe = tai_san_kiem_tra_tuong_thich($tsMoi, $phongD6_201);
-kiem_thu('Từ chối tương thích khi phòng không có thiết bị cùng Hãng (Daikin với phòng D6.201)', $kqTuongThichKhongHopLe['tuong_thich'] === false, $kqTuongThichKhongHopLe['ly_do']);
+kiem_thu('Từ chối tương thích khi phòng không có thiết bị cùng Hãng (Daikin với phòng D61.201)', $kqTuongThichKhongHopLe['tuong_thich'] === false, $kqTuongThichKhongHopLe['ly_do']);
 
 // 7.3. Tương thích LINH HOẠT: Cáp HDMI hoặc Máy chiếu di động dùng được cho mọi phòng
 $tsLinhHoat = tai_san_tim_theo_id(1); // MC-0001 linh hoạt
@@ -101,7 +102,7 @@ $resSua = tai_san_luu([
     'phong_truc_id'       => 1,
     'hang_san_xuat'       => 'Daikin',
     'model'               => 'FTKB35W',
-    'phong_hoc_phu_hop_id'=> 2, // B31.102
+    'phong_hoc_phu_hop_id' => 2, // B31.102
     'pham_vi_tuong_thich' => TUONG_THICH_THEO_THIET_BI,
 ], $idTsTest);
 $tsDaSua = tai_san_tim_theo_id($idTsTest);
@@ -158,4 +159,3 @@ tai_san_xoa_hoac_ngung_su_dung($resThemAnh['id']);
 
 // Tổng kết
 tong_ket_kiem_thu('Quản lý Tài sản (G4)');
-

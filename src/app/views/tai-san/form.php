@@ -38,16 +38,11 @@ try {
 ?>
 
 <div class="thanh-cong-cu-trang">
-    <div class="d-flex align-items-center gap-3">
-        <div class="hop-icon-trang">
-            <?= icon('package') ?>
-        </div>
-        <div>
-            <h1 class="tieu-de-trang mb-1">
-                <?= $laThemMoi ? 'Thêm thiết bị mới' : 'Chỉnh sửa thông tin thiết bị' ?>
-            </h1>
-            <div class="mo-ta-phu">Khai báo thông tin thiết bị và tạo mã QR quản lý tài sản.</div>
-        </div>
+    <div>
+        <h1 class="tieu-de-trang mb-1">
+            <?= $laThemMoi ? 'Thêm thiết bị mới' : 'Chỉnh sửa thông tin thiết bị' ?>
+        </h1>
+        <div class="mo-ta-phu">Khai báo thông tin thiết bị và tạo mã QR quản lý tài sản.</div>
     </div>
     <div>
         <a href="<?= url('tai-san/index.php') ?>" class="btn btn-phu">
@@ -71,10 +66,7 @@ try {
         <?= csrf_field() ?>
 
         <div class="the-noi-dung p-0 mb-4">
-            <div class="the-noi-dung-dau d-flex align-items-center gap-2">
-                <div class="hop-icon-dau">
-                    <?= icon('qr-code', 'bieu-tuong-sm') ?>
-                </div>
+            <div class="the-noi-dung-dau">
                 <h3 class="tieu-de-khoi mb-0">Thông tin cơ bản & mã QR thiết bị</h3>
             </div>
 
@@ -84,21 +76,21 @@ try {
                         <div class="row g-3">
                             <div class="col-12">
                                 <label for="ten_tai_san" class="nhan-truong">
-                                    Tên thiết bị <span class="text-danger">*</span>
+                                    Tên thiết bị <span class="text-danger"></span>
                                 </label>
                                 <input type="text" class="o-nhap" id="ten_tai_san" name="ten_tai_san"
                                     value="<?= e($taiSan['ten_tai_san'] ?? '') ?>"
-                                    placeholder="Ví dụ: Máy chiếu Epson EB-X06, Remote máy chiếu Sony, Micro Shure..." required <?= $laThemMoi ? 'autofocus' : '' ?>>
+                                    placeholder="Nhập tên thiết bị" required <?= $laThemMoi ? 'autofocus' : '' ?>>
                             </div>
 
                             <div class="col-12 col-sm-6">
                                 <label for="ma_tai_san" class="nhan-truong">
-                                    Mã tài sản (Dùng tạo QR) <span class="text-danger">*</span>
+                                    Mã tài sản (Dùng tạo QR) <span class="text-danger"></span>
                                 </label>
                                 <div class="input-group">
                                     <input type="text" class="form-control text-uppercase font-monospace fw-bold" id="ma_tai_san" name="ma_tai_san"
                                         value="<?= e($taiSan['ma_tai_san'] ?? '') ?>"
-                                        placeholder="Ví dụ: MC-01, RMC-01" required>
+                                        placeholder="VD: MC-01" required>
                                     <button type="button" class="btn btn-phu" onclick="goiYMaTuTen(true)" title="Tự động đặt mã viết tắt từ tên thiết bị">
                                         <span>Gợi ý mã</span>
                                     </button>
@@ -116,7 +108,7 @@ try {
                                 }
                                 ?>
                                 <label for="loai_tai_san_nhap" class="nhan-truong">
-                                    Nhóm / Loại tài sản <span class="text-danger">*</span>
+                                    Nhóm / Loại tài sản <span class="text-danger"></span>
                                 </label>
                                 <input type="text" class="o-nhap" id="loai_tai_san_nhap" name="loai_tai_san_nhap"
                                     list="dsGoiYLoaiTaiSan"
@@ -139,9 +131,7 @@ try {
                                 <span class="text-muted small chu-nho-10">Chưa có mã</span>
                             </div>
                             <div class="small overflow-hidden">
-                                <div class="text-secondary chu-nho-11">Mã nhúng trong QR:</div>
                                 <div id="preview_qr_val" class="font-monospace text-primary fw-bold fs-6 mt-1">---</div>
-                                <div class="text-muted chu-nho-11 mt-1">Quét QR sẽ nhận diện trực tiếp theo mã tài sản này.</div>
                             </div>
                         </div>
                     </div>
@@ -150,7 +140,7 @@ try {
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
                         <label for="phong_truc_id" class="nhan-truong">
-                            Phòng trực quản lý <span class="text-danger">*</span>
+                            Phòng trực quản lý <span class="text-danger"></span>
                         </label>
                         <?php
                         $nguoiDungForm = nguoi_dung_hien_tai();
@@ -186,10 +176,7 @@ try {
 
         <?php $urlAnhHienTai = !empty($taiSan['hinh_anh']) ? tai_san_lay_url_anh($taiSan['hinh_anh']) : null; ?>
         <div class="the-noi-dung p-0 mb-4">
-            <div class="the-noi-dung-dau d-flex align-items-center gap-2">
-                <div class="hop-icon-dau">
-                    <?= icon('image', 'bieu-tuong-sm') ?>
-                </div>
+            <div class="the-noi-dung-dau">
                 <h3 class="tieu-de-khoi mb-0">Hình ảnh nhận diện thiết bị</h3>
             </div>
             <div class="the-noi-dung-than p-4">
@@ -215,7 +202,7 @@ try {
                         <label for="hinh_anh" class="nhan-truong mb-1">Tải ảnh chụp / hình minh họa</label>
                         <input type="file" class="form-control mb-2" id="hinh_anh" name="hinh_anh" accept="image/png, image/jpeg, image/webp, image/gif" onchange="xemTruocAnh(this)">
                         <div class="text-muted chu-nho-11">
-                            Hỗ trợ định dạng JPG, PNG, WEBP. Dung lượng tối đa 5MB. Ảnh giúp nhân viên dễ dàng đối chiếu hình thức thiết bị thực tế khi bàn giao hoặc thu hồi.
+                            Hỗ trợ định dạng JPG, PNG, WEBP. Dung lượng tối đa 5MB.
                         </div>
                         <?php if (!$laThemMoi && $urlAnhHienTai): ?>
                             <div class="form-check mt-2">
@@ -230,11 +217,12 @@ try {
             </div>
         </div>
 
+        <?php
+        $phamViHienTai = (string)($taiSan['pham_vi_tuong_thich'] ?? 'LINH_HOAT');
+        $moTuongThichMacDinh = !$laThemMoi && (($phamViHienTai !== '' && $phamViHienTai !== 'LINH_HOAT') || !empty($taiSan['phong_hoc_phu_hop_id']));
+        ?>
         <div class="the-noi-dung p-0 mb-4">
-            <div class="the-noi-dung-dau d-flex align-items-center gap-2">
-                <div class="hop-icon-dau">
-                    <?= icon('wrench', 'bieu-tuong-sm') ?>
-                </div>
+            <div class="the-noi-dung-dau">
                 <h3 class="tieu-de-khoi mb-0">Thông số kỹ thuật & phạm vi sử dụng</h3>
             </div>
 
@@ -246,7 +234,7 @@ try {
                         </label>
                         <input type="text" class="o-nhap bg-white" id="hang_san_xuat" name="hang_san_xuat"
                             value="<?= e($taiSan['hang_san_xuat'] ?? '') ?>"
-                            placeholder="Ví dụ: Epson, Panasonic, Sony, Daikin, Shure">
+                            placeholder="Ví dụ: Epson">
                     </div>
 
                     <div class="col-12 col-md-6">
@@ -255,68 +243,81 @@ try {
                         </label>
                         <input type="text" class="o-nhap bg-white" id="model" name="model"
                             value="<?= e($taiSan['model'] ?? '') ?>"
-                            placeholder="Ví dụ: EB-X06, PT-LB386, VPL-EX435, FTKB25W">
+                            placeholder="Ví dụ: EB-X06">
                     </div>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-12 col-md-6">
-                        <label for="pham_vi_tuong_thich" class="nhan-truong">
-                            Phạm vi tương thích phòng học
-                        </label>
-                        <select class="o-nhap bg-white" id="pham_vi_tuong_thich" name="pham_vi_tuong_thich" onchange="doiPhamViTuongThich(this.value)">
-                            <option value="LINH_HOAT" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'LINH_HOAT' ? 'selected' : '' ?>>
-                                Linh hoạt (Dùng chung cho mọi phòng học)
-                            </option>
-                            <option value="THEO_THIET_BI" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_THIET_BI' ? 'selected' : '' ?>>
-                                Theo Hãng/Model thiết bị phòng (Khớp Daikin, Sony...)
-                            </option>
-                            <option value="THEO_PHONG" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_PHONG' ? 'selected' : '' ?>>
-                                Theo danh sách phòng chỉ định
-                            </option>
-                        </select>
-                    </div>
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <button type="button" class="nut-thu-gon w-100 justify-content-between <?= $moTuongThichMacDinh ? '' : 'collapsed' ?>"
+                        data-bs-toggle="collapse" data-bs-target="#collapseTuongThichPhong"
+                        aria-expanded="<?= $moTuongThichMacDinh ? 'true' : 'false' ?>" aria-controls="collapseTuongThichPhong">
+                        <span class="fw-semibold text-dark small">Cấu hình tương thích phòng học (nâng cao)</span>
+                        <?= icon('chevron-down', 'bieu-tuong-sm mui-ten-thu-gon') ?>
+                    </button>
 
-                    <div class="col-12 col-md-6">
-                        <?php
-                        $maPhongPhuHopHienTai = '';
-                        foreach ($danhSachPhongHoc as $phItem) {
-                            if ((int)($taiSan['phong_hoc_phu_hop_id'] ?? 0) === (int)$phItem['id']) {
-                                $maPhongPhuHopHienTai = (string)$phItem['ma_phong'];
-                                break;
-                            }
-                        }
-                        ?>
-                        <label for="phong_hoc_phu_hop_nhap" class="nhan-truong">
-                            Nhãn phòng học gợi ý trên kệ
-                        </label>
-                        <input type="text" class="o-nhap bg-white" id="phong_hoc_phu_hop_nhap" name="phong_hoc_phu_hop_nhap"
-                            list="dsGoiYPhongHocKe"
-                            value="<?= e($maPhongPhuHopHienTai) ?>"
-                            placeholder="Nhập hoặc chọn phòng (để trống nếu linh hoạt)..."
-                            autocomplete="off">
-                        <datalist id="dsGoiYPhongHocKe">
-                            <?php foreach ($danhSachPhongHoc as $ph): ?>
-                                <option value="<?= e($ph['ma_phong']) ?>"><?= e($ph['ten_phong']) ?></option>
-                            <?php endforeach; ?>
-                        </datalist>
-                    </div>
-                </div>
+                    <div class="collapse <?= $moTuongThichMacDinh ? 'show' : '' ?>" id="collapseTuongThichPhong">
+                        <div class="pt-3">
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="pham_vi_tuong_thich" class="nhan-truong">
+                                        Phạm vi tương thích phòng học
+                                    </label>
+                                    <select class="o-nhap bg-white" id="pham_vi_tuong_thich" name="pham_vi_tuong_thich" onchange="doiPhamViTuongThich(this.value)">
+                                        <option value="LINH_HOAT" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'LINH_HOAT' ? 'selected' : '' ?>>
+                                            Linh hoạt (Dùng chung cho mọi phòng học)
+                                        </option>
+                                        <option value="THEO_THIET_BI" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_THIET_BI' ? 'selected' : '' ?>>
+                                            Theo Hãng/Model thiết bị phòng (Khớp Daikin, Sony...)
+                                        </option>
+                                        <option value="THEO_PHONG" <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_PHONG' ? 'selected' : '' ?>>
+                                            Theo danh sách phòng chỉ định
+                                        </option>
+                                    </select>
+                                </div>
 
-                <div id="khuVucTheoPhong" class="mb-3 <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_PHONG' ? '' : 'd-none' ?>">
-                    <label class="nhan-truong">
-                        Danh sách mã phòng học được phép mượn (phân cách bằng dấu phẩy)
-                    </label>
-                    <?php
-                    $cacPhongStr = '';
-                    if (!empty($taiSan['phong_tuong_thich'])) {
-                        $arr = is_string($taiSan['phong_tuong_thich']) ? json_decode($taiSan['phong_tuong_thich'], true) : $taiSan['phong_tuong_thich'];
-                        if (is_array($arr)) {
-                            $cacPhongStr = implode(', ', $arr);
-                        }
-                    }
-                    ?>
-                    <input type="text" class="o-nhap bg-white" name="phong_tuong_thich" value="<?= e($cacPhongStr) ?>" placeholder="Ví dụ: B31.101, B31.102, B71.101">
+                                <div class="col-12 col-md-6">
+                                    <?php
+                                    $maPhongPhuHopHienTai = '';
+                                    foreach ($danhSachPhongHoc as $phItem) {
+                                        if ((int)($taiSan['phong_hoc_phu_hop_id'] ?? 0) === (int)$phItem['id']) {
+                                            $maPhongPhuHopHienTai = (string)$phItem['ma_phong'];
+                                            break;
+                                        }
+                                    }
+                                    ?>
+                                    <label for="phong_hoc_phu_hop_nhap" class="nhan-truong">
+                                        Nhãn phòng học gợi ý trên kệ
+                                    </label>
+                                    <input type="text" class="o-nhap bg-white" id="phong_hoc_phu_hop_nhap" name="phong_hoc_phu_hop_nhap"
+                                        list="dsGoiYPhongHocKe"
+                                        value="<?= e($maPhongPhuHopHienTai) ?>"
+                                        placeholder="Nhập hoặc chọn phòng (để trống nếu linh hoạt)..."
+                                        autocomplete="off">
+                                    <datalist id="dsGoiYPhongHocKe">
+                                        <?php foreach ($danhSachPhongHoc as $ph): ?>
+                                            <option value="<?= e($ph['ma_phong']) ?>"><?= e($ph['ten_phong']) ?></option>
+                                        <?php endforeach; ?>
+                                    </datalist>
+                                </div>
+                            </div>
+
+                            <div id="khuVucTheoPhong" class="mb-0 <?= ($taiSan['pham_vi_tuong_thich'] ?? '') === 'THEO_PHONG' ? '' : 'd-none' ?>">
+                                <label class="nhan-truong">
+                                    Danh sách mã phòng học được phép mượn (phân cách bằng dấu phẩy)
+                                </label>
+                                <?php
+                                $cacPhongStr = '';
+                                if (!empty($taiSan['phong_tuong_thich'])) {
+                                    $arr = is_string($taiSan['phong_tuong_thich']) ? json_decode($taiSan['phong_tuong_thich'], true) : $taiSan['phong_tuong_thich'];
+                                    if (is_array($arr)) {
+                                        $cacPhongStr = implode(', ', $arr);
+                                    }
+                                }
+                                ?>
+                                <input type="text" class="o-nhap bg-white" name="phong_tuong_thich" value="<?= e($cacPhongStr) ?>" placeholder="Ví dụ: B31.101">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <?php if (!$laThemMoi): ?>
@@ -344,12 +345,12 @@ try {
 
                 <div>
                     <label for="mo_ta" class="nhan-truong">Mô tả đặc điểm / ghi chú</label>
-                    <textarea class="o-nhap" id="mo_ta" name="mo_ta" rows="2" placeholder="Ví dụ: Đi kèm cáp nguồn 1.5m, đựng trong túi chống sốc đen"><?= e($taiSan['mo_ta'] ?? '') ?></textarea>
+                    <textarea class="o-nhap" id="mo_ta" name="mo_ta" rows="2" placeholder="Ví dụ: Đi kèm cáp nguồn 1.5m"><?= e($taiSan['mo_ta'] ?? '') ?></textarea>
                 </div>
             </div>
         </div>
 
-        <div class="d-flex justify-content-end align-items-center gap-2">
+        <div class="thanh-luu-dinh-day d-flex justify-content-end align-items-center gap-2">
             <a href="<?= url('tai-san/index.php') ?>" class="btn btn-phu bg-white">
                 <?= icon('x', 'bieu-tuong-sm') ?>
                 <span>Hủy bỏ</span>

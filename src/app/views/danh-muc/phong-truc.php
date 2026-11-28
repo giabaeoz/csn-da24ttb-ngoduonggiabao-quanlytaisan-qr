@@ -30,17 +30,17 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </button>
 </div>
 
-<div class="d-flex gap-2 mb-4">
-    <a class="btn btn-phu bg-white" href="<?= url('danh-muc/phong-hoc.php') ?>">
-        Phòng học
-    </a>
-    <a class="btn btn-chinh" href="<?= url('danh-muc/phong-truc.php') ?>">
-        Phòng trực
-    </a>
-    <a class="btn btn-phu bg-white" href="<?= url('danh-muc/loai-tai-san.php') ?>">
-        Loại tài sản
-    </a>
-</div>
+<ul class="nav nav-underline tab-danh-muc mb-4">
+    <li class="nav-item">
+        <a class="nav-link" href="<?= url('danh-muc/phong-hoc.php') ?>">Phòng học</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link active" aria-current="page" href="<?= url('danh-muc/phong-truc.php') ?>">Phòng trực</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="<?= url('danh-muc/loai-tai-san.php') ?>">Loại tài sản</a>
+    </li>
+</ul>
 
 <div class="the-noi-dung mb-4">
     <div class="the-noi-dung-dau">

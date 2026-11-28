@@ -106,7 +106,7 @@ function su_co_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 15
 
     // Lấy dữ liệu danh sách
     $sqlData = "SELECT sc.*,
-                       ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.tinh_trang AS tinh_trang_tai_san, ts.trang_thai AS trang_thai_tai_san,
+                       ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh, ts.tinh_trang AS tinh_trang_tai_san, ts.trang_thai AS trang_thai_tai_san,
                        lts.ten_loai AS ten_loai_tai_san,
                        pt.id AS phong_truc_id, pt.ten_phong_truc, pt.ma_phong_truc,
                        ph.ma_phong AS ma_phong_hien_tai, ph.ten_phong AS ten_phong_hien_tai,
@@ -206,7 +206,7 @@ function su_co_tim_theo_id(int $id, ?int $phongTrucId = null): ?array {
     }
 
     $sql = "SELECT sc.*,
-                   ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hang_san_xuat, ts.model,
+                   ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh, ts.hang_san_xuat, ts.model,
                    ts.tinh_trang AS tinh_trang_tai_san, ts.trang_thai AS trang_thai_tai_san,
                    ts.phong_hoc_hien_tai_id,
                    lts.ten_loai AS ten_loai_tai_san,

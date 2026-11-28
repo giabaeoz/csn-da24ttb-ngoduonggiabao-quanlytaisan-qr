@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Giao diện Quản lý Người mượn - Khớp chính xác Trang người mượn.pdf
+ * Giao diện Quản lý người mượn.
  */
 
 declare(strict_types=1);
@@ -73,8 +73,8 @@ foreach ($danhSachNguoiMuon as $nm) {
             <div class="col-12 col-md-4">
                 <label class="form-label">Phòng học đang sử dụng</label>
                 <input type="text" name="phong" class="form-control"
-                        placeholder="Nhập mã phòng, ví dụ C71.102"
-                        value="<?= e($phongLoc) ?>">
+                    placeholder="Nhập mã phòng, ví dụ C71.102"
+                    value="<?= e($phongLoc) ?>">
             </div>
 
             <div class="col-12 col-md-3 d-flex gap-2">
@@ -97,7 +97,7 @@ foreach ($danhSachNguoiMuon as $nm) {
             <h2 class="tieu-de-khoi mb-0">Danh sách người mượn tài sản</h2>
         </div>
         <span class="huy-hieu huy-hieu-chinh">
-            <?= count($danhSachNguoiMuon) ?> người • <?= $tongChuaTra ?> thiết bị chưa trả
+            <?= count($danhSachNguoiMuon) ?> người - <?= $tongChuaTra ?> thiết bị chưa trả
         </span>
     </div>
     <div class="table-responsive">
@@ -135,7 +135,7 @@ foreach ($danhSachNguoiMuon as $nm) {
                             <td class="text-center text-nowrap"><span class="badge rounded-pill bg-light text-dark border px-2 py-1"><?= $soChuaTraNm ?></span></td>
                             <td class="text-nowrap">
                                 <?php if ($soChuaTraNm > 0): ?>
-                                    <div class="mb-1 text-nowrap"><?= $hanTraNm !== '' ? date('d/m • H:i', strtotime($hanTraNm)) : '---' ?></div>
+                                    <div class="mb-1 text-nowrap"><?= $hanTraNm !== '' ? date('d/m - H:i', strtotime($hanTraNm)) : '---' ?></div>
                                     <?php if ($soQuaHanNm > 0): ?>
                                         <span class="huy-hieu huy-hieu-nguy-hiem"><?= icon('alert-triangle') ?> <span>Quá hạn</span></span>
                                     <?php else: ?>

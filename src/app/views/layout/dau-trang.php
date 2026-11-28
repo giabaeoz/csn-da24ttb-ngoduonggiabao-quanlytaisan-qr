@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Layout phần đầu trang dùng chung (Header & Topbar) - Bám sát phác thảo
+ * Layout phần đầu trang dùng chung (header và topbar).
  */
 
 declare(strict_types=1);
@@ -120,26 +120,43 @@ if ($nguoiDung !== null) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($tieuDe) ?> - <?= e(cau_hinh('ung_dung.ten', 'TÀI SẢN QR')) ?></title>
-    <link rel="icon" type="image/jpeg" href="<?= url('assets/images/logo-he-thong.jpg') ?>">
+    <link rel="icon" type="image/png" href="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/images/logo-he-thong.png')) ?>">
     <link rel="stylesheet" href="<?= url('assets/vendor/bootstrap/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= url('assets/css/app.css?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/css/app.css')) ?>">
 </head>
 
 <body>
+    <script>
+        try {
+            if (localStorage.getItem('sidebar_thu_gon') === '1') {
+                document.body.classList.add('sidebar-thu-gon');
+            }
+        } catch (e) {}
+    </script>
 
     <div class="khung-ung-dung">
         <?php require __DIR__ . '/menu.php'; ?>
 
         <div class="vung-noi-dung">
             <header class="topbar-app">
-                <nav class="breadcrumb-app d-flex align-items-center gap-2" aria-label="Đường dẫn">
-                    <a href="<?= url('tong-quan.php') ?>" class="d-inline-flex align-items-center text-decoration-none text-muted" aria-label="Trang chủ">
-                        <?= icon('home', 'bieu-tuong-sm me-1') ?>
-                        <span>Trang chủ</span>
-                    </a>
-                    <span class="text-muted">/</span>
-                    <strong class="text-dark fw-bold"><?= e($tenTrang) ?></strong>
-                </nav>
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <button type="button" id="btnMoMenuMobile" class="nut-menu-mobile d-inline-flex d-lg-none"
+                        title="Mở menu điều hướng" aria-label="Mở menu điều hướng" aria-expanded="false">
+                        <?= icon('menu', 'bieu-tuong') ?>
+                    </button>
+                    <button type="button" id="btnThuGonSidebar" class="nut-thu-gon-sidebar d-none d-lg-inline-flex"
+                        title="Thu gọn / Mở rộng menu" aria-label="Thu gọn hoặc mở rộng menu">
+                        <?= icon('menu', 'bieu-tuong') ?>
+                    </button>
+                    <nav class="breadcrumb-app d-flex align-items-center gap-2 min-w-0" aria-label="Đường dẫn">
+                        <a href="<?= url('tong-quan.php') ?>" class="d-none d-sm-inline-flex align-items-center text-decoration-none text-muted flex-shrink-0" aria-label="Trang chủ">
+                            <?= icon('home', 'bieu-tuong-sm me-1') ?>
+                            <span>Trang chủ</span>
+                        </a>
+                        <span class="text-muted d-none d-sm-inline">/</span>
+                        <strong class="text-dark fw-bold text-truncate"><?= e($tenTrang) ?></strong>
+                    </nav>
+                </div>
 
                 <?php if ($nguoiDung !== null): ?>
                     <div class="d-flex align-items-center gap-3">
@@ -247,7 +264,7 @@ if ($nguoiDung !== null) {
                         <!-- Nút tài khoản người dùng hiển thị chi tiết thông tin cán bộ & nút Đăng xuất -->
                         <div class="dropdown">
                             <button class="btn p-0 border-0 d-flex align-items-center gap-2 text-start bg-transparent shadow-none" type="button" id="userMenuDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Mở thông tin người dùng">
-                                <div class="avatar-tron"><?= e($chuVietTat) ?></div>
+                                <div class="avatar-tron"><?= icon('user', 'bieu-tuong') ?></div>
                                 <div class="user-info d-none d-sm-block">
                                     <div class="user-label"><?= e($nhanVaiTro) ?></div>
                                     <div class="user-role"><?= e($hoTenNguoiDung) ?></div>
@@ -256,7 +273,7 @@ if ($nguoiDung !== null) {
                             </button>
                             <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0 mt-2 hop-dropdown-nguoi-dung" aria-labelledby="userMenuDropdown">
                                 <div class="p-3 border-bottom bg-light rounded-top d-flex align-items-center gap-3">
-                                    <div class="avatar-tron avatar-tron-lg"><?= e($chuVietTat) ?></div>
+                                    <div class="avatar-tron avatar-tron-lg"><?= icon('user', 'bieu-tuong') ?></div>
                                     <div>
                                         <div class="fw-bold text-dark"><?= e($hoTenNguoiDung) ?></div>
                                         <span class="huy-hieu-tt huy-hieu-tt-xanh mt-1"><?= e($nhanVaiTro) ?></span>

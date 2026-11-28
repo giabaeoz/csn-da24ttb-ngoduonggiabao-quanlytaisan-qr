@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Quản lý phiên làm việc (Session) và thông báo tạm thời (Flash Message).
  * Đảm bảo cookie an toàn (HttpOnly, SameSite=Lax, Secure khi có HTTPS).
@@ -14,7 +15,8 @@ if (!defined('APP_KHOI_DONG')) {
 /**
  * Khởi động phiên làm việc an toàn với các cờ bảo mật cookie.
  */
-function phien_khoi_dong(): void {
+function phien_khoi_dong(): void
+{
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
@@ -22,7 +24,7 @@ function phien_khoi_dong(): void {
     if (!headers_sent()) {
         $thoiGianSong = (int)cau_hinh('ung_dung.thoi_gian_song', 28800);
         $laHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-                   || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
+            || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443);
 
         session_set_cookie_params([
             'lifetime' => $thoiGianSong,
@@ -44,13 +46,14 @@ function phien_khoi_dong(): void {
  * @param string $loai 'thanh_cong' | 'loi' | 'canh_bao' | 'thong_tin'
  * @param string $noiDung Nội dung thông báo hiển thị cho người dùng
  */
-function dat_thong_bao(string $loai, string $noiDung): void {
+function dat_thong_bao(string $loai, string $noiDung): void
+{
     phien_khoi_dong();
     $noiDungSach = trim(strip_tags($noiDung));
     $banGhi = [
         'loai'      => $loai,
         'noi_dung'  => $noiDungSach,
-        'thoi_gian' => date('H:i • d/m/Y'),
+        'thoi_gian' => date('H:i - d/m/Y'),
     ];
     $_SESSION['__thong_bao'] = $banGhi;
 
@@ -68,7 +71,8 @@ function dat_thong_bao(string $loai, string $noiDung): void {
  *
  * @return array Danh sách thông báo gần đây
  */
-function lay_lich_su_thong_bao(): array {
+function lay_lich_su_thong_bao(): array
+{
     phien_khoi_dong();
     if (!isset($_SESSION['__lich_su_thong_bao']) || !is_array($_SESSION['__lich_su_thong_bao'])) {
         return [];
@@ -81,7 +85,8 @@ function lay_lich_su_thong_bao(): array {
  *
  * @return array|null Mảng gồm 'loai' và 'noi_dung' hoặc null nếu không có
  */
-function lay_thong_bao(): ?array {
+function lay_thong_bao(): ?array
+{
     phien_khoi_dong();
     if (!isset($_SESSION['__thong_bao']) || !is_array($_SESSION['__thong_bao'])) {
         return null;
@@ -91,4 +96,3 @@ function lay_thong_bao(): ?array {
     unset($_SESSION['__thong_bao']);
     return $thongBao;
 }
-

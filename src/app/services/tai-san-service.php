@@ -37,6 +37,19 @@ function tai_san_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 
         $types .= 'i';
     }
 
+    // 1b. Lọc theo phòng học (vị trí hiện tại hoặc phòng cố định) hoặc kho phòng trực
+    if (!empty($boLoc['phong_hoc_id'])) {
+        if ($boLoc['phong_hoc_id'] === 'KHO') {
+            $where .= " AND ts.phong_hoc_hien_tai_id IS NULL AND ts.phong_hoc_phu_hop_id IS NULL";
+        } elseif ((int)$boLoc['phong_hoc_id'] > 0) {
+            $phongHocLoc = (int)$boLoc['phong_hoc_id'];
+            $where .= " AND (ts.phong_hoc_hien_tai_id = ? OR ts.phong_hoc_phu_hop_id = ?)";
+            $params[] = $phongHocLoc;
+            $params[] = $phongHocLoc;
+            $types .= 'ii';
+        }
+    }
+
     // 2. Lọc theo chủng loại
     if (!empty($boLoc['loai_tai_san_id'])) {
         $where .= " AND ts.loai_tai_san_id = ?";
@@ -216,7 +229,7 @@ function tai_san_chuan_hoa_ma_tim_kiem(string $ma): string {
         return '';
     }
     // Bỏ tiền tố QR-[PHONG_TRUC]- nếu quét từ tem cũ (VD: QR-D6-MC0001, QR-VIC-LOA0002, QR-MC01)
-    if (preg_match('/^QR-(?:D6-|B2-|VIC-|VICTORY-)?([A-Z]+)-?0*(\d+)$/i', $s, $m)) {
+    if (preg_match('/^QR-(?:D6-|B2-|E-|VIC-|VICTORY-)?([A-Z]+)-?0*(\d+)$/i', $s, $m)) {
         $tienTo = strtoupper($m[1]);
         $so = (int)$m[2];
         if ($tienTo === 'RM') $tienTo = 'RMC';
@@ -653,6 +666,12 @@ function tai_san_luu(array $duLieu, ?int $id = null): array {
     // Kiểm tra dữ liệu bắt buộc
     if ($tenTaiSan === '') {
         return ['thanh_cong' => false, 'loi' => 'Tên tài sản không được để trống.', 'id' => 0];
+    }
+    if ($phongPhuHopId !== null && $phongTrucId > 0) {
+        require_once __DIR__ . '/danh-muc-service.php';
+        if (!phong_hoc_kiem_tra_pham_vi_phong_truc($phongPhuHopId, $phongTrucId)) {
+            return ['thanh_cong' => false, 'loi' => 'Phòng học gắn cho thiết bị không thuộc phạm vi quản lý của phòng trực đã chọn.', 'id' => 0];
+        }
     }
     if ($maTaiSan === '') {
         $maTaiSan = tai_san_tao_ma_tu_ten($tenTaiSan);

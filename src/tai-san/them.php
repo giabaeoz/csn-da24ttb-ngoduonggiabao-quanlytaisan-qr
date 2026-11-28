@@ -99,7 +99,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Lấy danh mục phục vụ chọn lựa
 $danhSachLoai = loai_tai_san_danh_sach(true);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
-$danhSachPhongHoc = phong_hoc_danh_sach(true);
+$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) ? (int)$nguoiDung['phong_truc_id'] : null;
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucPhamVi);
 
 $laThemMoi = true;
 $tieuDeTrang = 'Thêm mới tài sản / thiết bị';

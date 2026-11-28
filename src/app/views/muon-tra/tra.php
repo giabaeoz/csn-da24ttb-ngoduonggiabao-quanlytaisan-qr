@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Giao diện Tiếp nhận Trả tài sản - Khớp chính xác Trang trả tài sản.pdf
+ * Giao diện Tiếp nhận trả tài sản.
  */
 
 declare(strict_types=1);
@@ -114,7 +114,7 @@ if ($thietBiVuaQuet !== '') {
 
                             <div class="input-group input-group-sm">
                                 <input type="text" class="form-control" id="ma_tra_cuu_nhap"
-                                    placeholder="Nhập mã TS (VD: MC-01)..."
+                                    placeholder="Nhập mã tài sản"
                                     value="<?= e($thietBiVuaQuet) ?>" autocomplete="off">
                                 <button type="button" class="btn btn-phu" onclick="thucHienTraCuu()">
                                     <?= icon('search', 'bieu-tuong-sm') ?>
@@ -127,10 +127,6 @@ if ($thietBiVuaQuet !== '') {
                                 <span id="nhanNutCamera">Bật camera</span>
                             </button>
                         </div>
-                    </div>
-                    <div id="thongBaoQuetKetQua" class="ket-qua-quet mt-3 <?= $thongBaoLoiTimKiem !== '' ? 'ket-qua-quet-loi' : 'd-none' ?>">
-                        <?= icon('alert-circle', 'bieu-tuong-sm') ?>
-                        <span id="noiDungThongBaoQuet"><?= e($thongBaoLoiTimKiem) ?></span>
                     </div>
                 </div>
             </div>
@@ -147,10 +143,10 @@ if ($thietBiVuaQuet !== '') {
                                 <?= e($phieuHienTai['ho_ten_nguoi_muon'] ?? $phieuHienTai['ten_nguoi_muon'] ?? $phieuHienTai['ho_ten'] ?? '') ?> - <?= e($phieuHienTai['ma_so_nguoi_muon'] ?? $phieuHienTai['ma_so_truong'] ?? '') ?> - <?= e($phieuHienTai['lop_don_vi'] ?? '---') ?>
                             </div>
                             <div class="mo-ta-phu">
-                                Phiếu mượn: <?= e($phieuHienTai['ma_phieu_muon']) ?> • Phòng: <?= e($phieuHienTai['ma_phong']) ?>
+                                Phiếu mượn: <?= e($phieuHienTai['ma_phieu_muon']) ?> - Phòng: <?= e($phieuHienTai['ma_phong']) ?>
                             </div>
                             <div class="mo-ta-phu">
-                                Trả: <?= date('d/m/Y H:i') ?> •
+                                Trả: <?= date('d/m/Y H:i') ?> -
                                 <span class="<?= $quaHan ? 'text-danger fw-semibold' : 'text-success' ?>">
                                     <?= $quaHan ? 'Quá hạn' : 'Trong hạn' ?>
                                 </span>
@@ -280,7 +276,13 @@ if ($thietBiVuaQuet !== '') {
                                     // Mặc định chọn: nếu có thiết bị vừa quét cụ thể thì chỉ tick thiết bị đó; nếu tra cứu chung thì tick tất cả chưa trả
                                     $macDinhChon = !$daTra && ($coThietBiKhop ? $laThietBiVuaQuet : true);
                                 ?>
-                                    <tr class="<?= $daTra ? 'bg-light text-muted' : ($laThietBiVuaQuet ? 'table-active' : '') ?>" id="hang_tb_<?= (int)$it['id'] ?>">
+                                    <tr class="<?= $daTra ? 'bg-light text-muted' : ($laThietBiVuaQuet ? 'table-active' : '') ?>"
+                                        id="hang_tb_<?= (int)$it['id'] ?>"
+                                        <?php if ($daTra): ?>
+                                        data-da-tra-ma="<?= e($it['ma_tai_san']) ?>"
+                                        data-da-tra-qr="<?= e($it['ma_qr']) ?>"
+                                        data-da-tra-ten="<?= e($it['ten_tai_san']) ?>"
+                                        <?php endif; ?>>
                                         <td class="text-center text-nowrap">
                                             <?php if (!$daTra): ?>
                                                 <input type="checkbox" class="form-check-input check-nhan-tra"
@@ -294,8 +296,13 @@ if ($thietBiVuaQuet !== '') {
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <div class="fw-semibold text-dark text-nowrap"><?= e($it['ma_tai_san']) ?> - <?= e($it['ten_tai_san']) ?></div>
-                                            <div class="mo-ta-phu text-nowrap">Phòng: <?= e($phieuHienTai['ma_phong']) ?></div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <?= tai_san_anh_nho($it['hinh_anh'] ?? null, (string)$it['ten_tai_san'], 40) ?>
+                                                <div>
+                                                    <div class="fw-semibold text-dark text-nowrap"><?= e($it['ma_tai_san']) ?> - <?= e($it['ten_tai_san']) ?></div>
+                                                    <div class="mo-ta-phu text-nowrap">Phòng: <?= e($phieuHienTai['ma_phong']) ?></div>
+                                                </div>
+                                            </div>
                                         </td>
                                         <td class="text-nowrap">
                                             <?php if ($daTra): ?>
@@ -324,9 +331,12 @@ if ($thietBiVuaQuet !== '') {
                     </table>
                 </div>
                 <div class="p-3 border-top bg-white">
-                    <label class="form-label">Ghi chú hư hỏng / thiếu phụ kiện (nếu có)</label>
+                    <label class="form-label" for="ghi_chu_chung">
+                        Ghi chú hư hỏng / thiếu phụ kiện <span id="batBuocGhiChuHuHong" class="text-danger d-none">* (Bắt buộc khi có thiết bị hư hỏng)</span>
+                    </label>
                     <input type="text" class="form-control" name="ghi_chu_chung" id="ghi_chu_chung"
-                        placeholder="Nhập ghi chú" autocomplete="off">
+                        placeholder="Nhập mô tả hư hỏng hoặc thiếu phụ kiện (nếu có)..."
+                        value="<?= e((string)($_POST['ghi_chu_chung'] ?? '')) ?>" autocomplete="off">
                 </div>
             </div>
 
@@ -347,6 +357,7 @@ if ($thietBiVuaQuet !== '') {
 <script src="<?= url('assets/vendor/jsqr/jsQR.js') ?>"></script>
 <script>
     let henGioTraCuuTra = null;
+
     function thucHienTraCuu() {
         const val = document.getElementById('ma_tra_cuu_nhap').value.trim();
         if (!val) return;
@@ -386,22 +397,47 @@ if ($thietBiVuaQuet !== '') {
         capNhatPreviewTra();
     }
 
+    const dangMoPhieuTra = <?= $phieuHienTai ? 'true' : 'false' ?>;
+
+    function chuanHoaMaQuet(raw) {
+        const s = String(raw || '').trim().toUpperCase();
+        const m = s.match(/^(?:QR-)?(?:D6-|B2-|E-|VIC-|VICTORY-)?([A-Z]+)-?0*(\d+)$/i);
+        if (m) {
+            return m[1].toUpperCase() + '-' + parseInt(m[2], 10);
+        }
+        return s;
+    }
+
     function hienThongBaoQuet(msg, loai = 'thanh-cong') {
-        const box = document.getElementById('thongBaoQuetKetQua');
-        const text = document.getElementById('noiDungThongBaoQuet');
-        if (!box || !text) return;
-        text.textContent = msg;
-        box.className = 'ket-qua-quet mt-2 ' + (loai === 'thanh-cong' ? 'ket-qua-quet-dat' : 'ket-qua-quet-loi');
-        box.classList.remove('d-none');
+        if (typeof window.hienPopupQuetThietBi === 'function') {
+            window.hienPopupQuetThietBi({
+                loai: loai === 'thanh-cong' ? 'thanh_cong' : 'loi',
+                tieuDe: msg
+            });
+        }
     }
 
     function xuLyQuetThietBi(codeStr) {
         if (!codeStr) return;
         const ma = codeStr.trim().toUpperCase();
+        const maChuan = chuanHoaMaQuet(ma);
 
-        // 1. Kiểm tra xem thiết bị này có nằm trong số các thiết bị chưa trả của phiếu đang mở không
-        const cb = document.querySelector(`.check-nhan-tra[data-ma="${ma}"], .check-nhan-tra[data-qr="${ma}"]`);
+        // 1. Tìm trong danh sách thiết bị chưa trả của phiếu đang mở (so khớp cả mã gốc lẫn mã chuẩn hóa)
+        let cb = null;
+        document.querySelectorAll('.check-nhan-tra').forEach(el => {
+            if (cb) return;
+            const dMa = (el.getAttribute('data-ma') || '').trim().toUpperCase();
+            const dQr = (el.getAttribute('data-qr') || '').trim().toUpperCase();
+            if (
+                dMa === ma || dQr === ma ||
+                (maChuan !== '' && (chuanHoaMaQuet(dMa) === maChuan || chuanHoaMaQuet(dQr) === maChuan))
+            ) {
+                cb = el;
+            }
+        });
+
         if (cb) {
+            const daChonTruoc = cb.checked;
             cb.checked = true;
             const tr = cb.closest('tr');
             if (tr) {
@@ -413,27 +449,81 @@ if ($thietBiVuaQuet !== '') {
                 }
             }
             capNhatPreviewTra();
-            hienThongBaoQuet(`Đã quét nhận thiết bị [${ma}].`, 'thanh-cong');
+            if (typeof window.phatAmThanhQuet === 'function') {
+                window.phatAmThanhQuet(true);
+            }
             if (typeof window.hienPopupQuetThietBi === 'function') {
                 window.hienPopupQuetThietBi({
-                    loai: 'thanh_cong',
-                    tieuDe: 'Đã quét nhận trả thiết bị',
+                    loai: daChonTruoc ? 'canh_bao' : 'thanh_cong',
+                    tieuDe: daChonTruoc ? 'Thiết bị đã được chọn trả' : 'Đã quét nhận trả thiết bị',
                     maTaiSan: cb.getAttribute('data-ma') || ma,
                     tenTaiSan: cb.getAttribute('data-ten') || ''
                 });
             }
+            const inp = document.getElementById('ma_tra_cuu_nhap');
+            if (inp) inp.value = '';
             return;
         }
 
-        // 2. Nếu chưa mở phiếu hoặc thiết bị thuộc phiếu khác -> Chuyển hướng để nạp phiếu của thiết bị đó
-        window.location.href = '<?= url("muon-tra/tra.php") ?>?tu_khoa=' + encodeURIComponent(ma);
+        // 2. Nếu đang mở phiếu trả, KHÔNG tự tải lại trang làm mất dữ liệu đang chọn trả
+        if (dangMoPhieuTra) {
+            let hangDaTra = null;
+            document.querySelectorAll('tr[data-da-tra-ma]').forEach(row => {
+                if (hangDaTra) return;
+                const dMa = (row.getAttribute('data-da-tra-ma') || '').trim().toUpperCase();
+                const dQr = (row.getAttribute('data-da-tra-qr') || '').trim().toUpperCase();
+                if (
+                    dMa === ma || dQr === ma ||
+                    (maChuan !== '' && (chuanHoaMaQuet(dMa) === maChuan || chuanHoaMaQuet(dQr) === maChuan))
+                ) {
+                    hangDaTra = row;
+                }
+            });
+
+            if (typeof window.phatAmThanhQuet === 'function') {
+                window.phatAmThanhQuet(false);
+            }
+            if (typeof window.hienPopupQuetThietBi === 'function') {
+                if (hangDaTra) {
+                    window.hienPopupQuetThietBi({
+                        loai: 'canh_bao',
+                        tieuDe: 'Thiết bị này đã được trả trước đó',
+                        maTaiSan: hangDaTra.getAttribute('data-da-tra-ma') || ma,
+                        tenTaiSan: hangDaTra.getAttribute('data-da-tra-ten') || ''
+                    });
+                } else {
+                    window.hienPopupQuetThietBi({
+                        loai: 'loi',
+                        tieuDe: 'Thiết bị không thuộc phiếu mượn đang mở',
+                        maTaiSan: ma
+                    });
+                }
+            }
+            const inp = document.getElementById('ma_tra_cuu_nhap');
+            if (inp) inp.value = '';
+            return;
+        }
+
+        // 3. Chưa mở phiếu nào -> phát tiếng tít rồi nạp phiếu của thiết bị vừa quét
+        if (typeof window.phatAmThanhQuet === 'function') {
+            window.phatAmThanhQuet(true);
+        }
+        setTimeout(() => {
+            window.location.href = '<?= url("muon-tra/tra.php") ?>?tu_khoa=' + encodeURIComponent(ma);
+        }, 120);
     }
+
+    <?php if ($thongBaoLoiTimKiem !== ''): ?>
+        window.addEventListener('DOMContentLoaded', function() {
+            hienThongBaoQuet(<?= json_encode($thongBaoLoiTimKiem, JSON_UNESCAPED_UNICODE) ?>, 'loi');
+        });
+    <?php endif; ?>
 
     function capNhatPreviewTra() {
         const checkedItems = document.querySelectorAll('.check-nhan-tra:checked');
         const dem = checkedItems.length;
         const tongChuaTra = <?= (int)$soChuaTra ?>;
-        
+
         const demEl = document.getElementById('demNhanTra');
         if (demEl) demEl.textContent = dem;
 
@@ -448,22 +538,35 @@ if ($thietBiVuaQuet !== '') {
         }
 
         pvTbody.innerHTML = '';
+        let coThietBiHuHong = false;
         checkedItems.forEach(cb => {
             const id = cb.value;
             const ma = cb.getAttribute('data-ma');
             const ten = cb.getAttribute('data-ten');
             const sel = document.querySelector(`.sel-tinh-trang[data-id="${id}"]`);
-            const ttText = (sel && sel.value === 'HU_HONG') ? 'Hư hỏng' : 'Bình thường';
+            const laHuHong = (sel && sel.value === 'HU_HONG');
+            if (laHuHong) coThietBiHuHong = true;
+            const ttText = laHuHong ? '<span class="text-danger fw-semibold">Hư hỏng</span>' : 'Bình thường';
 
             const tr = document.createElement('tr');
             tr.innerHTML = `<td>${escapeHtml(ma)} - ${escapeHtml(ten)}</td><td class="text-end text-phu">${ttText}</td>`;
             pvTbody.appendChild(tr);
         });
 
+        const inpGhiChu = document.getElementById('ghi_chu_chung');
+        const saoBatBuoc = document.getElementById('batBuocGhiChuHuHong');
+        if (inpGhiChu) {
+            inpGhiChu.required = coThietBiHuHong;
+            inpGhiChu.classList.toggle('border-danger', coThietBiHuHong && inpGhiChu.value.trim() === '');
+        }
+        if (saoBatBuoc) {
+            saoBatBuoc.classList.toggle('d-none', !coThietBiHuHong);
+        }
+
         const conLai = tongChuaTra - dem;
         let thongTinDem = `Tổng nhận: ${dem} thiết bị`;
         if (dem === tongChuaTra && tongChuaTra > 0) {
-            thongTinDem += ' • Đã trả đủ toàn bộ phiếu';
+            thongTinDem += ' - Đã trả đủ toàn bộ phiếu';
         } else if (conLai > 0) {
             thongTinDem += ` (Còn lại ${conLai} thiết bị chưa trả)`;
         }
@@ -480,31 +583,39 @@ if ($thietBiVuaQuet !== '') {
     const btnCamera = document.getElementById('btnBatTatCamera');
     const selCamera = document.getElementById('chonCamera');
 
+    async function napDanhSachCamera(selectedId = '') {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !selCamera) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            const giuId = selectedId || selCamera.value || '';
+            selCamera.innerHTML = '<option value="">Chọn camera</option>';
+            videoDevices.forEach((d, idx) => {
+                const opt = document.createElement('option');
+                opt.value = d.deviceId;
+                opt.textContent = d.label || `Camera ${idx + 1}`;
+                if (giuId && d.deviceId === giuId) {
+                    opt.selected = true;
+                }
+                selCamera.appendChild(opt);
+            });
+        } catch (e) {}
+    }
+
     async function khoiTaoCamera() {
         if (!navigator.mediaDevices) return;
-        try {
-            if (navigator.mediaDevices.enumerateDevices) {
-                const devices = await navigator.mediaDevices.enumerateDevices();
-                const videoDevices = devices.filter(d => d.kind === 'videoinput');
-                selCamera.innerHTML = '<option value="">Chọn camera</option>';
-                videoDevices.forEach((d, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = d.deviceId;
-                    opt.textContent = d.label || `Camera ${idx + 1}`;
-                    selCamera.appendChild(opt);
-                });
-            }
-        } catch (e) {}
+        await napDanhSachCamera();
         <?php if (!$dangBiKhoaKiemKe): ?>
-        await batCamera(true);
+            await batCamera(true);
         <?php endif; ?>
     }
     khoiTaoCamera();
 
     if (selCamera) {
-        selCamera.addEventListener('change', async function () {
+        selCamera.addEventListener('change', async function() {
             if (dangQuet) {
                 dungCamera();
+                await new Promise(r => setTimeout(r, 180));
             }
             await batCamera(false);
         });
@@ -519,7 +630,11 @@ if ($thietBiVuaQuet !== '') {
     }
 
     async function batCamera(tuDong = false) {
-        const devId = selCamera.value;
+        if (streamCamera) {
+            dungCamera();
+            await new Promise(r => setTimeout(r, 120));
+        }
+        const devId = selCamera ? selCamera.value : '';
         const constraints = {
             video: devId ? {
                 deviceId: {
@@ -527,10 +642,15 @@ if ($thietBiVuaQuet !== '') {
                 }
             } : {
                 facingMode: 'environment'
-            }
+            },
+            audio: false
         };
         try {
             streamCamera = await navigator.mediaDevices.getUserMedia(constraints);
+            const activeTrack = streamCamera.getVideoTracks()[0];
+            const activeDevId = activeTrack?.getSettings?.().deviceId || devId;
+            await napDanhSachCamera(activeDevId);
+
             videoEl.srcObject = streamCamera;
             videoEl.classList.remove('d-none');
             overlayEl.classList.add('d-none');
@@ -542,7 +662,7 @@ if ($thietBiVuaQuet !== '') {
             requestAnimationFrame(quetVongLap);
         } catch (e) {
             if (!tuDong) {
-                hienThongBaoQuet('Không thể mở camera. Vui lòng cấp quyền hoặc nhập mã thủ công.', 'loi');
+                hienThongBaoQuet('Không thể mở camera. Vui lòng cấp quyền hoặc chọn camera khác.', 'loi');
             }
         }
     }
@@ -553,11 +673,17 @@ if ($thietBiVuaQuet !== '') {
             streamCamera = null;
         }
         dangQuet = false;
-        videoEl.classList.add('d-none');
-        overlayEl.classList.remove('d-none');
+        if (videoEl) {
+            try {
+                videoEl.pause();
+            } catch (e) {}
+            videoEl.srcObject = null;
+            videoEl.classList.add('d-none');
+        }
+        if (overlayEl) overlayEl.classList.remove('d-none');
         const nhanNut = document.getElementById('nhanNutCamera');
         if (nhanNut) nhanNut.textContent = 'Bật camera';
-        btnCamera.classList.replace('btn-danger', 'btn-phu');
+        if (btnCamera) btnCamera.classList.replace('btn-danger', 'btn-phu');
     }
 
     function quetVongLap() {

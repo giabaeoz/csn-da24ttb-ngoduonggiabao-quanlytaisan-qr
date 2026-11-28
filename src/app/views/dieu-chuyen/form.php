@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Giao diện Lập phiếu Điều chuyển tài sản - Khớp chính xác Tra điều chuyển.pdf
+ * Giao diện Lập phiếu điều chuyển tài sản.
  */
 
 declare(strict_types=1);
@@ -84,7 +84,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </button>
                         </div>
                     </div>
-                    <div id="thongBaoQuetLoi" class="ket-qua-quet ket-qua-quet-loi mt-3 d-none"></div>
+                    <div id="thongBaoQuetLoi" class="d-none"></div>
                 </div>
             </div>
 
@@ -472,11 +472,19 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             if (!kqTt.tuong_thich) {
                 tr.className = 'hang-khong-tuong-thich';
             }
+            const htmlAnh = typeof window.renderAnhThietBi === 'function'
+                ? window.renderAnhThietBi(ts.hinh_anh_url, ts.ten_tai_san, 38)
+                : '';
             tr.innerHTML = `
             <td>
-                <div class="fw-semibold text-dark">${escapeHtml(ts.ma_tai_san)} - ${escapeHtml(ts.ten_tai_san)}</div>
-                <div class="mo-ta-phu">${escapeHtml(phongHt)}</div>
-                ${htmlCanhBao}
+                <div class="d-flex align-items-center gap-2">
+                    ${htmlAnh}
+                    <div>
+                        <div class="fw-semibold text-dark">${escapeHtml(ts.ma_tai_san)} - ${escapeHtml(ts.ten_tai_san)}</div>
+                        <div class="mo-ta-phu">${escapeHtml(phongHt)}</div>
+                        ${htmlCanhBao}
+                    </div>
+                </div>
             </td>
             <td>${htmlTinhTrang}</td>
             <td class="text-end cot-thao-tac">

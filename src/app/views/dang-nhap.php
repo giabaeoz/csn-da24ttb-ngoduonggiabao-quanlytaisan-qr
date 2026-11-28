@@ -1,6 +1,6 @@
 <?php
 /**
- * Giao diện trang Đăng nhập hệ thống - Khớp chính xác Trang đăng nhập.pdf
+ * Giao diện trang Đăng nhập hệ thống.
  */
 
 declare(strict_types=1);
@@ -25,7 +25,7 @@ $tieuDe = 'Đăng nhập';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($tieuDe) ?> - <?= e(cau_hinh('ung_dung.ten', 'Quản lý tài sản bằng mã QR')) ?></title>
-    <link rel="icon" type="image/jpeg" href="<?= url('assets/images/logo-he-thong.jpg') ?>">
+    <link rel="icon" type="image/png" href="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/images/logo-he-thong.png')) ?>">
     <link rel="stylesheet" href="<?= url('assets/vendor/bootstrap/bootstrap.min.css') ?>">
     <link rel="stylesheet" href="<?= url('assets/css/app.css?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/css/app.css')) ?>">
     <link rel="stylesheet" href="<?= url('assets/css/dang-nhap.css?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/css/dang-nhap.css')) ?>">
@@ -34,15 +34,13 @@ $tieuDe = 'Đăng nhập';
 
 <div class="trang-dang-nhap-khung">
     <div class="cot-thuong-hieu">
-        <div></div>
         <div class="vung-giua">
             <div class="logo-lon">
-                <img src="<?= url('assets/images/logo-he-thong.jpg') ?>" alt="Logo Quản lý tài sản bằng mã QR" class="logo-lon-anh" width="136" height="136">
+                <img src="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/images/logo-he-thong.png')) ?>" alt="Logo Quản lý tài sản bằng mã QR" class="logo-lon-anh" width="190" height="190">
             </div>
             <div class="tieu-de-thuong-hieu">QUẢN LÝ TÀI SẢN BẰNG MÃ QR</div>
             <div class="mo-ta-thuong-hieu">Hệ thống quản lý mượn - trả và kiểm kê tài sản bằng mã QR</div>
         </div>
-        <div class="chan-thuong-hieu">Phòng trực thiết bị</div>
     </div>
 
     <div class="cot-bieu-mau">

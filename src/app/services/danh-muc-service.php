@@ -154,13 +154,102 @@ function phong_truc_doi_trang_thai(int $id): bool {
 // =====================================================================
 
 /**
- * Lấy danh sách phòng học, hỗ trợ tìm kiếm và lọc hoạt động.
+ * Quy ước ngầm phạm vi tòa nhà do từng phòng trực quản lý.
+ *
+ * @return array<string, list<string>>
+ */
+function phong_truc_quy_uoc_toa_nha(): array {
+    return [
+        'D6' => ['D3', 'D6', 'D7', 'B7', 'B8', 'B9'],
+        'B2' => ['B1', 'B2', 'B3', 'A1', 'A2'],
+        'E'  => ['E1', 'E2'],
+    ];
+}
+
+/**
+ * Lấy danh sách tiền tố tòa nhà thuộc phạm vi quản lý của một phòng trực.
+ * Trả về mảng rỗng nếu không giới hạn phạm vi.
+ *
+ * @return list<string>
+ */
+function phong_truc_danh_sach_toa_nha(?int $phongTrucId = null, ?string $maPhongTruc = null): array {
+    $ma = strtoupper(trim((string)($maPhongTruc ?? '')));
+
+    if ($ma === '' && $phongTrucId !== null && $phongTrucId > 0) {
+        static $cacheMaPhongTruc = null;
+        if ($cacheMaPhongTruc === null) {
+            $cacheMaPhongTruc = [];
+            $res = db()->query("SELECT id, ma_phong_truc FROM phong_truc");
+            if ($res) {
+                while ($row = $res->fetch_assoc()) {
+                    $cacheMaPhongTruc[(int)$row['id']] = strtoupper(trim((string)$row['ma_phong_truc']));
+                }
+            }
+        }
+        $ma = $cacheMaPhongTruc[$phongTrucId] ?? '';
+    }
+
+    if ($ma === '') {
+        return [];
+    }
+
+    $quyUoc = phong_truc_quy_uoc_toa_nha();
+    return $quyUoc[$ma] ?? [];
+}
+
+/**
+ * Kiểm tra một phòng học có nằm trong phạm vi quản lý của phòng trực hay không.
+ *
+ * @param array<string, mixed> $phongHoc
+ */
+function phong_hoc_thuoc_phong_truc(array $phongHoc, ?int $phongTrucId): bool {
+    if ($phongTrucId === null || $phongTrucId <= 0) {
+        return true;
+    }
+
+    $dsToaNha = phong_truc_danh_sach_toa_nha($phongTrucId);
+    if (empty($dsToaNha)) {
+        return true;
+    }
+
+    $maPhong = strtoupper(trim((string)($phongHoc['ma_phong'] ?? '')));
+    $toaNha = strtoupper(trim((string)($phongHoc['toa_nha'] ?? '')));
+
+    foreach ($dsToaNha as $tienTo) {
+        if ($maPhong !== '' && str_starts_with($maPhong, $tienTo)) {
+            return true;
+        }
+        if ($toaNha !== '' && str_starts_with($toaNha, $tienTo)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Kiểm tra nhanh theo ID phòng học có thuộc phạm vi quản lý của phòng trực hay không.
+ */
+function phong_hoc_kiem_tra_pham_vi_phong_truc(int $phongHocId, ?int $phongTrucId): bool {
+    if ($phongTrucId === null || $phongTrucId <= 0 || $phongHocId <= 0) {
+        return true;
+    }
+    $ph = phong_hoc_tim_theo_id($phongHocId);
+    if ($ph === null) {
+        return false;
+    }
+    return phong_hoc_thuoc_phong_truc($ph, $phongTrucId);
+}
+
+/**
+ * Lấy danh sách phòng học, hỗ trợ tìm kiếm, lọc hoạt động và lọc theo phạm vi phòng trực.
  *
  * @param bool $chiHoatDong
  * @param string|null $tuKhoa Từ khóa tìm kiếm theo mã hoặc tên phòng
+ * @param int|null $phongTrucId Phạm vi phòng trực quản lý (null = tất cả)
  * @return array
  */
-function phong_hoc_danh_sach(bool $chiHoatDong = false, ?string $tuKhoa = null): array {
+function phong_hoc_danh_sach(bool $chiHoatDong = false, ?string $tuKhoa = null, ?int $phongTrucId = null): array {
     $db = db();
     $sql = "SELECT ph.*,
                    (SELECT COUNT(*) FROM tai_san ts WHERE ts.phong_hoc_hien_tai_id = ph.id) AS so_tai_san_hien_tai,
@@ -195,16 +284,24 @@ function phong_hoc_danh_sach(bool $chiHoatDong = false, ?string $tuKhoa = null):
         $rows = $db->query($sql)->fetch_all(MYSQLI_ASSOC);
     }
 
+    if ($phongTrucId !== null && $phongTrucId > 0) {
+        $rows = array_values(array_filter(
+            $rows,
+            static fn(array $row): bool => phong_hoc_thuoc_phong_truc($row, $phongTrucId)
+        ));
+    }
+
     return $rows;
 }
 
 /**
- * Lấy danh sách tất cả các phòng học đang hoạt động.
+ * Lấy danh sách tất cả các phòng học đang hoạt động (có thể giới hạn theo phòng trực).
  *
+ * @param int|null $phongTrucId
  * @return array
  */
-function phong_hoc_danh_sach_tat_ca(): array {
-    return phong_hoc_danh_sach(true);
+function phong_hoc_danh_sach_tat_ca(?int $phongTrucId = null): array {
+    return phong_hoc_danh_sach(true, null, $phongTrucId);
 }
 
 /**

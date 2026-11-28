@@ -41,7 +41,7 @@
             </div>
         `;
         item.querySelector('.text-dark').textContent = noiDung;
-        item.querySelector('.text-muted').textContent = thoiGian || new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' • Hôm nay';
+        item.querySelector('.text-muted').textContent = thoiGian || new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' - Hôm nay';
 
         dsEl.insertBefore(item, dsEl.firstChild);
         if (chamDo) chamDo.classList.remove('d-none');
@@ -851,6 +851,24 @@
                 }
             });
         }
+        // 5. Thu gọn / mở rộng thanh menu bên trái (chỉ giữ logo và biểu tượng)
+        const btnThuGonSb = document.getElementById('btnThuGonSidebar');
+        document.querySelectorAll('.sidebar-menu .menu-item').forEach(function (item) {
+            if (!item.getAttribute('title')) {
+                const lbl = item.querySelector('span');
+                if (lbl && lbl.textContent.trim()) {
+                    item.setAttribute('title', lbl.textContent.trim());
+                }
+            }
+        });
+        if (btnThuGonSb) {
+            btnThuGonSb.addEventListener('click', function () {
+                const dangThuGon = document.body.classList.toggle('sidebar-thu-gon');
+                try {
+                    localStorage.setItem('sidebar_thu_gon', dangThuGon ? '1' : '0');
+                } catch (e) {}
+            });
+        }
     });
 })();
 
@@ -1003,11 +1021,57 @@ window.kiemTraTuongThichThietBiPhong = function (taiSan, phongHoc) {
 };
 
 /**
+ * Phát âm thanh "tít" nhẹ bằng Web Audio API khi quét mã QR.
+ *
+ * @param {boolean} thanhCong true = tiếng tít nhẹ thành công, false = âm trầm cảnh báo/lỗi
+ */
+let boAmThanhQuetCtx = null;
+window.phatAmThanhQuet = function (thanhCong = true) {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!boAmThanhQuetCtx || boAmThanhQuetCtx.state === 'closed') {
+            boAmThanhQuetCtx = new AudioCtx();
+        }
+        if (boAmThanhQuetCtx.state === 'suspended') {
+            boAmThanhQuetCtx.resume().catch(function () {});
+        }
+        const now = boAmThanhQuetCtx.currentTime;
+        const osc = boAmThanhQuetCtx.createOscillator();
+        const gain = boAmThanhQuetCtx.createGain();
+        osc.connect(gain);
+        gain.connect(boAmThanhQuetCtx.destination);
+        osc.type = 'triangle';
+
+        if (thanhCong) {
+            osc.frequency.setValueAtTime(1400, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.55, now + 0.01);
+            gain.gain.setValueAtTime(0.55, now + 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else {
+            osc.frequency.setValueAtTime(380, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.45, now + 0.01);
+            gain.gain.setValueAtTime(0.45, now + 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.19);
+        }
+    } catch (e) {}
+};
+
+/**
  * Hiển thị Popup cân đối 2 dòng ở giữa trên màn hình báo kết quả quét QR thiết bị.
  */
 window.hienPopupQuetThietBi = function (tuyChon) {
     const opts = tuyChon || {};
     const loai = opts.loai || 'thanh_cong';
+    if (opts.khongAmThanh !== true && typeof window.phatAmThanhBip !== 'function' && typeof window.phatAmThanhQuet === 'function') {
+        window.phatAmThanhQuet(loai === 'thanh_cong');
+    }
     const tieuDe = opts.tieuDe || (loai === 'thanh_cong' ? 'Đã quét thiết bị thành công' : 'Thiết bị không hợp lệ');
     const maTaiSan = String(opts.maTaiSan || '').trim();
     const tenTaiSan = String(opts.tenTaiSan || '').trim();
@@ -1087,4 +1151,160 @@ window.hienPopupQuetThietBi = function (tuyChon) {
     popup.querySelector('.popup-quet-dong').addEventListener('click', dongPopup);
     setTimeout(dongPopup, thoiGian);
     container.appendChild(popup);
+};
+
+/**
+ * In riêng nội dung biên bản kiểm kê (#khungBienBanIn) chuẩn khổ A4,
+ * hoạt động sạch sẽ cả khi mở trực tiếp lẫn khi xem trong modal popup.
+ */
+window.inBienBanKiemKe = function () {
+    const khung = document.getElementById('khungBienBanIn');
+    if (!khung) {
+        window.print();
+        return;
+    }
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Biên bản kiểm kê tài sản</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm; }
+  * { box-sizing: border-box; color: #000000 !important; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .bien-ban-hanh-chinh { width: 100%; padding: 0; margin: 0; border: none; }
+  .bb-quoc-hieu { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 24px; }
+  .bb-cot-trai { flex: 0 0 44%; text-align: center; }
+  .bb-cot-phai { flex: 0 0 52%; text-align: center; }
+  .bb-co-quan { font-size: 12.5px; text-transform: uppercase; }
+  .bb-don-vi { font-size: 13px; font-weight: 700; text-transform: uppercase; margin-top: 2px; }
+  .bb-gach-ngan { width: 90px; border-bottom: 1px solid #000; margin: 4px auto 7px; }
+  .bb-so-hieu { font-size: 13px; }
+  .bb-quoc-hieu-chinh { font-size: 13px; font-weight: 700; text-transform: uppercase; }
+  .bb-tieu-ngu { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .bb-gach-tieu-ngu { width: 165px; border-bottom: 1px solid #000; margin: 4px auto 7px; }
+  .bb-ngay-thang { font-size: 13px; font-style: italic; }
+  .bb-tieu-de-van-ban { text-align: center; margin-bottom: 18px; }
+  .bb-tieu-de-van-ban h2 { font-size: 17px; font-weight: 700; text-transform: uppercase; margin: 0 0 4px; }
+  .bb-phu-de { font-size: 13.5px; font-weight: 700; }
+  .bb-thong-tin-chung { margin-bottom: 16px; }
+  .bb-dong-thong-tin { margin-bottom: 3px; }
+  .bb-dong-thong-tin .bb-nhan { font-weight: 700; margin-right: 4px; }
+  .bb-muc { font-size: 13.5px; font-weight: 700; text-transform: uppercase; margin: 16px 0 8px; }
+  .bb-ghi-chu-rong { font-style: italic; margin: 0 0 12px; }
+  .bb-khung-bang { margin-bottom: 14px; }
+  .bb-bang { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.35; }
+  .bb-bang th, .bb-bang td { border: 1px solid #000; padding: 5px 7px; vertical-align: middle; background: #FFF; }
+  .bb-bang thead th { font-weight: 700; text-align: center; }
+  .bb-bang-tong-hop td { text-align: center; font-size: 13.5px; padding: 7px; }
+  .bb-bang tr { page-break-inside: avoid; }
+  .bb-c-stt { width: 40px; }
+  .bb-c-ma { width: 112px; }
+  .bb-c-vitri { width: 100px; }
+  .bb-c-kq { width: 125px; }
+  .bb-can-giua { text-align: center; }
+  .bb-ma { white-space: nowrap; font-weight: 700; }
+  .bb-ket-luan { margin: 14px 0 22px; text-indent: 24px; }
+  .bb-chu-ky { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: center; page-break-inside: avoid; }
+  .bb-chuc-danh { font-size: 12.5px; font-weight: 700; text-transform: uppercase; }
+  .bb-huong-dan-ky { font-size: 12px; font-style: italic; margin-top: 2px; }
+  .bb-khoang-ky { height: 70px; }
+  .bb-ten-nguoi-ky { font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>${khung.outerHTML}</body>
+</html>`);
+    doc.close();
+
+    setTimeout(function () {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(function () {
+            if (iframe.parentNode) iframe.remove();
+        }, 1000);
+    }, 150);
+};
+
+/**
+ * Điều khiển ngăn kéo menu điều hướng (Sidebar Drawer) trên thiết bị di động.
+ */
+(function () {
+    function dongMenuMobile() {
+        document.body.classList.remove('menu-mobile-mo');
+        const btnMo = document.getElementById('btnMoMenuMobile');
+        if (btnMo) btnMo.setAttribute('aria-expanded', 'false');
+    }
+
+    function moMenuMobile() {
+        document.body.classList.add('menu-mobile-mo');
+        const btnMo = document.getElementById('btnMoMenuMobile');
+        if (btnMo) btnMo.setAttribute('aria-expanded', 'true');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnMo = document.getElementById('btnMoMenuMobile');
+        const btnDong = document.getElementById('btnDongMenuMobile');
+        const lopPhu = document.getElementById('lopPhuSidebarMobile');
+
+        if (btnMo) {
+            btnMo.addEventListener('click', function () {
+                if (document.body.classList.contains('menu-mobile-mo')) {
+                    dongMenuMobile();
+                } else {
+                    moMenuMobile();
+                }
+            });
+        }
+        if (btnDong) btnDong.addEventListener('click', dongMenuMobile);
+        if (lopPhu) lopPhu.addEventListener('click', dongMenuMobile);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && document.body.classList.contains('menu-mobile-mo')) {
+                dongMenuMobile();
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (window.innerWidth >= 992 && document.body.classList.contains('menu-mobile-mo')) {
+                dongMenuMobile();
+            }
+        });
+    });
+})();
+
+/**
+ * Render ảnh thu nhỏ thiết bị đồng nhất cho các danh sách render bằng JS.
+ */
+window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
+    const sz = parseInt(kichThuoc, 10) || 40;
+    const alt = String(tenTaiSan || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    if (urlAnh) {
+        const src = String(urlAnh).replace(/"/g, '&quot;');
+        return `<a href="${src}" target="_blank" title="Bấm xem ảnh phóng to" class="flex-shrink-0 d-block border rounded overflow-hidden shadow-sm" style="width:${sz}px;height:${sz}px;background-color:#f8fafc;"><img src="${src}" alt="${alt}" class="w-100 h-100 object-fit-cover"></a>`;
+    }
+    const spriteHref = (document.querySelector('svg.bieu-tuong use')?.getAttribute('href') || 'assets/icons/sprite.svg').split('#')[0];
+    return `<div class="flex-shrink-0 d-flex align-items-center justify-content-center border rounded bg-light text-muted" style="width:${sz}px;height:${sz}px;background-color:#f8fafc;" title="Chưa có ảnh nhận diện"><svg class="bieu-tuong bieu-tuong-sm text-secondary" aria-hidden="true" focusable="false"><use href="${spriteHref}#package"/></svg></div>`;
 };

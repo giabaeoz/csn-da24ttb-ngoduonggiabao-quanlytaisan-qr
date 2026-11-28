@@ -80,7 +80,8 @@ $boLocChiTiet = [
     'trang_thai_loc' => trim((string)($_GET['trang_thai_loc'] ?? '')),
 ];
 $danhSachChiTiet = kiem_ke_lay_chi_tiet_dot((int)$dot['id'], $boLocChiTiet);
-$danhSachPhongHoc = phong_hoc_danh_sach(true);
+$phongTrucDotId = (int)($dot['phong_truc_id'] ?? $phongTrucId);
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucDotId > 0 ? $phongTrucDotId : null);
 
 $ketQuaGanDay = kiem_ke_danh_sach(['phong_truc_id' => $phongTrucId > 0 ? $phongTrucId : null], 1, 3);
 $dotGanDay = $ketQuaGanDay['danh_sach'] ?? [];

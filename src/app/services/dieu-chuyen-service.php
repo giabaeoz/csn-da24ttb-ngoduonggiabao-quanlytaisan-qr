@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Dịch vụ nghiệp vụ Điều chuyển thiết bị giữa các phòng học / phòng trực (G7).
  * Xử lý kiểm tra điều kiện an toàn, ràng buộc đợt kiểm kê, tính tương thích thiết bị,
@@ -21,7 +22,8 @@ require_once __DIR__ . '/danh-muc-service.php';
  * @param int $phongTrucId ID phòng trực cần kiểm tra
  * @return bool True nếu đang kiểm kê (bị khóa)
  */
-function dieu_chuyen_kiem_tra_khoa_kiem_ke(int $phongTrucId): bool {
+function dieu_chuyen_kiem_tra_khoa_kiem_ke(int $phongTrucId): bool
+{
     if ($phongTrucId <= 0) {
         return false;
     }
@@ -47,7 +49,8 @@ function dieu_chuyen_kiem_tra_khoa_kiem_ke(int $phongTrucId): bool {
  * @param int $soMoiTrang Số bản ghi trên mỗi trang
  * @return array ['danh_sach' => array, 'tong_so' => int, 'trang' => int, 'so_moi_trang' => int, 'tong_trang' => int]
  */
-function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 15): array {
+function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 15): array
+{
     $db = db();
     $trang = max(1, $trang);
     $soMoiTrang = max(1, min(100, $soMoiTrang));
@@ -163,7 +166,7 @@ function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTran
         'danh_sach'   => $danhSach,
         'tong_so'     => $tongSo,
         'trang'       => $trang,
-        'so_moi_trang'=> $soMoiTrang,
+        'so_moi_trang' => $soMoiTrang,
         'tong_trang'  => $tongTrang,
     ];
 }
@@ -175,7 +178,8 @@ function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTran
  * @param int|null $phongTrucId Giới hạn phạm vi phòng trực (nếu có)
  * @return array|null Dữ liệu chi tiết phiếu kèm mảng chi tiết thiết bị
  */
-function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array {
+function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array
+{
     if ($id <= 0) {
         return null;
     }
@@ -214,7 +218,7 @@ function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array {
 
     // Lấy danh sách thiết bị con trong phiếu
     $sqlCt = "SELECT ctdc.id AS chi_tiet_id, ctdc.ghi_chu AS ghi_chu_chi_tiet,
-                     ts.id AS tai_san_id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san,
+                     ts.id AS tai_san_id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh,
                      ts.hang_san_xuat, ts.model, ts.tinh_trang, ts.trang_thai,
                      ts.pham_vi_tuong_thich, ts.phong_tuong_thich,
                      lts.ten_loai AS ten_loai_tai_san,
@@ -240,7 +244,8 @@ function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array {
  * @param string $maDieuChuyen Mã phiếu điều chuyển (DC-YYYYMMDD-XXXXXXXX)
  * @return array|null Dữ liệu phiếu
  */
-function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array {
+function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array
+{
     $maDieuChuyen = trim($maDieuChuyen);
     if ($maDieuChuyen === '') {
         return null;
@@ -265,12 +270,13 @@ function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array {
  * @param int $phongTrucId ID phòng trực của cán bộ thao tác
  * @return array Danh sách tài sản
  */
-function dieu_chuyen_lay_tai_san_hop_le(int $phongHocDiId, int $phongTrucId): array {
+function dieu_chuyen_lay_tai_san_hop_le(int $phongHocDiId, int $phongTrucId): array
+{
     if ($phongHocDiId <= 0 || $phongTrucId <= 0) {
         return [];
     }
     $db = db();
-    $sql = "SELECT ts.id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hang_san_xuat, ts.model,
+    $sql = "SELECT ts.id, ts.ma_tai_san, ts.ma_qr, ts.ten_tai_san, ts.hinh_anh, ts.hang_san_xuat, ts.model,
                    ts.tinh_trang, ts.trang_thai, ts.pham_vi_tuong_thich, ts.phong_tuong_thich,
                    ts.phong_hoc_hien_tai_id, ts.phong_hoc_phu_hop_id,
                    lts.ten_loai AS ten_loai_tai_san
@@ -278,7 +284,7 @@ function dieu_chuyen_lay_tai_san_hop_le(int $phongHocDiId, int $phongTrucId): ar
             LEFT JOIN loai_tai_san lts ON ts.loai_tai_san_id = lts.id
             WHERE (ts.phong_hoc_hien_tai_id = ? OR (ts.phong_hoc_hien_tai_id IS NULL AND ts.phong_hoc_phu_hop_id = ?))
               AND ts.phong_truc_id = ?
-              AND ts.trang_thai IN ('SAN_SANG', 'DANG_MUON')
+              AND ts.trang_thai IN ('SAN_SANG')
               AND ts.tinh_trang = 'TOT'
             ORDER BY ts.ma_tai_san ASC";
     $stmt = $db->prepare($sql);
@@ -303,7 +309,8 @@ function dieu_chuyen_lay_tai_san_hop_le(int $phongHocDiId, int $phongTrucId): ar
  * @param int|null $phongTrucId ID phòng trực của nhân viên (nếu null sẽ tự tra cứu)
  * @return array ['thanh_cong' => bool, 'loi' => string, 'id' => int, 'ma_dieu_chuyen' => string]
  */
-function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = null): array {
+function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = null): array
+{
     $db = db();
 
     // 1. Kiểm tra tham số cơ bản
@@ -315,7 +322,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Vui lòng chọn đầy đủ Phòng học nguồn (đi) và Phòng học đích (đến).',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -324,7 +331,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Phòng học nguồn và phòng học đích phải khác nhau.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -334,7 +341,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Bạn cần xác nhận đã kiểm tra tính tương thích của thiết bị với phòng học đích trước khi điều chuyển.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -344,7 +351,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Vui lòng nhập lý do điều chuyển thiết bị.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
     if (mb_strlen($lyDo, 'UTF-8') > 2000) {
@@ -352,7 +359,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Lý do điều chuyển không được vượt quá 2000 ký tự.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -362,7 +369,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Ghi chú không được vượt quá 2000 ký tự.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -372,7 +379,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Vui lòng chọn ít nhất 1 thiết bị cần điều chuyển.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -381,7 +388,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Mỗi phiếu điều chuyển tối đa 30 thiết bị.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -398,7 +405,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Danh sách thiết bị chọn điều chuyển không hợp lệ.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -408,7 +415,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Danh sách chứa thiết bị trùng lặp. Mỗi thiết bị chỉ được chọn 1 lần.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -428,7 +435,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
                 'thanh_cong'    => false,
                 'loi'           => 'Không tìm thấy thông tin tài khoản nhân viên lập phiếu.',
                 'id'            => 0,
-                'ma_dieu_chuyen'=> '',
+                'ma_dieu_chuyen' => '',
             ];
         }
         $phongTrucId = (int)($nvRow['phong_truc_id'] ?? 0);
@@ -440,7 +447,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => 'Phòng trực hiện đang có đợt kiểm kê tài sản đang diễn ra. Hoạt động điều chuyển tạm thời bị khóa cho đến khi chốt đợt kiểm kê.',
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
         ];
     }
 
@@ -449,13 +456,13 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
 
     try {
         // Khóa kiểm tra phòng đi và phòng đến
-        $stmtRoomDi = $db->prepare("SELECT id, ma_phong, ten_phong, dang_hoat_dong FROM phong_hoc WHERE id = ? FOR SHARE");
+        $stmtRoomDi = $db->prepare("SELECT id, ma_phong, ten_phong, toa_nha, dang_hoat_dong FROM phong_hoc WHERE id = ? FOR SHARE");
         $stmtRoomDi->bind_param('i', $phongDiId);
         $stmtRoomDi->execute();
         $roomDi = $stmtRoomDi->get_result()->fetch_assoc();
         $stmtRoomDi->close();
 
-        $stmtRoomDen = $db->prepare("SELECT id, ma_phong, ten_phong, dang_hoat_dong, thiet_bi_phong FROM phong_hoc WHERE id = ? FOR SHARE");
+        $stmtRoomDen = $db->prepare("SELECT id, ma_phong, ten_phong, toa_nha, dang_hoat_dong, thiet_bi_phong FROM phong_hoc WHERE id = ? FOR SHARE");
         $stmtRoomDen->bind_param('i', $phongDenId);
         $stmtRoomDen->execute();
         $roomDen = $stmtRoomDen->get_result()->fetch_assoc();
@@ -466,6 +473,12 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
         }
         if (!$roomDen || (int)$roomDen['dang_hoat_dong'] !== 1) {
             throw new RuntimeException("Phòng học đích [ID: $phongDenId] không tồn tại hoặc đã ngừng hoạt động.");
+        }
+        if ($phongTrucId !== null && $phongTrucId > 0) {
+            require_once __DIR__ . '/danh-muc-service.php';
+            if (!phong_hoc_thuoc_phong_truc($roomDi, $phongTrucId) || !phong_hoc_thuoc_phong_truc($roomDen, $phongTrucId)) {
+                throw new RuntimeException("Phòng học nguồn hoặc đích không thuộc phạm vi quản lý của phòng trực hiện tại.");
+            }
         }
 
         // Kiểm tra từng tài sản với khóa dòng FOR UPDATE
@@ -581,7 +594,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => true,
             'loi'           => '',
             'id'            => $dieuChuyenId,
-            'ma_dieu_chuyen'=> $maDieuChuyen,
+            'ma_dieu_chuyen' => $maDieuChuyen,
         ];
     } catch (Throwable $e) {
         $db->rollback();
@@ -589,7 +602,149 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
             'thanh_cong'    => false,
             'loi'           => $e->getMessage(),
             'id'            => 0,
-            'ma_dieu_chuyen'=> '',
+            'ma_dieu_chuyen' => '',
+        ];
+    }
+}
+
+/**
+ * Điều chuyển nhanh 1 thiết bị từ phòng nguồn sang phòng đích ngay trong luồng lập phiếu mượn
+ * (ví dụ: thiết bị tại phòng đích bị hư, cần lấy thiết bị từ phòng khác sang thay thế).
+ *
+ * @return array{thanh_cong: bool, loi: string, id: int, ma_dieu_chuyen: string, tai_san: ?array<string, mixed>}
+ */
+function dieu_chuyen_nhanh_thay_the(
+    int $taiSanId,
+    int $phongDiId,
+    int $phongDenId,
+    string $lyDo,
+    int $nhanVienLapId,
+    int $phongTrucId = 0
+): array {
+    $db = db();
+    $lyDo = trim($lyDo);
+
+    if ($taiSanId <= 0 || $phongDiId <= 0 || $phongDenId <= 0) {
+        return ['thanh_cong' => false, 'loi' => 'Thiếu thông tin thiết bị hoặc phòng học điều chuyển.', 'id' => 0, 'ma_dieu_chuyen' => '', 'tai_san' => null];
+    }
+    if ($phongDiId === $phongDenId) {
+        return ['thanh_cong' => false, 'loi' => 'Phòng nguồn và phòng đích phải khác nhau.', 'id' => 0, 'ma_dieu_chuyen' => '', 'tai_san' => null];
+    }
+    if ($lyDo === '') {
+        return ['thanh_cong' => false, 'loi' => 'Vui lòng nhập lý do điều chuyển thiết bị.', 'id' => 0, 'ma_dieu_chuyen' => '', 'tai_san' => null];
+    }
+    if ($phongTrucId > 0 && dieu_chuyen_kiem_tra_khoa_kiem_ke($phongTrucId)) {
+        return ['thanh_cong' => false, 'loi' => 'Phòng trực đang có đợt kiểm kê diễn ra, tạm khóa điều chuyển.', 'id' => 0, 'ma_dieu_chuyen' => '', 'tai_san' => null];
+    }
+
+    $db->begin_transaction();
+    try {
+        $stmtDi = $db->prepare("SELECT id, ma_phong, ten_phong, toa_nha, dang_hoat_dong FROM phong_hoc WHERE id = ? FOR SHARE");
+        $stmtDi->bind_param('i', $phongDiId);
+        $stmtDi->execute();
+        $roomDi = $stmtDi->get_result()->fetch_assoc();
+        $stmtDi->close();
+
+        $stmtDen = $db->prepare("SELECT id, ma_phong, ten_phong, toa_nha, dang_hoat_dong, thiet_bi_phong FROM phong_hoc WHERE id = ? FOR SHARE");
+        $stmtDen->bind_param('i', $phongDenId);
+        $stmtDen->execute();
+        $roomDen = $stmtDen->get_result()->fetch_assoc();
+        $stmtDen->close();
+
+        if (!$roomDi || (int)$roomDi['dang_hoat_dong'] !== 1 || !$roomDen || (int)$roomDen['dang_hoat_dong'] !== 1) {
+            throw new RuntimeException('Phòng học nguồn hoặc đích không tồn tại hoặc đang tạm khóa.');
+        }
+        if ($phongTrucId > 0) {
+            require_once __DIR__ . '/danh-muc-service.php';
+            if (!phong_hoc_thuoc_phong_truc($roomDi, $phongTrucId) || !phong_hoc_thuoc_phong_truc($roomDen, $phongTrucId)) {
+                throw new RuntimeException('Phòng học nguồn hoặc đích không thuộc phạm vi quản lý của phòng trực hiện tại.');
+            }
+        }
+
+        $stmtTs = $db->prepare("SELECT * FROM tai_san WHERE id = ? FOR UPDATE");
+        $stmtTs->bind_param('i', $taiSanId);
+        $stmtTs->execute();
+        $ts = $stmtTs->get_result()->fetch_assoc();
+        $stmtTs->close();
+
+        if (!$ts) {
+            throw new RuntimeException('Không tìm thấy thiết bị cần điều chuyển.');
+        }
+        if ($phongTrucId > 0 && (int)$ts['phong_truc_id'] !== $phongTrucId) {
+            throw new RuntimeException('Thiết bị không thuộc thẩm quyền quản lý của phòng trực hiện tại.');
+        }
+        if ($ts['trang_thai'] !== TRANG_THAI_SAN_SANG || $ts['tinh_trang'] !== TINH_TRANG_TOT) {
+            throw new RuntimeException("Thiết bị [{$ts['ma_tai_san']}] hiện không ở trạng thái Sẵn sàng và Tốt để điều chuyển.");
+        }
+
+        // Nếu thiết bị ràng buộc theo Hãng/Model thiết bị phòng học, kiểm tra tương thích với phòng đích trước khi điều chuyển
+        if (($ts['pham_vi_tuong_thich'] ?? '') === TUONG_THICH_THEO_THIET_BI) {
+            $kqTuongThich = tai_san_kiem_tra_tuong_thich($ts, $roomDen);
+            if (!$kqTuongThich['tuong_thich']) {
+                throw new RuntimeException("Không thể điều chuyển thiết bị [{$ts['ma_tai_san']}] sang phòng {$roomDen['ma_phong']}: {$kqTuongThich['ly_do']}");
+            }
+        }
+
+        // Nếu thiết bị đang giới hạn THEO_PHONG, cập nhật phòng đích vào danh sách phòng tương thích để mượn được ngay
+        $phongTuongThichMoi = $ts['phong_tuong_thich'] ?? null;
+        if (($ts['pham_vi_tuong_thich'] ?? '') === 'THEO_PHONG') {
+            $dsPh = [];
+            if (!empty($phongTuongThichMoi)) {
+                $decoded = is_string($phongTuongThichMoi) ? json_decode($phongTuongThichMoi, true) : $phongTuongThichMoi;
+                if (is_array($decoded)) {
+                    $dsPh = $decoded;
+                }
+            }
+            $maDen = (string)$roomDen['ma_phong'];
+            $daCo = false;
+            foreach ($dsPh as $p) {
+                if (strtoupper(trim((string)$p)) === strtoupper($maDen)) {
+                    $daCo = true;
+                    break;
+                }
+            }
+            if (!$daCo) {
+                $dsPh[] = $maDen;
+            }
+            $phongTuongThichMoi = json_encode(array_values($dsPh), JSON_UNESCAPED_UNICODE);
+        }
+
+        $maDieuChuyen = sinh_ma('DC');
+        $ghiChu = 'Điều chuyển nhanh ngay trong phiếu mượn';
+        $stmtDc = $db->prepare("INSERT INTO dieu_chuyen (ma_dieu_chuyen, phong_hoc_di_id, phong_hoc_den_id, nhan_vien_lap_id, ly_do, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmtDc->bind_param('siiiss', $maDieuChuyen, $phongDiId, $phongDenId, $nhanVienLapId, $lyDo, $ghiChu);
+        $stmtDc->execute();
+        $dieuChuyenId = (int)$db->insert_id;
+        $stmtDc->close();
+
+        $stmtCt = $db->prepare("INSERT INTO chi_tiet_dieu_chuyen (dieu_chuyen_id, tai_san_id, ghi_chu) VALUES (?, ?, ?)");
+        $stmtCt->bind_param('iis', $dieuChuyenId, $taiSanId, $lyDo);
+        $stmtCt->execute();
+        $stmtCt->close();
+
+        $stmtUp = $db->prepare("UPDATE tai_san SET phong_hoc_hien_tai_id = ?, phong_hoc_phu_hop_id = ?, phong_tuong_thich = ? WHERE id = ?");
+        $stmtUp->bind_param('iisi', $phongDenId, $phongDenId, $phongTuongThichMoi, $taiSanId);
+        $stmtUp->execute();
+        $stmtUp->close();
+
+        $db->commit();
+
+        $taiSanCapNhat = tai_san_tim_theo_id($taiSanId);
+        return [
+            'thanh_cong'     => true,
+            'loi'            => '',
+            'id'             => $dieuChuyenId,
+            'ma_dieu_chuyen' => $maDieuChuyen,
+            'tai_san'        => $taiSanCapNhat,
+        ];
+    } catch (Throwable $e) {
+        $db->rollback();
+        return [
+            'thanh_cong'     => false,
+            'loi'            => $e->getMessage(),
+            'id'             => 0,
+            'ma_dieu_chuyen' => '',
+            'tai_san'        => null,
         ];
     }
 }

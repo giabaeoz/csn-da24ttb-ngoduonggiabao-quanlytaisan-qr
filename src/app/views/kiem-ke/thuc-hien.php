@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Giao diện Bàn làm việc Kiểm kê tài sản - Khớp chính xác Trang kiểm kê.pdf
+ * Giao diện bàn làm việc Kiểm kê tài sản.
  */
 
 declare(strict_types=1);
@@ -34,12 +34,12 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
         <h1 class="tieu-de-trang">Kiểm kê tài sản</h1>
         <div class="mo-ta-phu">Quét mã QR hoặc chọn thiết bị trong danh sách để đối chiếu thực tế tại phòng trực.</div>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex align-items-center gap-2">
         <a href="<?= url('kiem-ke/index.php') ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Danh sách đợt</span>
         </a>
-        <a href="<?= url('kiem-ke/tao.php') ?>" class="btn btn-phu">
+        <a href="<?= url('kiem-ke/tao.php') ?>" class="btn btn-link text-decoration-none">
             <?= icon('plus', 'bieu-tuong-sm') ?>
             <span>Tạo đợt kiểm kê</span>
         </a>
@@ -55,7 +55,7 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
 <?php endif; ?>
 
 <div class="row g-4 mb-4 luong-quet-qr">
-    <div class="col-12 col-lg-6">
+    <div class="col-12 col-lg-7">
         <div class="card h-100">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -84,7 +84,7 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control font-monospace" id="ma_quet_nhap"
                                 placeholder="Nhập mã TS (VD: MC-01)..." autocomplete="off">
-                            <button type="button" class="btn btn-chinh" onclick="xuLyThemMaThietBi()">
+                            <button type="button" class="btn btn-phu" onclick="xuLyThemMaThietBi()">
                                 <?= icon('search', 'bieu-tuong-sm') ?>
                                 <span>Đối chiếu</span>
                             </button>
@@ -96,12 +96,12 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                         </button>
                     </div>
                 </div>
-                <div id="thongBaoQuetLoi" class="ket-qua-quet ket-qua-quet-loi mt-3 d-none"></div>
+                <div id="thongBaoQuetLoi" class="d-none" style="display:none !important;"></div>
             </div>
         </div>
     </div>
 
-    <div class="col-12 col-lg-6">
+    <div class="col-12 col-lg-5">
         <div class="card h-100">
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -109,26 +109,20 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                     <span class="huy-hieu huy-hieu-chinh">Đang thực hiện</span>
                 </div>
 
-                <div class="row g-3 mb-3">
-                    <div class="col-6">
-                        <label class="form-label">Mã đợt</label>
-                        <input type="text" class="form-control font-monospace" value="<?= e($dot['ma_dot_kiem_ke'] ?? '') ?>" readonly>
+                <dl class="ds-thong-tin-gon mb-0">
+                    <div class="dong-thong-tin-gon">
+                        <dt>Mã đợt</dt>
+                        <dd class="font-monospace fw-semibold text-dark"><?= e($dot['ma_dot_kiem_ke'] ?? '') ?></dd>
                     </div>
-                    <div class="col-6">
-                        <label class="form-label">Loại kiểm kê</label>
-                        <input type="text" class="form-control" value="<?= e(nhan_loai_kiem_ke($dot['loai_kiem_ke'] ?? '')) ?>" readonly>
+                    <div class="dong-thong-tin-gon">
+                        <dt>Loại kiểm kê</dt>
+                        <dd><?= e(nhan_loai_kiem_ke($dot['loai_kiem_ke'] ?? '')) ?></dd>
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Phạm vi tài sản</label>
-                    <input type="text" class="form-control" value="Thiết bị thuộc phòng <?= e($dot['ten_phong_truc'] ?? '') ?>" readonly>
-                </div>
-
-                <div class="mb-0">
-                    <label class="form-label">Nơi kiểm tra thực tế</label>
-                    <input type="text" class="form-control" value="Phòng trực thiết bị" readonly>
-                </div>
+                    <div class="dong-thong-tin-gon">
+                        <dt>Phạm vi</dt>
+                        <dd>Phòng <?= e($dot['ten_phong_truc'] ?? '') ?></dd>
+                    </div>
+                </dl>
             </div>
         </div>
     </div>
@@ -141,11 +135,8 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 <?= icon('clipboard-check') ?>
             </div>
             <div>
-                <div class="so-lieu" id="kpiPhaiKiem"><?= sprintf('%02d', $phaiKiemThucTe) ?></div>
+                <div class="so-lieu" id="kpiPhaiKiem"><?= number_format((int)$phaiKiemThucTe, 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Phải kiểm thực tế</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('clipboard-check') ?>
             </div>
         </div>
     </div>
@@ -155,11 +146,8 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 <?= icon('check-circle-2') ?>
             </div>
             <div>
-                <div class="so-lieu" id="kpiDaKiem"><?= sprintf('%02d', $daKiem) ?></div>
+                <div class="so-lieu" id="kpiDaKiem"><?= number_format((int)$daKiem, 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Đã kiểm</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('check-circle-2') ?>
             </div>
         </div>
     </div>
@@ -169,11 +157,8 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 <?= icon('alert-triangle') ?>
             </div>
             <div>
-                <div class="so-lieu" id="kpiChuaKiem"><?= sprintf('%02d', $chuaKiem) ?></div>
+                <div class="so-lieu" id="kpiChuaKiem"><?= number_format((int)$chuaKiem, 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Chưa kiểm</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('alert-triangle') ?>
             </div>
         </div>
     </div>
@@ -183,32 +168,34 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 <?= icon('repeat') ?>
             </div>
             <div>
-                <div class="so-lieu" id="kpiDangMuon"><?= sprintf('%02d', $dangMuon) ?></div>
+                <div class="so-lieu" id="kpiDangMuon"><?= number_format((int)$dangMuon, 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Đang mượn theo phiếu</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('repeat') ?>
             </div>
         </div>
     </div>
 </div>
 
 <div class="card mb-4">
-    <div class="card-body p-3">
-        <form action="<?= url('kiem-ke/thuc-hien.php') ?>" method="GET" class="row g-3 align-items-end">
+    <div class="card-header">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="tieu-de-khoi mb-0">Danh sách đối chiếu</h2>
+            <div class="mo-ta-phu">
+                <?= count($danhSachChiTiet) ?> tài sản trong phạm vi
+            </div>
+        </div>
+        <form action="<?= url('kiem-ke/thuc-hien.php') ?>" method="GET" data-khong-tu-dong-loc class="row g-2 align-items-center">
             <input type="hidden" name="id" value="<?= (int)$dot['id'] ?>">
             <div class="col-12 col-md-5">
-                <label class="form-label">Tìm thiết bị</label>
                 <div class="o-tim-kiem">
                     <?= icon('search', 'bieu-tuong-sm') ?>
-                    <input type="text" name="tu_khoa" class="form-control" placeholder="Mã / tên thiết bị (VD: MC-01, RMC-01...)"
+                    <input type="text" name="tu_khoa" class="form-control" aria-label="Tìm thiết bị"
+                        placeholder="Tìm thiết bị theo mã hoặc tên (VD: MC-01)..."
                         value="<?= e($boLocChiTiet['tu_khoa'] ?? '') ?>">
                 </div>
             </div>
             <div class="col-12 col-md-5">
-                <label class="form-label">Kết quả đối chiếu</label>
-                <select name="trang_thai_loc" class="form-select">
-                    <option value="">Tất cả</option>
+                <select name="trang_thai_loc" class="form-select" aria-label="Kết quả đối chiếu">
+                    <option value="">Tất cả kết quả đối chiếu</option>
                     <option value="TIM_THAY" <?= (($boLocChiTiet['trang_thai_loc'] ?? '') === 'TIM_THAY') ? 'selected' : '' ?>>Có mặt</option>
                     <option value="CHUA_TIM_THAY" <?= (($boLocChiTiet['trang_thai_loc'] ?? '') === 'CHUA_TIM_THAY') ? 'selected' : '' ?>>Chưa tìm thấy</option>
                     <option value="DANG_MUON" <?= (($boLocChiTiet['trang_thai_loc'] ?? '') === 'DANG_MUON') ? 'selected' : '' ?>>Đang mượn</option>
@@ -225,17 +212,6 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 </a>
             </div>
         </form>
-    </div>
-</div>
-
-<div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <div>
-            <h2 class="tieu-de-khoi mb-0">Danh sách đối chiếu</h2>
-        </div>
-        <div class="mo-ta-phu">
-            <?= count($danhSachChiTiet) ?> tài sản trong phạm vi
-        </div>
     </div>
     <div class="table-responsive">
         <table class="table align-middle mb-0">
@@ -261,10 +237,12 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                     ?>
                         <tr id="hang_chi_tiet_<?= (int)$ct['id'] ?>" data-chi-tiet-id="<?= (int)$ct['id'] ?>" data-tai-san-id="<?= (int)$ct['tai_san_id'] ?>" data-ma-tai-san="<?= e($ct['ma_tai_san'] ?? '') ?>">
                             <td>
-                                <div class="fw-semibold text-dark">
-                                    <span class="font-monospace text-primary"><?= e($ct['ma_tai_san'] ?? '') ?></span> - <?= e($ct['ten_tai_san'] ?? '') ?>
+                                <div class="d-flex align-items-center gap-2">
+                                    <?= tai_san_anh_nho($ct['hinh_anh'] ?? null, (string)($ct['ten_tai_san'] ?? ''), 38) ?>
+                                    <div class="fw-semibold text-dark">
+                                        <span class="font-monospace text-primary"><?= e($ct['ma_tai_san'] ?? '') ?></span> - <?= e($ct['ten_tai_san'] ?? '') ?>
+                                    </div>
                                 </div>
-                                <div class="mo-ta-phu">Phòng quản lý: <?= e($dot['ten_phong_truc'] ?? '') ?></div>
                             </td>
                             <td class="cot-doi-chieu">
                                 <?php if ($laDangMuon): ?>
@@ -330,11 +308,9 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
     <div class="card-body p-4">
         <h2 class="tieu-de-khoi mb-2">Kết quả tạm thời</h2>
         <div class="mo-ta-phu mb-2">
-            Bình thường: <?= (int)($thongKe['so_tim_thay_tot'] ?? 0) ?> •
-            Hỏng: <?= (int)($thongKe['so_tim_thay_hong'] ?? 0) ?> •
-            Không tìm thấy: <?= (int)($thongKe['so_chua_tim_thay'] ?? 0) ?> •
-            Đang mượn: <?= $dangMuon ?> •
-            Chưa kiểm: <?= $chuaKiem ?>
+            Bình thường: <?= (int)($thongKe['so_tim_thay_tot'] ?? 0) ?> -
+            Hỏng: <?= (int)($thongKe['so_tim_thay_hong'] ?? 0) ?> -
+            Không tìm thấy: <?= (int)($thongKe['so_chua_tim_thay'] ?? 0) ?>
         </div>
         <div class="small text-dark mb-3">
             <?php if ($chuaKiem > 0): ?>
@@ -363,53 +339,56 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
 
 <div class="card mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <div>
-            <h2 class="tieu-de-khoi mb-0">Đợt kiểm kê gần đây</h2>
-        </div>
+        <button type="button" class="nut-thu-gon collapsed" data-bs-toggle="collapse" data-bs-target="#collapseDotGanDay" aria-expanded="false" aria-controls="collapseDotGanDay">
+            <span class="tieu-de-khoi mb-0">Đợt kiểm kê gần đây</span>
+            <?= icon('chevron-down', 'bieu-tuong-sm mui-ten-thu-gon') ?>
+        </button>
         <a href="<?= url('kiem-ke/index.php') ?>" class="btn btn-phu btn-sm">
             Xem tất cả
         </a>
     </div>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead>
-                <tr>
-                    <th>Mã đợt</th>
-                    <th>Phạm vi</th>
-                    <th>Trạng thái</th>
-                    <th class="text-end">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($dotGanDay)): ?>
+    <div class="collapse" id="collapseDotGanDay">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
                     <tr>
-                        <td colspan="4" class="text-center py-4 text-phu">Chưa có đợt kiểm kê nào gần đây.</td>
+                        <th>Mã đợt</th>
+                        <th>Phạm vi</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
                     </tr>
-                <?php else: ?>
-                    <?php foreach ($dotGanDay as $d): ?>
+                </thead>
+                <tbody>
+                    <?php if (empty($dotGanDay)): ?>
                         <tr>
-                            <td>
-                                <div class="fw-semibold text-primary font-monospace"><?= e($d['ma_dot_kiem_ke'] ?? '') ?></div>
-                                <div class="mo-ta-phu"><?= e(nhan_loai_kiem_ke($d['loai_kiem_ke'] ?? '')) ?> • <?= !empty($d['thoi_gian_bat_dau']) ? date('d/m/Y', strtotime((string)$d['thoi_gian_bat_dau'])) : '' ?></div>
-                            </td>
-                            <td>Phòng <?= e($d['ten_phong_truc'] ?? '') ?></td>
-                            <td>
-                                <?php if (($d['trang_thai'] ?? '') === 'HOAN_TAT'): ?>
-                                    <span class="huy-hieu huy-hieu-thanh-cong">Đã hoàn tất</span>
-                                <?php elseif (($d['trang_thai'] ?? '') === 'DANG_KIEM_KE'): ?>
-                                    <span class="huy-hieu huy-hieu-chinh">Đang thực hiện</span>
-                                <?php else: ?>
-                                    <span class="huy-hieu huy-hieu-xam">Đã hủy</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-end cot-thao-tac">
-                                <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$d['id']) ?>" class="btn-vien-thuoc btn-vien-thuoc-phu">Chi tiết</a>
-                            </td>
+                            <td colspan="4" class="text-center py-4 text-phu">Chưa có đợt kiểm kê nào gần đây.</td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
+                    <?php else: ?>
+                        <?php foreach ($dotGanDay as $d): ?>
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-primary font-monospace"><?= e($d['ma_dot_kiem_ke'] ?? '') ?></div>
+                                    <div class="mo-ta-phu"><?= e(nhan_loai_kiem_ke($d['loai_kiem_ke'] ?? '')) ?> - <?= !empty($d['thoi_gian_bat_dau']) ? date('d/m/Y', strtotime((string)$d['thoi_gian_bat_dau'])) : '' ?></div>
+                                </td>
+                                <td>Phòng <?= e($d['ten_phong_truc'] ?? '') ?></td>
+                                <td>
+                                    <?php if (($d['trang_thai'] ?? '') === 'HOAN_TAT'): ?>
+                                        <span class="huy-hieu huy-hieu-thanh-cong">Đã hoàn tất</span>
+                                    <?php elseif (($d['trang_thai'] ?? '') === 'DANG_KIEM_KE'): ?>
+                                        <span class="huy-hieu huy-hieu-chinh">Đang thực hiện</span>
+                                    <?php else: ?>
+                                        <span class="huy-hieu huy-hieu-xam">Đã hủy</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end cot-thao-tac">
+                                    <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$d['id']) ?>" class="btn-vien-thuoc btn-vien-thuoc-phu">Chi tiết</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
@@ -550,10 +529,10 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
         const elChuaKiem = document.getElementById('kpiChuaKiem');
         const elDangMuon = document.getElementById('kpiDangMuon');
 
-        if (elPhaiKiem) elPhaiKiem.textContent = String(pkt).padStart(2, '0');
-        if (elDaKiem) elDaKiem.textContent = String(dk).padStart(2, '0');
-        if (elChuaKiem) elChuaKiem.textContent = String(ck).padStart(2, '0');
-        if (elDangMuon) elDangMuon.textContent = String(dm).padStart(2, '0');
+        if (elPhaiKiem) elPhaiKiem.textContent = Number(pkt).toLocaleString('vi-VN');
+        if (elDaKiem) elDaKiem.textContent = Number(dk).toLocaleString('vi-VN');
+        if (elChuaKiem) elChuaKiem.textContent = Number(ck).toLocaleString('vi-VN');
+        if (elDangMuon) elDangMuon.textContent = Number(dm).toLocaleString('vi-VN');
     }
 
     // Cập nhật hiển thị dòng thiết bị trong bảng đối chiếu mà không cần tải lại trang
@@ -596,7 +575,9 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 btn.className = 'btn-vien-thuoc btn-vien-thuoc-phu text-success';
                 btn.textContent = 'Đã lưu (Sửa)';
                 if (ctObj) {
-                    btn.onclick = function() { moModalGhiNhan(ctObj); };
+                    btn.onclick = function() {
+                        moModalGhiNhan(ctObj);
+                    };
                 }
             }
         }
@@ -605,7 +586,10 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
         setTimeout(() => {
             hang.classList.remove('table-success');
         }, 1800);
-        hang.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        hang.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest'
+        });
     }
 
     // Xử lý gửi biểu mẫu ghi nhận trong modal bằng AJAX để không làm dừng camera hoặc tải lại trang
@@ -674,7 +658,9 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
 
         try {
             const urlTraCuu = '<?= url("api/kiem-ke.php") ?>?hanh_dong=tra_cuu&dot_kiem_ke_id=<?= (int)$dot["id"] ?>&ma_qr=' + encodeURIComponent(ma);
-            const res = await fetch(urlTraCuu, { credentials: 'same-origin' });
+            const res = await fetch(urlTraCuu, {
+                credentials: 'same-origin'
+            });
             const json = await res.json();
 
             if (!json.thanh_cong || !json.chi_tiet) {
@@ -811,19 +797,28 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
     const btnCamera = document.getElementById('btnBatTatCamera');
     const selCamera = document.getElementById('chonCamera');
 
-    async function khoiTaoCamera() {
+    async function napDanhSachCamera(selectedId = '') {
         if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !selCamera) return;
         try {
             const devices = await navigator.mediaDevices.enumerateDevices();
             const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            const giuId = selectedId || selCamera.value || '';
             selCamera.innerHTML = '<option value="">Chọn camera</option>';
             videoDevices.forEach((d, idx) => {
                 const opt = document.createElement('option');
                 opt.value = d.deviceId;
                 opt.textContent = d.label || `Camera ${idx + 1}`;
+                if (giuId && d.deviceId === giuId) {
+                    opt.selected = true;
+                }
                 selCamera.appendChild(opt);
             });
         } catch (e) {}
+    }
+
+    async function khoiTaoCamera() {
+        if (!navigator.mediaDevices) return;
+        await napDanhSachCamera();
         // Tự động mở camera khi vào trang kiểm kê
         await batCamera(true);
     }
@@ -833,6 +828,7 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
         selCamera.addEventListener('change', async function() {
             if (dangQuet) {
                 dungCamera();
+                await new Promise(r => setTimeout(r, 180));
             }
             await batCamera(false);
         });
@@ -847,6 +843,10 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
     }
 
     async function batCamera(tuDong = false) {
+        if (streamCamera) {
+            dungCamera();
+            await new Promise(r => setTimeout(r, 120));
+        }
         const devId = selCamera ? selCamera.value : '';
         const constraints = {
             video: devId ? {
@@ -855,10 +855,15 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
                 }
             } : {
                 facingMode: 'environment'
-            }
+            },
+            audio: false
         };
         try {
             streamCamera = await navigator.mediaDevices.getUserMedia(constraints);
+            const activeTrack = streamCamera.getVideoTracks()[0];
+            const activeDevId = activeTrack?.getSettings?.().deviceId || devId;
+            await napDanhSachCamera(activeDevId);
+
             videoEl.srcObject = streamCamera;
             videoEl.classList.remove('d-none');
             overlayEl.classList.add('d-none');
@@ -870,7 +875,7 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
             requestAnimationFrame(quetVongLap);
         } catch (e) {
             if (!tuDong) {
-                alert('Không thể mở camera. Vui lòng cấp quyền hoặc nhập mã thủ công.');
+                alert('Không thể mở camera. Vui lòng cấp quyền hoặc chọn camera khác.');
             }
         }
     }
@@ -881,7 +886,11 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
             streamCamera = null;
         }
         dangQuet = false;
-        if (videoEl) videoEl.classList.add('d-none');
+        if (videoEl) {
+            try { videoEl.pause(); } catch (e) {}
+            videoEl.srcObject = null;
+            videoEl.classList.add('d-none');
+        }
         if (overlayEl) overlayEl.classList.remove('d-none');
         const nhanNut = document.getElementById('nhanNutCamera');
         if (nhanNut) nhanNut.textContent = 'Bật camera';

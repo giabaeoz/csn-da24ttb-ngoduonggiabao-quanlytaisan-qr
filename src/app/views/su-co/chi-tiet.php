@@ -172,9 +172,12 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
                 </a>
             </div>
             <div class="the-noi-dung-than p-4">
-                <div class="mb-3">
-                    <div class="fw-bold font-monospace text-primary fs-5"><?= e($suCo['ma_tai_san']) ?></div>
-                    <div class="fw-semibold text-dark fs-6 mt-1"><?= e($suCo['ten_tai_san']) ?></div>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <?= tai_san_anh_nho($suCo['hinh_anh'] ?? null, (string)$suCo['ten_tai_san'], 64) ?>
+                    <div>
+                        <div class="fw-bold font-monospace text-primary fs-5"><?= e($suCo['ma_tai_san']) ?></div>
+                        <div class="fw-semibold text-dark fs-6 mt-1"><?= e($suCo['ten_tai_san']) ?></div>
+                    </div>
                 </div>
 
                 <div class="row g-2 border-top pt-2 small">

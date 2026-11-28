@@ -548,7 +548,7 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
                     <span>In tem mã QR tài sản</span>
                 </h6>
                 <div class="small text-muted" id="thong_ke_in">
-                    Tổng cộng: <strong class="text-dark"><?= $tongSoTem ?></strong> tem &bull; 
+                    Tổng cộng: <strong class="text-dark"><?= $tongSoTem ?></strong> tem - 
                     Khổ A4: <strong class="text-dark" id="txt_so_trang"><?= $tongSoTrangMacDinh ?></strong> trang
                 </div>
             </div>
@@ -589,10 +589,10 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
         <div class="d-flex align-items-center justify-content-between small">
             <div class="d-flex align-items-center gap-1 text-dark">
                 <?= icon('info', 'bieu-tuong-sm text-dark flex-shrink-0') ?>
-                <span><strong>Lưu ý in:</strong> Chọn Khổ <strong>A4</strong> &bull; Hướng <strong>Dọc (Portrait)</strong> &bull; Tỷ lệ <strong>100% (Mặc định)</strong> &bull; Lề <strong>Mặc định / Tối thiểu</strong>.</span>
+                <span><strong>Lưu ý in:</strong> Chọn Khổ <strong>A4</strong> - Hướng <strong>Dọc (Portrait)</strong> - Tỷ lệ <strong>100% (Mặc định)</strong> - Lề <strong>Mặc định / Tối thiểu</strong>.</span>
             </div>
             <span class="d-none d-lg-inline fw-bold text-dark" id="txt_mo_ta_co_tem">
-                Cỡ Nhỏ gọn: 47mm × 26mm &bull; Vị trí phòng to đậm đen &bull; Quét cực nhanh
+                Cỡ Nhỏ gọn: 47mm × 26mm - Vị trí phòng to đậm đen - Quét cực nhanh
             </span>
         </div>
     </div>
@@ -615,17 +615,17 @@ const CAU_HINH_CO_TEM = {
     'nho-gon': {
         soTemMoiTrang: 36,
         qrSize: 76,
-        moTa: 'Cỡ Nhỏ gọn: 47mm × 26mm &bull; Lưới 4x9 (36 tem/A4) &bull; Dán vừa vặn remote, micro, chuột, phụ kiện &bull; Phòng to đậm'
+        moTa: 'Cỡ Nhỏ gọn: 47mm × 26mm - Lưới 4x9 (36 tem/A4) - Dán vừa vặn remote, micro, chuột, phụ kiện - Phòng to đậm'
     },
     'sieu-nho': {
         soTemMoiTrang: 44,
         qrSize: 66,
-        moTa: 'Cỡ Siêu nhỏ: 47mm × 22mm &bull; Lưới 4x11 (44 tem/A4) &bull; Dán nắp pin, cáp sạc, phụ kiện mini'
+        moTa: 'Cỡ Siêu nhỏ: 47mm × 22mm - Lưới 4x11 (44 tem/A4) - Dán nắp pin, cáp sạc, phụ kiện mini'
     },
     'vua': {
         soTemMoiTrang: 24,
         qrSize: 88,
-        moTa: 'Cỡ Vừa: 60mm × 31mm &bull; Lưới 3x8 (24 tem/A4) &bull; Dán màn hình, máy chiếu, thân máy tính'
+        moTa: 'Cỡ Vừa: 60mm × 31mm - Lưới 3x8 (24 tem/A4) - Dán màn hình, máy chiếu, thân máy tính'
     }
 };
 
@@ -724,7 +724,7 @@ function renderTrangIn(coTem) {
             html += '        <div class="tem-dong-phu">';
             html += '          <span class="fw-bold">' + escapeHtml(phongTruc) + '</span>';
             if (hangModel) {
-                html += '          <span>&bull;</span>';
+                html += '          <span>-</span>';
                 html += '          <span>' + escapeHtml(hangModel) + '</span>';
             }
             html += '        </div>';

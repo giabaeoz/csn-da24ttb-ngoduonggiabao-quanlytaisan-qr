@@ -64,24 +64,22 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </div>
 <?php endif; ?>
 
-<div class="card the-noi-dung mb-4">
-    <div class="card-body p-3">
-        <form action="<?= url('kiem-ke/index.php') ?>" method="GET" class="row g-3 align-items-end">
-            <div class="col-12 col-lg-3">
-                <label class="form-label">Từ khóa tìm kiếm</label>
-                <div class="o-tim-kiem">
-                    <?= icon('search', 'bieu-tuong-sm') ?>
-                    <input type="text" name="tu_khoa" class="form-control" placeholder="Mã đợt, tên đợt, cán bộ..."
-                        value="<?= e($boLoc['tu_khoa']) ?>">
-                </div>
+<div class="the-noi-dung p-3 mb-4">
+    <form action="<?= url('kiem-ke/index.php') ?>" method="GET" class="row g-3 align-items-end">
+        <div class="col-12 <?= ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI) ? 'col-lg-3' : 'col-lg-4' ?>">
+            <label class="nhan-truong">Từ khóa kiểm kê</label>
+            <div class="o-tim-kiem">
+                <?= icon('search', 'bieu-tuong-sm') ?>
+                <input type="text" name="tu_khoa" class="o-nhap" placeholder="Mã đợt / tên đợt / cán bộ..."
+                    value="<?= e($boLoc['tu_khoa']) ?>">
             </div>
+        </div>
 
+        <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
             <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label">Phòng trực</label>
-                <select name="phong_truc_id" class="form-select" <?= ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? 'disabled' : '' ?>>
-                    <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
-                        <option value="">Tất cả phòng trực</option>
-                    <?php endif; ?>
+                <label class="nhan-truong">Phòng trực</label>
+                <select name="phong_truc_id" class="o-nhap">
+                    <option value="">Tất cả phòng trực</option>
                     <?php foreach ($danhSachPhongTruc as $pt): ?>
                         <option value="<?= (int)$pt['id'] ?>" <?= ((int)$boLoc['phong_truc_id'] === (int)$pt['id']) ? 'selected' : '' ?>>
                             <?= e($pt['ten_phong_truc']) ?>
@@ -89,162 +87,150 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     <?php endforeach; ?>
                 </select>
             </div>
+        <?php elseif ($phongTrucId > 0): ?>
+            <input type="hidden" name="phong_truc_id" value="<?= $phongTrucId ?>">
+        <?php endif; ?>
 
-            <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label">Trạng thái đợt</label>
-                <select name="trang_thai" class="form-select">
-                    <option value="">Tất cả trạng thái</option>
-                    <option value="<?= KIEM_KE_DANG_KIEM_KE ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_DANG_KIEM_KE) ? 'selected' : '' ?>>Đang kiểm kê</option>
-                    <option value="<?= KIEM_KE_HOAN_TAT ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_HOAN_TAT) ? 'selected' : '' ?>>Hoàn tất</option>
-                    <option value="<?= KIEM_KE_DA_HUY ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_DA_HUY) ? 'selected' : '' ?>>Đã hủy</option>
-                </select>
-            </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="nhan-truong">Trạng thái</label>
+            <select name="trang_thai" class="o-nhap">
+                <option value="">Tất cả</option>
+                <option value="<?= KIEM_KE_DANG_KIEM_KE ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_DANG_KIEM_KE) ? 'selected' : '' ?>>Đang thực hiện</option>
+                <option value="<?= KIEM_KE_HOAN_TAT ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_HOAN_TAT) ? 'selected' : '' ?>>Hoàn tất</option>
+                <option value="<?= KIEM_KE_DA_HUY ?>" <?= ($boLoc['trang_thai'] === KIEM_KE_DA_HUY) ? 'selected' : '' ?>>Đã hủy</option>
+            </select>
+        </div>
 
-            <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label">Loại kiểm kê</label>
-                <select name="loai_kiem_ke" class="form-select">
-                    <option value="">Tất cả loại</option>
-                    <option value="<?= LOAI_KIEM_KE_CUOI_BUOI ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_CUOI_BUOI) ? 'selected' : '' ?>>Cuối buổi</option>
-                    <option value="<?= LOAI_KIEM_KE_DINH_KY ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_DINH_KY) ? 'selected' : '' ?>>Định kỳ</option>
-                    <option value="<?= LOAI_KIEM_KE_DOT_XUAT ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_DOT_XUAT) ? 'selected' : '' ?>>Đột xuất</option>
-                </select>
-            </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="nhan-truong">Loại kiểm kê</label>
+            <select name="loai_kiem_ke" class="o-nhap">
+                <option value="">Tất cả loại</option>
+                <option value="<?= LOAI_KIEM_KE_CUOI_BUOI ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_CUOI_BUOI) ? 'selected' : '' ?>>Cuối buổi</option>
+                <option value="<?= LOAI_KIEM_KE_DINH_KY ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_DINH_KY) ? 'selected' : '' ?>>Định kỳ</option>
+                <option value="<?= LOAI_KIEM_KE_DOT_XUAT ?>" <?= ($boLoc['loai_kiem_ke'] === LOAI_KIEM_KE_DOT_XUAT) ? 'selected' : '' ?>>Đột xuất</option>
+            </select>
+        </div>
 
-            <div class="col-6 col-md-3 col-lg-3 d-flex gap-2 align-items-end">
-                <div class="flex-grow-1">
-                    <label class="form-label">Từ ngày</label>
-                    <input type="date" name="tu_ngay" class="form-control" value="<?= e($boLoc['tu_ngay']) ?>">
-                </div>
-                <button type="submit" class="btn btn-chinh px-3">
-                    <?= icon('filter', 'bieu-tuong-sm') ?>
-                    <span>Lọc</span>
-                </button>
-                <a href="<?= url('kiem-ke/index.php') ?>" class="btn btn-phu px-2" aria-label="Đặt lại" title="Đặt lại bộ lọc">
-                    <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
-                </a>
+        <div class="col-6 col-md-3 <?= ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI) ? 'col-lg-3' : 'col-lg-4' ?> d-flex gap-2 align-items-end">
+            <div class="flex-grow-1">
+                <label class="nhan-truong">Từ ngày</label>
+                <input type="date" name="tu_ngay" class="o-nhap" value="<?= e($boLoc['tu_ngay']) ?>">
             </div>
-        </form>
-    </div>
+            <button type="submit" class="btn btn-phu px-3">
+                <?= icon('search', 'bieu-tuong-sm') ?>
+                <span>Tra cứu</span>
+            </button>
+            <a href="<?= url('kiem-ke/index.php') ?>" class="btn btn-phu px-2" aria-label="Đặt lại" title="Xóa bộ lọc">
+                <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
+            </a>
+        </div>
+    </form>
 </div>
 
-<div class="card the-noi-dung">
-    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
-        <h2 class="tieu-de-khoi mb-0">
-            Danh sách đợt kiểm kê (Tổng số: <?= (int)$tongSo ?>)
-        </h2>
+<div class="the-noi-dung mb-4">
+    <div class="the-noi-dung-dau d-flex justify-content-between align-items-center">
+        <h3 class="tieu-de-khoi mb-0">Danh sách đợt kiểm kê</h3>
+        <span class="badge bg-light text-secondary border"><?= (int)$tongSo ?> đợt</span>
     </div>
-    <div class="table-responsive">
-        <table class="table bang-du-lieu mb-0">
-            <thead>
-                <tr>
-                    <th class="ps-3 cot-140">Mã đợt</th>
-                    <th>Tên đợt kiểm kê</th>
-                    <th class="cot-130">Loại</th>
-                    <th class="cot-160">Phòng trực</th>
-                    <th class="cot-150">Thời gian</th>
-                    <th class="cot-180">Tiến độ / Số lượng</th>
-                    <th class="text-center cot-120">Trạng thái</th>
-                    <th class="text-end pe-3 cot-130">Hành động</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if (empty($danhSachDotKiemKe)): ?>
+    <div class="the-noi-dung-than p-0">
+        <div class="table-responsive">
+            <table class="bang-du-lieu mb-0">
+                <thead>
                     <tr>
-                        <td colspan="8" class="text-center py-5 mo-ta-phu">
-                            Chưa có đợt kiểm kê nào phù hợp.
-                        </td>
+                        <th>Mã đợt</th>
+                        <th>Tên đợt kiểm kê</th>
+                        <th>Phòng trực</th>
+                        <th>Ngày tạo</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end">Chi tiết</th>
                     </tr>
-                <?php else: ?>
-                    <?php foreach ($danhSachDotKiemKe as $item): ?>
+                </thead>
+                <tbody>
+                    <?php if (empty($danhSachDotKiemKe)): ?>
                         <tr>
-                            <td class="ps-3 text-nowrap">
-                                <span class="font-monospace fw-semibold text-primary text-nowrap">
-                                    <?= e($item['ma_dot_kiem_ke']) ?>
-                                </span>
-                            </td>
-                            <td>
-                                <div class="fw-semibold text-nowrap"><?= e($item['ten_dot_kiem_ke']) ?></div>
-                                <div class="mo-ta-phu text-nowrap">Lập bởi: <?= e($item['ho_ten_nguoi_lap']) ?></div>
-                            </td>
-                            <td class="text-nowrap">
-                                <?php if ($item['loai_kiem_ke'] === LOAI_KIEM_KE_CUOI_BUOI): ?>
-                                    <span class="huy-hieu huy-hieu-chinh">Cuối buổi</span>
-                                <?php elseif ($item['loai_kiem_ke'] === LOAI_KIEM_KE_DINH_KY): ?>
-                                    <span class="huy-hieu huy-hieu-trung-tinh">Định kỳ</span>
-                                <?php else: ?>
-                                    <span class="huy-hieu huy-hieu-canh-bao">Đột xuất</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="small text-nowrap">
-                                <?= e($item['ten_phong_truc']) ?>
-                            </td>
-                            <td class="small mo-ta-phu text-nowrap">
-                                <div>Bắt đầu: <?= e(f_ngay_gio($item['thoi_gian_bat_dau'])) ?></div>
-                                <?php if (!empty($item['thoi_gian_ket_thuc'])): ?>
-                                    <div>Kết thúc: <?= e(f_ngay_gio($item['thoi_gian_ket_thuc'])) ?></div>
-                                <?php endif; ?>
-                            </td>
-                            <td>
-                                <div class="small mb-1 text-nowrap">
-                                    Tổng sổ sách: <strong><?= (int)$item['tong_tai_san_so_sach'] ?></strong>
-                                </div>
-                                <div class="d-flex gap-2 flex-wrap text-nowrap">
-                                    <span class="huy-hieu huy-hieu-thanh-cong" title="Có mặt">Tìm thấy: <?= (int)$item['so_tim_thay'] ?></span>
-                                    <span class="huy-hieu huy-hieu-nguy-hiem" title="Chưa tìm thấy">Chưa thấy: <?= (int)$item['so_chua_tim_thay'] ?></span>
-                                    <span class="huy-hieu huy-hieu-canh-bao" title="Đang mượn">Mượn: <?= (int)$item['so_dang_muon'] ?></span>
-                                </div>
-                            </td>
-                            <td class="text-center text-nowrap">
-                                <?php if ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE): ?>
-                                    <span class="huy-hieu huy-hieu-canh-bao">Đang kiểm</span>
-                                <?php elseif ($item['trang_thai'] === KIEM_KE_HOAN_TAT): ?>
-                                    <span class="huy-hieu huy-hieu-thanh-cong">Hoàn tất</span>
-                                <?php else: ?>
-                                    <span class="huy-hieu huy-hieu-nguy-hiem">Đã hủy</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="text-end pe-3 text-nowrap">
-                                <?php if ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE): ?>
-                                    <a href="<?= url('kiem-ke/thuc-hien.php?id=' . (int)$item['id']) ?>" class="btn-vien-thuoc">
-                                        <span>Kiểm tra</span>
-                                    </a>
-                                <?php else: ?>
-                                    <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$item['id']) ?>" class="btn-vien-thuoc">
-                                        <span>Báo cáo</span>
-                                    </a>
-                                <?php endif; ?>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                Không có dữ liệu đợt kiểm kê.
                             </td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
+                    <?php else: ?>
+                        <?php foreach ($danhSachDotKiemKe as $item): ?>
+                            <tr>
+                                <td class="fw-semibold text-primary font-monospace text-nowrap">
+                                    <?= e($item['ma_dot_kiem_ke']) ?>
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-dark"><?= e($item['ten_dot_kiem_ke']) ?></div>
+                                    <div class="mo-ta-phu">
+                                        <?= e(nhan_loai_kiem_ke($item['loai_kiem_ke'] ?? '')) ?>
+                                        <?php if (!empty($item['ho_ten_nguoi_lap'])): ?>
+                                            &middot; <?= e($item['ho_ten_nguoi_lap']) ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <?= e($item['ten_phong_truc'] ?? '-') ?>
+                                </td>
+                                <td class="text-nowrap">
+                                    <?= !empty($item['thoi_gian_bat_dau']) ? date('d/m/Y H:i', strtotime((string)$item['thoi_gian_bat_dau'])) : '-' ?>
+                                </td>
+                                <td class="text-nowrap">
+                                    <?php if ($item['trang_thai'] === KIEM_KE_HOAN_TAT): ?>
+                                        <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">Hoàn tất</span>
+                                    <?php elseif ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE): ?>
+                                        <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Đang thực hiện</span>
+                                    <?php else: ?>
+                                        <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Đã hủy</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-end cot-thao-tac text-nowrap">
+                                    <?php if ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE): ?>
+                                        <a href="<?= url('kiem-ke/thuc-hien.php?id=' . (int)$item['id']) ?>" class="btn-vien-thuoc">
+                                            <span>Kiểm tra</span>
+                                        </a>
+                                    <?php else: ?>
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$item['id']) ?>" class="btn-vien-thuoc">
+                                                <span>Chi tiết</span>
+                                            </a>
+                                            <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$item['id'] . '&in=1') ?>" target="_blank" class="btn-vien-thuoc" title="In biên bản kiểm kê">
+                                                <?= icon('printer', 'bieu-tuong-sm') ?>
+                                                <span>In biên bản</span>
+                                            </a>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <?php if ($tongTrang > 1): ?>
-        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2 border-top">
-            <span class="small mo-ta-phu">Trang <?= (int)$trangHienTai ?> / <?= (int)$tongTrang ?></span>
-            <nav aria-label="Page navigation">
-                <ul class="pagination pagination-sm mb-0">
-                    <?php if ($trangHienTai > 1): ?>
-                        <li class="page-item">
-                            <a class="page-link" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $trangHienTai - 1]))) ?>">« Trước</a>
-                        </li>
-                    <?php endif; ?>
+        <div class="the-noi-dung-chan d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span class="mo-ta-phu mb-0">Trang <?= (int)$trangHienTai ?> / <?= (int)$tongTrang ?></span>
+            <div class="d-flex align-items-center gap-1">
+                <?php if ($trangHienTai > 1): ?>
+                    <a class="btn btn-sm btn-phu" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $trangHienTai - 1]))) ?>">Trước</a>
+                <?php else: ?>
+                    <button type="button" class="btn btn-sm btn-phu" disabled>Trước</button>
+                <?php endif; ?>
 
-                    <?php for ($i = max(1, $trangHienTai - 2); $i <= min($tongTrang, $trangHienTai + 2); $i++): ?>
-                        <li class="page-item <?= ($i === $trangHienTai) ? 'active' : '' ?>">
-                            <a class="page-link" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $i]))) ?>"><?= $i ?></a>
-                        </li>
-                    <?php endfor; ?>
-
-                    <?php if ($trangHienTai < $tongTrang): ?>
-                        <li class="page-item">
-                            <a class="page-link" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $trangHienTai + 1]))) ?>">Sau »</a>
-                        </li>
+                <?php for ($i = max(1, $trangHienTai - 2); $i <= min($tongTrang, $trangHienTai + 2); $i++): ?>
+                    <?php if ($i === $trangHienTai): ?>
+                        <span class="btn btn-sm btn-chinh"><?= $i ?></span>
+                    <?php else: ?>
+                        <a class="btn btn-sm btn-phu" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $i]))) ?>"><?= $i ?></a>
                     <?php endif; ?>
-                </ul>
-            </nav>
+                <?php endfor; ?>
+
+                <?php if ($trangHienTai < $tongTrang): ?>
+                    <a class="btn btn-sm btn-phu" href="<?= url('kiem-ke/index.php?' . http_build_query(array_merge($boLoc, ['trang' => $trangHienTai + 1]))) ?>">Sau</a>
+                <?php else: ?>
+                    <button type="button" class="btn btn-sm btn-phu" disabled>Sau</button>
+                <?php endif; ?>
+            </div>
         </div>
     <?php endif; ?>
 </div>

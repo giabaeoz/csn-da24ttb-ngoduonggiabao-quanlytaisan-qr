@@ -72,6 +72,275 @@ function muon_tinh_han_tra_mac_dinh(?int $thoiDiemMuon = null): string {
 }
 
 /**
+ * Chuẩn hóa chuỗi phục vụ so sánh trùng khớp thông tin cá nhân (không phân biệt hoa thường, bỏ khoảng trắng thừa).
+ */
+function muon_chuan_hoa_chuoi_so_sanh(?string $giaTri): string {
+    $s = trim((string)($giaTri ?? ''));
+    $s = preg_replace('/\s+/', ' ', $s) ?? $s;
+    return mb_strtolower($s, 'UTF-8');
+}
+
+/**
+ * Tìm phiếu mượn đang mở (chưa trả hết) tại phòng trực có người mượn trùng TOÀN BỘ thông tin cá nhân.
+ *
+ * @param array{ma_so_truong?:string, ho_ten?:string, loai_nguoi_muon?:string, lop_don_vi?:string, so_dien_thoai?:string} $thongTinCaNhan
+ * @param int $phongTrucId
+ * @return array<string, mixed>|null
+ */
+function muon_tim_phieu_dang_muon_trung_nguoi(array $thongTinCaNhan, int $phongTrucId): ?array {
+    $maSo = muon_chuan_hoa_chuoi_so_sanh($thongTinCaNhan['ma_so_truong'] ?? '');
+    $hoTen = muon_chuan_hoa_chuoi_so_sanh($thongTinCaNhan['ho_ten'] ?? '');
+    $loaiNm = strtoupper(trim((string)($thongTinCaNhan['loai_nguoi_muon'] ?? 'SINH_VIEN')));
+    $lop = muon_chuan_hoa_chuoi_so_sanh($thongTinCaNhan['lop_don_vi'] ?? '');
+    $sdt = muon_chuan_hoa_chuoi_so_sanh($thongTinCaNhan['so_dien_thoai'] ?? '');
+
+    if ($maSo === '' || $hoTen === '' || $phongTrucId <= 0) {
+        return null;
+    }
+
+    $db = db();
+    $sql = "SELECT pm.id, pm.ma_phieu_muon AS ma_phieu, pm.nguoi_muon_id, pm.phong_hoc_id, pm.phong_truc_id,
+                   pm.thoi_gian_muon, pm.han_tra,
+                   ph.ma_phong, ph.ten_phong,
+                   nm.ma_so_truong, nm.ho_ten, nm.loai_nguoi_muon, nm.lop_don_vi, nm.so_dien_thoai,
+                   (SELECT COUNT(*) FROM chi_tiet_muon ctm WHERE ctm.phieu_muon_id = pm.id AND ctm.thoi_gian_tra IS NULL) AS so_thiet_bi_chua_tra
+            FROM phieu_muon pm
+            JOIN nguoi_muon nm ON pm.nguoi_muon_id = nm.id
+            JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
+            WHERE pm.trang_thai = ?
+              AND pm.phong_truc_id = ?
+              AND LOWER(TRIM(nm.ma_so_truong)) = ?
+            ORDER BY pm.thoi_gian_muon DESC, pm.id DESC";
+
+    $trangThaiDangMuon = PHIEU_MUON_DANG_MUON;
+    $stmt = $db->prepare($sql);
+    $stmt->bind_param('sis', $trangThaiDangMuon, $phongTrucId, $maSo);
+    $stmt->execute();
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    foreach ($rows as $row) {
+        if ((int)($row['so_thiet_bi_chua_tra'] ?? 0) <= 0) {
+            continue;
+        }
+        $khopMaSo = muon_chuan_hoa_chuoi_so_sanh($row['ma_so_truong'] ?? '') === $maSo;
+        $khopHoTen = muon_chuan_hoa_chuoi_so_sanh($row['ho_ten'] ?? '') === $hoTen;
+        $khopLoai = strtoupper(trim((string)($row['loai_nguoi_muon'] ?? ''))) === $loaiNm;
+        $khopLop = muon_chuan_hoa_chuoi_so_sanh($row['lop_don_vi'] ?? '') === $lop;
+        $khopSdt = muon_chuan_hoa_chuoi_so_sanh($row['so_dien_thoai'] ?? '') === $sdt;
+
+        if ($khopMaSo && $khopHoTen && $khopLoai && $khopLop && $khopSdt) {
+            return $row;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Gộp thêm thiết bị mượn mới vào một phiếu mượn đang mở (Transaction ACID an toàn).
+ *
+ * @param int $phieuMuonId ID phiếu mượn cũ cần gộp vào
+ * @param list<int|string> $dsIdRaw Danh sách ID tài sản mới
+ * @param int $phongTrucId ID phòng trực thao tác
+ * @param int $phongHocId ID phòng học của thiết bị mới (nếu <= 0 sẽ lấy phòng học của phiếu cũ)
+ * @param string $hanTraMoi Hạn trả dự kiến mới (nếu lớn hơn hạn trả hiện tại sẽ cập nhật gia hạn)
+ * @return array{thanh_cong: bool, loi: string, ma_phieu: string, id: int}
+ */
+function muon_gop_vao_phieu(int $phieuMuonId, array $dsIdRaw, int $phongTrucId, int $phongHocId = 0, string $hanTraMoi = ''): array {
+    $db = db();
+
+    if (muon_kiem_tra_khoa_kiem_ke($phongTrucId)) {
+        return [
+            'thanh_cong' => false,
+            'loi'        => 'Phòng trực hiện đang có đợt kiểm kê tài sản. Không thể gộp phiếu mượn lúc này.',
+            'ma_phieu'   => '',
+            'id'         => 0,
+        ];
+    }
+
+    $dsIdTs = array_values(array_unique(array_filter(array_map('intval', $dsIdRaw), fn($val) => $val > 0)));
+    if (empty($dsIdTs)) {
+        return [
+            'thanh_cong' => false,
+            'loi'        => 'Vui lòng quét hoặc chọn ít nhất một thiết bị cần mượn thêm.',
+            'ma_phieu'   => '',
+            'id'         => 0,
+        ];
+    }
+
+    sort($dsIdTs, SORT_NUMERIC);
+    $db->begin_transaction();
+
+    try {
+        // 1. Khóa phiếu mượn đích để đảm bảo vẫn đang mở và thuộc cùng phòng trực
+        $stmtPm = $db->prepare("SELECT * FROM phieu_muon WHERE id = ? FOR UPDATE");
+        $stmtPm->bind_param('i', $phieuMuonId);
+        $stmtPm->execute();
+        $phieu = $stmtPm->get_result()->fetch_assoc();
+        $stmtPm->close();
+
+        if (!$phieu || ($phieu['trang_thai'] ?? '') !== PHIEU_MUON_DANG_MUON || (int)$phieu['phong_truc_id'] !== $phongTrucId) {
+            $db->rollback();
+            return [
+                'thanh_cong' => false,
+                'loi'        => 'Phiếu mượn cần gộp không còn ở trạng thái đang mượn hoặc không thuộc phòng trực hiện tại.',
+                'ma_phieu'   => '',
+                'id'         => 0,
+            ];
+        }
+
+        // 2. Kiểm tra tổng số thiết bị sau khi gộp không vượt giới hạn
+        $stmtDem = $db->prepare("SELECT COUNT(*) FROM chi_tiet_muon WHERE phieu_muon_id = ?");
+        $stmtDem->bind_param('i', $phieuMuonId);
+        $stmtDem->execute();
+        $soDaCo = (int)($stmtDem->get_result()->fetch_row()[0] ?? 0);
+        $stmtDem->close();
+
+        if ($soDaCo + count($dsIdTs) > GIOI_HAN_THIET_BI_MUON_TOI_DA) {
+            $db->rollback();
+            return [
+                'thanh_cong' => false,
+                'loi'        => 'Tổng số thiết bị sau khi gộp vượt quá giới hạn tối đa ' . GIOI_HAN_THIET_BI_MUON_TOI_DA . ' thiết bị/phiếu.',
+                'ma_phieu'   => '',
+                'id'         => 0,
+            ];
+        }
+
+        $phongHocDichId = $phongHocId > 0 ? $phongHocId : (int)$phieu['phong_hoc_id'];
+        $phongHoc = phong_hoc_tim_theo_id($phongHocDichId);
+        if ($phongHoc === null || (int)$phongHoc['dang_hoat_dong'] !== 1) {
+            $db->rollback();
+            return [
+                'thanh_cong' => false,
+                'loi'        => 'Phòng học đã chọn không tồn tại hoặc hiện đang tạm khóa.',
+                'ma_phieu'   => '',
+                'id'         => 0,
+            ];
+        }
+        if ($phongTrucId > 0 && !phong_hoc_thuoc_phong_truc($phongHoc, $phongTrucId)) {
+            $db->rollback();
+            return [
+                'thanh_cong' => false,
+                'loi'        => 'Phòng học ' . ($phongHoc['ma_phong'] ?? '') . ' không thuộc phạm vi quản lý của phòng trực hiện tại.',
+                'ma_phieu'   => '',
+                'id'         => 0,
+            ];
+        }
+
+        // 3. Khóa bi quan các tài sản mới theo thứ tự ID tăng dần
+        $placeholders = implode(',', array_fill(0, count($dsIdTs), '?'));
+        $types = str_repeat('i', count($dsIdTs));
+        $sqlLock = "SELECT ts.*, lts.ten_loai, pt.ten_phong_truc
+                    FROM tai_san ts
+                    JOIN loai_tai_san lts ON ts.loai_tai_san_id = lts.id
+                    JOIN phong_truc pt ON ts.phong_truc_id = pt.id
+                    WHERE ts.id IN ($placeholders)
+                    ORDER BY ts.id ASC
+                    FOR UPDATE";
+        $stmtLock = $db->prepare($sqlLock);
+        $stmtLock->bind_param($types, ...$dsIdTs);
+        $stmtLock->execute();
+        $taiSanLocked = $stmtLock->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmtLock->close();
+
+        if (count($taiSanLocked) !== count($dsIdTs)) {
+            $db->rollback();
+            return [
+                'thanh_cong' => false,
+                'loi'        => 'Một hoặc nhiều thiết bị trong danh sách không tồn tại.',
+                'ma_phieu'   => '',
+                'id'         => 0,
+            ];
+        }
+
+        foreach ($taiSanLocked as $ts) {
+            $tenTsHienThi = "[{$ts['ma_tai_san']}] {$ts['ten_tai_san']}";
+
+            if ((int)$ts['phong_truc_id'] !== $phongTrucId) {
+                $db->rollback();
+                return ['thanh_cong' => false, 'loi' => "Thiết bị $tenTsHienThi không thuộc phòng trực hiện tại.", 'ma_phieu' => '', 'id' => 0];
+            }
+            if ($ts['trang_thai'] !== TRANG_THAI_SAN_SANG) {
+                $db->rollback();
+                return ['thanh_cong' => false, 'loi' => "Thiết bị $tenTsHienThi hiện không sẵn sàng cho mượn.", 'ma_phieu' => '', 'id' => 0];
+            }
+            if ($ts['tinh_trang'] !== TINH_TRANG_TOT) {
+                $db->rollback();
+                return ['thanh_cong' => false, 'loi' => "Thiết bị $tenTsHienThi không ở tình trạng Tốt.", 'ma_phieu' => '', 'id' => 0];
+            }
+
+            $stmtKtra = $db->prepare("SELECT id FROM chi_tiet_muon WHERE tai_san_id = ? AND thoi_gian_tra IS NULL LIMIT 1");
+            $stmtKtra->bind_param('i', $ts['id']);
+            $stmtKtra->execute();
+            $coMuonDoDang = $stmtKtra->get_result()->num_rows > 0;
+            $stmtKtra->close();
+            if ($coMuonDoDang) {
+                $db->rollback();
+                return ['thanh_cong' => false, 'loi' => "Thiết bị $tenTsHienThi hiện đang nằm trong một phiếu mượn chưa trả.", 'ma_phieu' => '', 'id' => 0];
+            }
+
+            $kqTuongThich = tai_san_kiem_tra_tuong_thich($ts, $phongHoc);
+            if (!$kqTuongThich['tuong_thich']) {
+                $db->rollback();
+                return [
+                    'thanh_cong' => false,
+                    'loi'        => "Thiết bị $tenTsHienThi không tương thích với phòng học {$phongHoc['ma_phong']}: {$kqTuongThich['ly_do']}",
+                    'ma_phieu'   => '',
+                    'id'         => 0,
+                ];
+            }
+        }
+
+        // 4. Thêm chi tiết mượn vào phiếu cũ & cập nhật tài sản sang ĐANG_MUON
+        $stmtCtm = $db->prepare("INSERT INTO chi_tiet_muon (phieu_muon_id, tai_san_id, tinh_trang_khi_muon, thoi_gian_tra) VALUES (?, ?, 'TOT', NULL)");
+        $stmtUpTs = $db->prepare("UPDATE tai_san SET trang_thai = ?, phong_hoc_hien_tai_id = ? WHERE id = ?");
+        $trangThaiDangMuon = TRANG_THAI_DANG_MUON;
+
+        foreach ($dsIdTs as $tsId) {
+            $stmtCtm->bind_param('ii', $phieuMuonId, $tsId);
+            $stmtCtm->execute();
+
+            $stmtUpTs->bind_param('sii', $trangThaiDangMuon, $phongHocDichId, $tsId);
+            $stmtUpTs->execute();
+        }
+        $stmtCtm->close();
+        $stmtUpTs->close();
+
+        // 5. Nếu hạn trả mới lớn hơn hạn trả hiện tại của phiếu cũ -> cập nhật hạn trả
+        if ($hanTraMoi !== '') {
+            $tsMoi = strtotime($hanTraMoi);
+            $tsCu = !empty($phieu['han_tra']) ? strtotime((string)$phieu['han_tra']) : false;
+            if ($tsMoi !== false && $tsMoi > time() && ($tsCu === false || $tsMoi > $tsCu)) {
+                $hanTraChuan = date('Y-m-d H:i:s', $tsMoi);
+                $stmtUpHan = $db->prepare("UPDATE phieu_muon SET han_tra = ? WHERE id = ?");
+                $stmtUpHan->bind_param('si', $hanTraChuan, $phieuMuonId);
+                $stmtUpHan->execute();
+                $stmtUpHan->close();
+            }
+        }
+
+        $db->commit();
+
+        return [
+            'thanh_cong' => true,
+            'loi'        => '',
+            'ma_phieu'   => (string)$phieu['ma_phieu_muon'],
+            'id'         => $phieuMuonId,
+        ];
+    } catch (Throwable $e) {
+        $db->rollback();
+        error_log('[LOAN MERGE ERROR] Lỗi gộp phiếu mượn: ' . $e->getMessage());
+        return [
+            'thanh_cong' => false,
+            'loi'        => 'Không thể gộp thiết bị vào phiếu mượn cũ. Vui lòng thử lại.',
+            'ma_phieu'   => '',
+            'id'         => 0,
+        ];
+    }
+}
+
+/**
  * Tạo mới phiếu mượn tài sản (Thực thi Transaction ACID an toàn).
  *
  * Quy trình xử lý:
@@ -169,6 +438,14 @@ function muon_tao_phieu(array $duLieu, ?int $nhanVienLapId = null, ?int $phongTr
         return [
             'thanh_cong' => false,
             'loi'        => 'Phòng học đã chọn không tồn tại hoặc hiện đang tạm khóa.',
+            'ma_phieu'   => '',
+            'id'         => 0,
+        ];
+    }
+    if ($phongTrucId > 0 && !phong_hoc_thuoc_phong_truc($phongHoc, $phongTrucId)) {
+        return [
+            'thanh_cong' => false,
+            'loi'        => 'Phòng học ' . ($phongHoc['ma_phong'] ?? '') . ' không thuộc phạm vi quản lý của phòng trực hiện tại.',
             'ma_phieu'   => '',
             'id'         => 0,
         ];
@@ -827,6 +1104,7 @@ function tra_thuc_hien(array $duLieu, ?int $nhanVienNhanId = null, ?int $phongTr
 
     $bangTinhTrang = (array)($duLieu['tinh_trang'] ?? []);
     $bangGhiChu = (array)($duLieu['ghi_chu'] ?? []);
+    $ghiChuChung = trim((string)($duLieu['ghi_chu_chung'] ?? ''));
 
     // 4. Bắt đầu Transaction ACID
     $db->begin_transaction();
@@ -897,11 +1175,12 @@ function tra_thuc_hien(array $duLieu, ?int $nhanVienNhanId = null, ?int $phongTr
                 $tinhTrangKhiTra = TINH_TRANG_TOT;
             }
 
-            $ghiChuTra = trim((string)($bangGhiChu[$ctmId] ?? ''));
+            $ghiChuRieng = trim((string)($bangGhiChu[$ctmId] ?? ''));
+            $ghiChuTra = ($ghiChuRieng !== '') ? $ghiChuRieng : $ghiChuChung;
 
             // QUY TẮC BẮT BUỘC: Nếu thiết bị bị hư hỏng, bắt buộc phải có ghi chú mô tả hư hại
             if ($tinhTrangKhiTra === TINH_TRANG_HU_HONG && $ghiChuTra === '') {
-                throw new RuntimeException("Thiết bị [{$detail['ma_tai_san']}] {$detail['ten_tai_san']} được đánh dấu Hư hỏng. Vui lòng ghi rõ mô tả hư hỏng, sự cố hoặc linh kiện bị mất/hỏng.");
+                throw new RuntimeException("Thiết bị [{$detail['ma_tai_san']}] {$detail['ten_tai_san']} được đánh dấu Hư hỏng. Vui lòng nhập mô tả hư hỏng vào ô Ghi chú hư hỏng bên dưới.");
             }
 
             $ghiChuLuu = ($ghiChuTra !== '') ? $ghiChuTra : null;

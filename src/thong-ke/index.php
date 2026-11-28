@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Controller: Tra cứu, thống kê (Bám sát Trang tra cứu - thống kê.pdf)
+ * Bộ điều khiển trang Tra cứu, thống kê.
  */
 
 declare(strict_types=1);
@@ -28,9 +28,10 @@ if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) {
     $phongTrucFilter = $reqPt > 0 ? $reqPt : null;
 }
 
-$tab = trim((string)($_GET['tab'] ?? 'muon-tra'));
-if (!in_array($tab, ['muon-tra', 'dieu-chuyen', 'kiem-ke'], true)) {
-    $tab = 'muon-tra';
+// Mặc định mở tab Biểu đồ khi vào trang
+$tab = trim((string)($_GET['tab'] ?? 'bieu-do'));
+if (!in_array($tab, ['bieu-do', 'muon-tra', 'dieu-chuyen', 'kiem-ke'], true)) {
+    $tab = 'bieu-do';
 }
 
 $tuKhoa = trim((string)($_GET['tu_khoa'] ?? ''));
@@ -41,11 +42,11 @@ $denNgay = trim((string)($_GET['den_ngay'] ?? ''));
 $trang = max(1, doc_so_nguyen('trang', 1, $_GET));
 $soMoiTrang = 100; // Hiển thị danh sách toàn bộ kết quả tra cứu
 
-$danhSachPhongHoc = phong_hoc_danh_sach(true);
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucFilter);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
 
 // =========================================================================
-// TAB 1: MƯỢN - TRẢ (Khớp chính xác Trang tra cứu - thống kê.pdf)
+// TAB 1: MƯỢN - TRẢ
 // =========================================================================
 if ($tab === 'muon-tra') {
     $where = " WHERE 1=1";
@@ -329,6 +330,81 @@ elseif ($tab === 'kiem-ke') {
     $danhSachKk = $ketQuaKk['danh_sach'] ?? [];
     $tongSo = $ketQuaKk['tong_so'] ?? 0;
     $tongSoTrang = $ketQuaKk['tong_trang'] ?? $ketQuaKk['tong_so_trang'] ?? 1;
+}
+
+// =========================================================================
+// TAB 4: BIỂU ĐỒ
+// =========================================================================
+elseif ($tab === 'bieu-do') {
+    // 1. Đọc tham số tuần (0 = tuần này, 1 = tuần trước, ..., tối đa 5)
+    $tuanRaw = (int)($_GET['tuan'] ?? 0);
+    $tuan = max(0, min(5, $tuanRaw));
+
+    // 2. Chuẩn bị danh sách các tuần cho hộp chọn tuần (Dropdown)
+    $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+    $now = new DateTime('now', $tz);
+    $thuHienTai = (int)$now->format('N');
+
+    $danhSachTuan = [];
+    for ($i = 0; $i <= 5; $i++) {
+        $thuHaiTuan = clone $now;
+        $thuHaiTuan->modify('-' . ($thuHienTai - 1) . ' days')->setTime(0, 0, 0);
+        if ($i > 0) {
+            $thuHaiTuan->modify('-' . ($i * 7) . ' days');
+        }
+        $chuNhatTuan = clone $thuHaiTuan;
+        $chuNhatTuan->modify('+6 days');
+
+        $nhanTuan = match ($i) {
+            0 => 'Tuần này',
+            1 => 'Tuần trước',
+            default => $thuHaiTuan->format('d/m') . ' - ' . $chuNhatTuan->format('d/m'),
+        };
+
+        $danhSachTuan[] = [
+            'gia_tri' => $i,
+            'nhan'    => $nhanTuan,
+            'dang_chon' => ($i === $tuan),
+        ];
+    }
+
+    // 3. Dữ liệu các biểu đồ (chuyển từ trang Tổng quan sang)
+    $soLieu = tong_quan_so_lieu($db, $nguoiDung);
+    $xuHuong = tong_quan_xu_huong_tuan($db, $nguoiDung, $tuan);
+    $theoNhom = tong_quan_theo_nhom($db, $nguoiDung, $tuan);
+    $bieuDoAdmin = (($nguoiDung['vai_tro'] ?? '') === 'QUAN_TRI') ? tong_quan_bieu_do_admin($db) : null;
+
+    // Biểu đồ đường 14 ngày gần nhất cho Nhân viên / Quản lý theo phòng trực
+    $chuoi14NgayNv = [
+        'labels' => [],
+        'muon'   => [],
+        'tra'    => [],
+        'su_co'  => [],
+    ];
+    if (($nguoiDung['vai_tro'] ?? '') !== 'QUAN_TRI') {
+        $condPtPm = $phongTrucFilter ? " AND pm.phong_truc_id = " . (int)$phongTrucFilter : "";
+        $condPtTs = $phongTrucFilter ? " AND ts.phong_truc_id = " . (int)$phongTrucFilter : "";
+        for ($d = 13; $d >= 0; $d--) {
+            $ngayObj = (clone $now)->modify("-{$d} days");
+            $ymd = $ngayObj->format('Y-m-d');
+            $chuoi14NgayNv['labels'][] = $ngayObj->format('d/m');
+
+            $rM = $db->query("SELECT COUNT(*) FROM phieu_muon pm WHERE DATE(pm.thoi_gian_muon) = '$ymd'$condPtPm");
+            $chuoi14NgayNv['muon'][] = $rM ? (int)($rM->fetch_row()[0] ?? 0) : 0;
+
+            $rT = $db->query("SELECT COUNT(DISTINCT ctm.phieu_muon_id) FROM chi_tiet_muon ctm JOIN tai_san ts ON ctm.tai_san_id = ts.id WHERE DATE(ctm.thoi_gian_tra) = '$ymd'$condPtTs");
+            $chuoi14NgayNv['tra'][] = $rT ? (int)($rT->fetch_row()[0] ?? 0) : 0;
+
+            $rSc = $db->query("SELECT COUNT(*) FROM su_co_tai_san sc JOIN tai_san ts ON sc.tai_san_id = ts.id WHERE DATE(sc.thoi_gian_phat_hien) = '$ymd'$condPtTs");
+            $chuoi14NgayNv['su_co'][] = $rSc ? (int)($rSc->fetch_row()[0] ?? 0) : 0;
+        }
+    }
+
+    // 4. Tính toán tỷ lệ phần trăm cho biểu đồ tình trạng tài sản
+    $tongTs = max(1, $soLieu['tong_tai_san']);
+    $tyLeCoTheMuon = round(($soLieu['co_the_muon'] / $tongTs) * 100, 1);
+    $tyLeDangMuon = round(($soLieu['dang_muon'] / $tongTs) * 100, 1);
+    $tyLeKhac = round(max(0, 100 - $tyLeCoTheMuon - $tyLeDangMuon), 1);
 }
 
 $tieuDeTrang = 'Tra cứu, thống kê';

@@ -1,6 +1,6 @@
 <?php
 /**
- * Bộ điều khiển Quản lý Người mượn (Borrower Controller) - Bám sát phác thảo
+ * Bộ điều khiển Quản lý người mượn.
  */
 
 declare(strict_types=1);

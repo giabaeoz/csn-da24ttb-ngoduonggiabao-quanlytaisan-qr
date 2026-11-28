@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Giao diện Lập phiếu Mượn tài sản - Khớp chính xác Trang mượn tài sản.pdf
+ * Giao diện Lập phiếu mượn tài sản.
  */
 
 declare(strict_types=1);
@@ -76,6 +76,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     <?= csrf_field() ?>
     <input type="hidden" name="nguoi_muon_id" id="nguoi_muon_id" value="<?= $nguoiMuonIdForm ?>">
     <input type="hidden" name="tao_nguoi_muon_moi" id="tao_nguoi_muon_moi" value="<?= $nguoiMuonIdForm > 0 ? '0' : '1' ?>">
+    <input type="hidden" name="gop_vao_phieu_id" id="gop_vao_phieu_id" value="0">
     <div id="vungTaiSanIds"></div>
 
     <div class="row g-4">
@@ -118,7 +119,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </button>
                         </div>
                     </div>
-                    <div id="thongBaoQuetLoi" class="ket-qua-quet ket-qua-quet-loi mt-3 d-none"></div>
+                    <div id="thongBaoQuetLoi" class="d-none"></div>
                 </div>
             </div>
 
@@ -132,8 +133,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         <span class="text-primary mt-1"><?= icon('info', 'bieu-tuong-sm') ?></span>
                         <div class="d-flex flex-column gap-1">
                             <div class="fw-semibold text-dark" id="pvThongTinNguoi">Chưa chọn người mượn</div>
-                            <div class="mo-ta-phu" id="pvThongTinPhong">SĐT: --- • Phòng cần mượn: ---</div>
-                            <div class="mo-ta-phu" id="pvThongTinThoiGian">Thời gian mượn: <?= date('d/m/Y H:i') ?> • Hạn trả: ---</div>
+                            <div class="mo-ta-phu" id="pvThongTinPhong">SĐT: --- | Phòng cần mượn: ---</div>
+                            <div class="mo-ta-phu" id="pvThongTinThoiGian">Thời gian mượn: <?= date('d/m/Y H:i') ?> - Hạn trả: ---</div>
                         </div>
                     </div>
 
@@ -196,7 +197,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         <div class="col-12 col-sm-4">
                             <label class="form-label" for="inputMaSo">Mã số <span class="text-danger"></span></label>
                             <input type="text" class="form-control" id="inputMaSo" name="moi_ma_so_truong"
-                                placeholder="VD: B2100001, GV0101"
+                                placeholder="Nhập mã sinh viên/giảng viên"
                                 value="<?= e($maSoForm) ?>" oninput="xuLyNhapMaSo()" onblur="tuDongKiemTraMaSo()">
                         </div>
                         <div class="col-12 col-sm-5">
@@ -218,7 +219,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         <div class="col-12 col-sm-6">
                             <label class="form-label" for="inputLop">Lớp / Đơn vị</label>
                             <input type="text" class="form-control" id="inputLop" name="moi_lop_don_vi"
-                                placeholder="VD: DI21V7A1, Khoa CNTT"
+                                placeholder="Nhập lớp/đơn vị"
                                 value="<?= e($lopForm) ?>" oninput="capNhatPreview()">
                         </div>
                         <div class="col-12 col-sm-6">
@@ -235,7 +236,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             <input type="hidden" id="phong_hoc_id" name="phong_hoc_id" value="<?= $phongHocForm ?>">
                             <input type="text" class="form-control" id="inputPhongHoc" name="phong_hoc_nhap"
                                 list="dsGoiYPhongHoc"
-                                placeholder="Nhập hoặc chọn phòng (VD: B31.101)"
+                                placeholder="Nhập hoặc chọn phòng"
                                 value="<?= e($phongHocNhapForm) ?>"
                                 autocomplete="off"
                                 oninput="xuLyNhapPhongHoc(this.value)">
@@ -295,6 +296,108 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         </div>
     </div>
 </form>
+
+<div class="modal fade" id="modalGopPhieuMuon" tabindex="-1" aria-labelledby="modalGopPhieuMuonLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2" id="modalGopPhieuMuonLabel">
+                    <span class="text-primary"><?= icon('repeat', 'bieu-tuong-sm') ?></span>
+                    <span>Phát hiện tồn tại phiếu mượn chưa trả</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3 text-dark">
+                    Người mượn <strong id="gopTenNguoiMuon">---</strong> (Mã số: <span class="font-monospace fw-semibold" id="gopMaSo">---</span>)
+                    hiện đang có phiếu mượn chưa trả:
+                </p>
+                <div class="p-3 rounded-3 border mb-3" style="background-color: var(--nen-tieu-de-bang);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small">Mã phiếu hiện tại</span>
+                        <span class="font-monospace fw-bold text-primary" id="gopMaPhieu">---</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small">Phòng học</span>
+                        <span class="fw-semibold text-dark" id="gopPhongHoc">---</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted small">Thiết bị chưa trả</span>
+                        <span class="fw-semibold text-dark" id="gopSoThietBi">0 thiết bị</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">Hạn trả hiện tại</span>
+                        <span class="fw-semibold text-dark" id="gopHanTra">---</span>
+                    </div>
+                </div>
+                <p class="mb-0 small text-secondary">
+                    Bạn có muốn <strong>gộp thêm <span id="gopSoThietBiMoi">0</span> thiết bị mới</strong> vào chung phiếu mượn này không?
+                </p>
+            </div>
+            <div class="modal-footer border-top bg-light d-flex flex-wrap justify-content-end gap-2">
+                <button type="button" class="btn btn-phu" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-phu bg-white" id="btnTaoPhieuRieng">Tạo phiếu mới riêng</button>
+                <button type="button" class="btn btn-chinh" id="btnXacNhanGopPhieu">
+                    <?= icon('check-circle-2', 'bieu-tuong-sm') ?>
+                    <span>Gộp vào phiếu cũ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalKhacPhongDieuChuyen" tabindex="-1" aria-labelledby="modalKhacPhongDieuChuyenLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold d-flex align-items-center gap-2 text-danger" id="modalKhacPhongDieuChuyenLabel">
+                    <?= icon('alert-triangle', 'bieu-tuong-sm') ?>
+                    <span>Không thể mượn thiết bị ở nhiều phòng cùng lúc</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="mb-3 text-dark">
+                    Phiếu mượn hiện đang chọn phòng <strong class="text-primary font-monospace" id="kpPhongHienTai">---</strong>,
+                    nhưng thiết bị vừa quét <strong class="font-monospace text-dark" id="kpMaThietBi">---</strong>
+                    (<span id="kpTenThietBi">---</span>) đang cố định tại phòng <strong class="text-danger font-monospace" id="kpPhongThietBi">---</strong>.
+                </p>
+
+                <div id="kpCanhBaoKhongTuongThich" class="alert alert-danger py-2 px-3 small mb-3 d-none"></div>
+
+                <div id="kpHopTuyChonDieuChuyen" class="p-3 rounded-3 border mb-3" style="background-color: var(--nen-tieu-de-bang);">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" id="chkBatDieuChuyenNhanh">
+                        <label class="form-check-label fw-semibold text-dark small" for="chkBatDieuChuyenNhanh">
+                            Thiết bị tại phòng <span class="font-monospace" id="kpPhongHuLabel">---</span> bị hư &mdash; Điều chuyển nhanh thiết bị này sang để mượn ngay
+                        </label>
+                    </div>
+
+                    <div id="vungFormDieuChuyenNhanh" class="d-none mt-3 pt-3 border-top">
+                        <div class="d-flex align-items-center justify-content-center gap-2 mb-3 small fw-semibold">
+                            <span class="font-monospace text-dark" id="kpTuPhong">---</span>
+                            <span class="text-primary"><?= icon('arrow-right', 'bieu-tuong-sm') ?></span>
+                            <span class="font-monospace text-primary" id="kpDenPhong">---</span>
+                        </div>
+                        <label for="kpLyDoDieuChuyen" class="form-label small fw-semibold mb-1">
+                            Lý do điều chuyển <span class="text-danger">*</span>
+                        </label>
+                        <textarea class="form-control form-control-sm" id="kpLyDoDieuChuyen" rows="2"
+                            placeholder="Nhập lý do điều chuyển (VD: Thiết bị tại phòng đang mượn bị hư)..."></textarea>
+                        <div id="kpLoiDieuChuyen" class="text-danger small mt-2 d-none"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-phu" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-chinh d-none" id="btnThucHienDieuChuyenNhanh">
+                    <?= icon('arrow-left-right', 'bieu-tuong-sm') ?>
+                    <span>Điều chuyển &amp; Thêm vào phiếu</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script src="<?= url('assets/vendor/jsqr/jsQR.js') ?>"></script>
 <script>
@@ -426,7 +529,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     a.href = '#';
                     a.className = 'list-group-item list-group-item-action py-2';
                     const loaiNhan = nm.loai_nguoi_muon === 'GIANG_VIEN' ? 'Giảng viên' : 'Sinh viên';
-                    a.textContent = `${nm.ho_ten} (${nm.ma_so_truong}) • ${loaiNhan} • ${nm.lop_don_vi || 'N/A'} • SĐT: ${nm.so_dien_thoai || 'N/A'}`;
+                    a.textContent = `${nm.ho_ten} (${nm.ma_so_truong}) - ${loaiNhan} - ${nm.lop_don_vi || 'N/A'} - SĐT: ${nm.so_dien_thoai || 'N/A'}`;
                     a.onclick = (e) => {
                         e.preventDefault();
                         chonNguoiMuon(nm);
@@ -528,7 +631,10 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     danhSachThietBi.forEach(ts => {
                         const kq = window.kiemTraTuongThichThietBiPhong(ts, phongHocHienTai);
                         if (!kq.tuong_thich) {
-                            dsKhongTt.push({ ts, ly_do: kq.ly_do });
+                            dsKhongTt.push({
+                                ts,
+                                ly_do: kq.ly_do
+                            });
                         }
                     });
                     const khoaCanhBao = found.ma_phong + ':' + dsKhongTt.map(x => x.ts.id).join(',');
@@ -592,6 +698,30 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         const ma = inputMaQuet.value.trim();
         if (!ma) return;
         await traCuuVaThem(ma);
+    }
+
+    function layMaPhongCoDinhTuThietBi(ts) {
+        if (!ts) return '';
+        const maPhuHop = String(ts.ma_phong_phu_hop || '').trim();
+        if (maPhuHop !== '') {
+            return maPhuHop;
+        }
+        if (String(ts.pham_vi_tuong_thich || '').trim() === 'THEO_PHONG' && ts.phong_tuong_thich) {
+            let dsPhong = [];
+            if (Array.isArray(ts.phong_tuong_thich)) {
+                dsPhong = ts.phong_tuong_thich;
+            } else if (typeof ts.phong_tuong_thich === 'string') {
+                try {
+                    const parsed = JSON.parse(ts.phong_tuong_thich);
+                    if (Array.isArray(parsed)) dsPhong = parsed;
+                } catch (e) {}
+            }
+            const dsHopLe = dsPhong.map(p => String(p || '').trim()).filter(Boolean);
+            if (dsHopLe.length === 1) {
+                return dsHopLe[0];
+            }
+        }
+        return '';
     }
 
     async function traCuuVaThem(ma) {
@@ -679,6 +809,29 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 return;
             }
 
+            // Kiểm tra cố định phòng trên tem:
+            // - Nếu chưa chọn phòng -> Tự động chọn phòng cố định đó luôn
+            // - Nếu đã chọn phòng khác -> Cảnh báo không thể mượn nhiều phòng cùng lúc & cho tùy chọn điều chuyển nhanh
+            let maPhongTuDongChon = '';
+            const maPhongCoDinh = layMaPhongCoDinhTuThietBi(ts);
+            if (!phongHocHienTai) {
+                if (maPhongCoDinh !== '') {
+                    const inpPh = document.getElementById('inputPhongHoc');
+                    if (inpPh) {
+                        inpPh.value = maPhongCoDinh;
+                    }
+                    xuLyNhapPhongHoc(maPhongCoDinh);
+                    maPhongTuDongChon = maPhongCoDinh;
+                }
+            } else if (maPhongCoDinh !== '' && maPhongCoDinh.toUpperCase() !== String(phongHocHienTai.ma_phong || '').trim().toUpperCase()) {
+                inputMaQuet.value = '';
+                if (typeof window.phatAmThanhQuet === 'function') {
+                    window.phatAmThanhQuet(false);
+                }
+                moModalKhacPhongDieuChuyen(ts, maPhongCoDinh, phongHocHienTai);
+                return;
+            }
+
             // Kiểm tra tương thích với phòng học đã chọn ngay lập tức khi quét
             let kqTuongThich = json.kiem_tra_tuong_thich || null;
             if (!kqTuongThich && phongHocHienTai && typeof window.kiemTraTuongThichThietBiPhong === 'function') {
@@ -710,7 +863,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             if (typeof window.hienPopupQuetThietBi === 'function') {
                 window.hienPopupQuetThietBi({
                     loai: 'thanh_cong',
-                    tieuDe: 'Đã quét thiết bị thành công',
+                    tieuDe: maPhongTuDongChon ? `Đã quét thiết bị · Tự chọn phòng ${maPhongTuDongChon}` : 'Đã quét thiết bị thành công',
                     maTaiSan: ts.ma_tai_san,
                     tenTaiSan: ts.ten_tai_san
                 });
@@ -760,9 +913,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             inp.value = ts.id;
             hiddenContainer.appendChild(inp);
 
-            const kqTt = (phongHocHienTai && typeof window.kiemTraTuongThichThietBiPhong === 'function')
-                ? window.kiemTraTuongThichThietBiPhong(ts, phongHocHienTai)
-                : { tuong_thich: true, da_chon_phong: false };
+            const kqTt = (phongHocHienTai && typeof window.kiemTraTuongThichThietBiPhong === 'function') ?
+                window.kiemTraTuongThichThietBiPhong(ts, phongHocHienTai) : {
+                    tuong_thich: true,
+                    da_chon_phong: false
+                };
 
             let htmlPhong = escapeHtml(maPhong);
             if (kqTt.da_chon_phong && !kqTt.tuong_thich) {
@@ -773,9 +928,17 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             if (!kqTt.tuong_thich) {
                 tr.className = 'hang-khong-tuong-thich';
             }
+            const htmlAnh = typeof window.renderAnhThietBi === 'function'
+                ? window.renderAnhThietBi(ts.hinh_anh_url, ts.ten_tai_san, 38)
+                : '';
             tr.innerHTML = `
             <td class="fw-semibold text-nowrap">${escapeHtml(ts.ma_tai_san)}</td>
-            <td>${escapeHtml(ts.ten_tai_san)}</td>
+            <td>
+                <div class="d-flex align-items-center gap-2">
+                    ${htmlAnh}
+                    <span>${escapeHtml(ts.ten_tai_san)}</span>
+                </div>
+            </td>
             <td class="text-nowrap">${htmlPhong}</td>
             <td class="text-end cot-thao-tac text-nowrap">
                 <button type="button" class="btn-vien-thuoc btn-vien-thuoc-nguy-hiem" onclick="xoaThietBi(${idx})">Bỏ</button>
@@ -800,8 +963,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         }
 
         document.getElementById('pvThongTinNguoi').textContent = `${hoTen} - ${maSo} - ${lop}`;
-        document.getElementById('pvThongTinPhong').textContent = `SĐT: ${sdt} • Phòng cần mượn: ${maPhong}`;
-        document.getElementById('pvThongTinThoiGian').textContent = `Thời gian mượn: <?= date('d/m/Y H:i') ?> • Hạn trả: ${hanTraStr}`;
+        document.getElementById('pvThongTinPhong').textContent = `SĐT: ${sdt} - Phòng cần mượn: ${maPhong}`;
+        document.getElementById('pvThongTinThoiGian').textContent = `Thời gian mượn: <?= date('d/m/Y H:i') ?> - Hạn trả: ${hanTraStr}`;
 
         const pvTbody = document.getElementById('pvDanhSachThietBi');
         if (danhSachThietBi.length === 0) {
@@ -839,21 +1002,28 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     const btnCamera = document.getElementById('btnBatTatCamera');
     const selCamera = document.getElementById('chonCamera');
 
+    async function napDanhSachCamera(selectedId = '') {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !selCamera) return;
+        try {
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const videoDevices = devices.filter(d => d.kind === 'videoinput');
+            const giuId = selectedId || selCamera.value || '';
+            selCamera.innerHTML = '<option value="">Chọn camera</option>';
+            videoDevices.forEach((d, idx) => {
+                const opt = document.createElement('option');
+                opt.value = d.deviceId;
+                opt.textContent = d.label || `Camera ${idx + 1}`;
+                if (giuId && d.deviceId === giuId) {
+                    opt.selected = true;
+                }
+                selCamera.appendChild(opt);
+            });
+        } catch (e) {}
+    }
+
     async function khoiTaoCamera() {
         if (!navigator.mediaDevices) return;
-        try {
-            if (navigator.mediaDevices.enumerateDevices) {
-                const devices = await navigator.mediaDevices.enumerateDevices();
-                const videoDevices = devices.filter(d => d.kind === 'videoinput');
-                selCamera.innerHTML = '<option value="">Chọn camera</option>';
-                videoDevices.forEach((d, idx) => {
-                    const opt = document.createElement('option');
-                    opt.value = d.deviceId;
-                    opt.textContent = d.label || `Camera ${idx + 1}`;
-                    selCamera.appendChild(opt);
-                });
-            }
-        } catch (e) {}
+        await napDanhSachCamera();
         <?php if (!$dangBiKhoaKiemKe): ?>
             await batCamera(true);
         <?php endif; ?>
@@ -864,6 +1034,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         selCamera.addEventListener('change', async function() {
             if (dangQuet) {
                 dungCamera();
+                await new Promise(r => setTimeout(r, 180));
             }
             await batCamera(false);
         });
@@ -878,7 +1049,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     }
 
     async function batCamera(tuDong = false) {
-        const devId = selCamera.value;
+        if (streamCamera) {
+            dungCamera();
+            await new Promise(r => setTimeout(r, 120));
+        }
+        const devId = selCamera ? selCamera.value : '';
         const constraints = {
             video: devId ? {
                 deviceId: {
@@ -886,10 +1061,15 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 }
             } : {
                 facingMode: 'environment'
-            }
+            },
+            audio: false
         };
         try {
             streamCamera = await navigator.mediaDevices.getUserMedia(constraints);
+            const activeTrack = streamCamera.getVideoTracks()[0];
+            const activeDevId = activeTrack?.getSettings?.().deviceId || devId;
+            await napDanhSachCamera(activeDevId);
+
             videoEl.srcObject = streamCamera;
             videoEl.classList.remove('d-none');
             overlayEl.classList.add('d-none');
@@ -901,7 +1081,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             requestAnimationFrame(quetVongLap);
         } catch (e) {
             if (!tuDong) {
-                hienLoiQuet('Không thể mở camera. Vui lòng cấp quyền hoặc nhập mã thủ công.');
+                hienLoiQuet('Không thể mở camera. Vui lòng cấp quyền hoặc chọn camera khác.');
             }
         }
     }
@@ -912,11 +1092,15 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             streamCamera = null;
         }
         dangQuet = false;
-        videoEl.classList.add('d-none');
-        overlayEl.classList.remove('d-none');
+        if (videoEl) {
+            try { videoEl.pause(); } catch (e) {}
+            videoEl.srcObject = null;
+            videoEl.classList.add('d-none');
+        }
+        if (overlayEl) overlayEl.classList.remove('d-none');
         const nhanNut = document.getElementById('nhanNutCamera');
         if (nhanNut) nhanNut.textContent = 'Bật camera';
-        btnCamera.classList.replace('btn-danger', 'btn-phu');
+        if (btnCamera) btnCamera.classList.replace('btn-danger', 'btn-phu');
     }
 
     function quetVongLap() {
@@ -954,6 +1138,239 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             } [m];
         });
     }
+
+    // ==========================================
+    // 4. KIỂM TRA & HỎI GỘP PHIẾU MƯỢN TRƯỚC KHI LƯU
+    // ==========================================
+    let daXacNhanGopPhieu = false;
+    let phieuGopTimThay = null;
+    const formMuonEl = document.getElementById('formMuonTaiSan');
+    const inputGopPhieuId = document.getElementById('gop_vao_phieu_id');
+
+    if (formMuonEl) {
+        formMuonEl.addEventListener('submit', async function(e) {
+            if (daXacNhanGopPhieu) {
+                return;
+            }
+            e.preventDefault();
+
+            const btnSubmit = document.getElementById('btnXacNhanMuon');
+            if (btnSubmit) btnSubmit.disabled = true;
+
+            try {
+                const params = new URLSearchParams({
+                    kiem_tra_gop_phieu: '1',
+                    ma_so_truong: document.getElementById('inputMaSo')?.value.trim() || '',
+                    ho_ten: document.getElementById('inputHoTen')?.value.trim() || '',
+                    loai_nguoi_muon: document.getElementById('inputLoaiNm')?.value || 'SINH_VIEN',
+                    lop_don_vi: document.getElementById('inputLop')?.value.trim() || '',
+                    so_dien_thoai: document.getElementById('inputSdt')?.value.trim() || ''
+                });
+
+                const res = await fetch('<?= url("api/nguoi-muon.php") ?>?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                const json = await res.json();
+
+                if (json.thanh_cong && json.co_phieu_gop && json.phieu && typeof bootstrap !== 'undefined') {
+                    phieuGopTimThay = json.phieu;
+                    document.getElementById('gopTenNguoiMuon').textContent = document.getElementById('inputHoTen')?.value.trim() || '---';
+                    document.getElementById('gopMaSo').textContent = document.getElementById('inputMaSo')?.value.trim() || '---';
+                    document.getElementById('gopMaPhieu').textContent = phieuGopTimThay.ma_phieu || '---';
+                    document.getElementById('gopPhongHoc').textContent = (phieuGopTimThay.ma_phong || '') + (phieuGopTimThay.ten_phong ? ' - ' + phieuGopTimThay.ten_phong : '');
+                    document.getElementById('gopSoThietBi').textContent = (phieuGopTimThay.so_thiet_bi_chua_tra || 0) + ' thiết bị';
+                    document.getElementById('gopHanTra').textContent = phieuGopTimThay.han_tra || '---';
+                    document.getElementById('gopSoThietBiMoi').textContent = String(danhSachThietBi.length);
+
+                    if (btnSubmit) btnSubmit.disabled = false;
+                    const modalEl = document.getElementById('modalGopPhieuMuon');
+                    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                    return;
+                }
+            } catch (err) {
+                // Nếu lỗi mạng khi kiểm tra, vẫn cho lập phiếu mới bình thường
+            }
+
+            if (inputGopPhieuId) inputGopPhieuId.value = '0';
+            daXacNhanGopPhieu = true;
+            formMuonEl.submit();
+        });
+    }
+
+    document.getElementById('btnXacNhanGopPhieu')?.addEventListener('click', function() {
+        if (!formMuonEl || !phieuGopTimThay) return;
+        if (inputGopPhieuId) inputGopPhieuId.value = String(phieuGopTimThay.id);
+        daXacNhanGopPhieu = true;
+        formMuonEl.submit();
+    });
+
+    document.getElementById('btnTaoPhieuRieng')?.addEventListener('click', function() {
+        if (!formMuonEl) return;
+        if (inputGopPhieuId) inputGopPhieuId.value = '0';
+        daXacNhanGopPhieu = true;
+        formMuonEl.submit();
+    });
+
+    // ==========================================
+    // 5. XỬ LÝ KHÁC PHÒNG & ĐIỀU CHUYỂN NHANH TRONG PHIẾU MƯỢN
+    // ==========================================
+    let duLieuKhacPhong = null;
+
+    function moModalKhacPhongDieuChuyen(ts, maPhongNguon, phongDichObj) {
+        duLieuKhacPhong = {
+            ts: ts,
+            ma_phong_di: maPhongNguon,
+            phong_di_id: parseInt(ts.phong_hoc_phu_hop_id || '0', 10) || 0,
+            ma_phong_den: phongDichObj.ma_phong || '',
+            phong_den_id: parseInt(phongDichObj.id || '0', 10) || 0
+        };
+
+        document.getElementById('kpPhongHienTai').textContent = duLieuKhacPhong.ma_phong_den;
+        document.getElementById('kpMaThietBi').textContent = ts.ma_tai_san || '';
+        document.getElementById('kpTenThietBi').textContent = ts.ten_tai_san || '';
+        document.getElementById('kpPhongThietBi').textContent = maPhongNguon;
+        document.getElementById('kpPhongHuLabel').textContent = duLieuKhacPhong.ma_phong_den;
+        document.getElementById('kpTuPhong').textContent = 'Phòng ' + maPhongNguon;
+        document.getElementById('kpDenPhong').textContent = 'Phòng ' + duLieuKhacPhong.ma_phong_den;
+
+        const chkDc = document.getElementById('chkBatDieuChuyenNhanh');
+        const hopTuyChon = document.getElementById('kpHopTuyChonDieuChuyen');
+        const canhBaoKtt = document.getElementById('kpCanhBaoKhongTuongThich');
+        const vungForm = document.getElementById('vungFormDieuChuyenNhanh');
+        const btnDc = document.getElementById('btnThucHienDieuChuyenNhanh');
+        const txtLyDo = document.getElementById('kpLyDoDieuChuyen');
+        const errEl = document.getElementById('kpLoiDieuChuyen');
+
+        // Kiểm tra trước xem thiết bị THEO_THIET_BI có tương thích Hãng/Model với phòng đích không
+        let biChanTuongThich = false;
+        let lyDoChanKtt = '';
+        if (String(ts.pham_vi_tuong_thich || '') === 'THEO_THIET_BI' && typeof window.kiemTraTuongThichThietBiPhong === 'function') {
+            const kqTt = window.kiemTraTuongThichThietBiPhong(ts, phongDichObj);
+            if (!kqTt.tuong_thich) {
+                biChanTuongThich = true;
+                lyDoChanKtt = kqTt.ly_do || `Thiết bị này không tương thích Hãng/Model với phòng ${duLieuKhacPhong.ma_phong_den}.`;
+            }
+        }
+
+        if (canhBaoKtt) {
+            if (biChanTuongThich) {
+                canhBaoKtt.textContent = 'Không thể điều chuyển sang phòng ' + duLieuKhacPhong.ma_phong_den + ': ' + lyDoChanKtt;
+                canhBaoKtt.classList.remove('d-none');
+            } else {
+                canhBaoKtt.textContent = '';
+                canhBaoKtt.classList.add('d-none');
+            }
+        }
+        if (hopTuyChon) {
+            hopTuyChon.classList.toggle('d-none', biChanTuongThich);
+        }
+
+        if (chkDc) chkDc.checked = false;
+        if (vungForm) vungForm.classList.add('d-none');
+        if (btnDc) {
+            btnDc.classList.add('d-none');
+            btnDc.disabled = false;
+        }
+        if (txtLyDo) {
+            txtLyDo.value = `Thiết bị tại phòng ${duLieuKhacPhong.ma_phong_den} bị hư, điều chuyển tạm thiết bị [${ts.ma_tai_san}] từ phòng ${maPhongNguon} sang thay thế.`;
+        }
+        if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.add('d-none');
+        }
+
+        const modalEl = document.getElementById('modalKhacPhongDieuChuyen');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    document.getElementById('chkBatDieuChuyenNhanh')?.addEventListener('change', function() {
+        const vungForm = document.getElementById('vungFormDieuChuyenNhanh');
+        const btnDc = document.getElementById('btnThucHienDieuChuyenNhanh');
+        if (this.checked) {
+            vungForm?.classList.remove('d-none');
+            btnDc?.classList.remove('d-none');
+            document.getElementById('kpLyDoDieuChuyen')?.focus();
+        } else {
+            vungForm?.classList.add('d-none');
+            btnDc?.classList.add('d-none');
+        }
+    });
+
+    document.getElementById('btnThucHienDieuChuyenNhanh')?.addEventListener('click', async function() {
+        if (!duLieuKhacPhong) return;
+        const txtLyDo = document.getElementById('kpLyDoDieuChuyen');
+        const errEl = document.getElementById('kpLoiDieuChuyen');
+        const lyDo = (txtLyDo ? txtLyDo.value : '').trim();
+
+        if (!lyDo) {
+            if (errEl) {
+                errEl.textContent = 'Vui lòng nhập lý do điều chuyển.';
+                errEl.classList.remove('d-none');
+            }
+            txtLyDo?.focus();
+            return;
+        }
+
+        if (errEl) errEl.classList.add('d-none');
+        const btn = this;
+        btn.disabled = true;
+
+        try {
+            const csrfInput = formMuonEl?.querySelector('input[name="csrf_token"]');
+            const fd = new FormData();
+            if (csrfInput) fd.append('csrf_token', csrfInput.value);
+            fd.append('tai_san_id', String(duLieuKhacPhong.ts.id));
+            fd.append('phong_hoc_di_id', String(duLieuKhacPhong.phong_di_id));
+            fd.append('phong_hoc_den_id', String(duLieuKhacPhong.phong_den_id));
+            fd.append('ma_phong_di', duLieuKhacPhong.ma_phong_di);
+            fd.append('ma_phong_den', duLieuKhacPhong.ma_phong_den);
+            fd.append('ly_do', lyDo);
+
+            const res = await fetch('<?= url("api/dieu-chuyen-nhanh.php") ?>', {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin'
+            });
+            const json = await res.json();
+
+            if (!json.thanh_cong) {
+                if (errEl) {
+                    errEl.textContent = json.loi || 'Không thể điều chuyển thiết bị.';
+                    errEl.classList.remove('d-none');
+                }
+                btn.disabled = false;
+                return;
+            }
+
+            const tsMoi = json.du_lieu || duLieuKhacPhong.ts;
+            danhSachThietBi.push(tsMoi);
+            capNhatBangThietBi();
+            capNhatPreview();
+
+            const modalEl = document.getElementById('modalKhacPhongDieuChuyen');
+            if (modalEl && typeof bootstrap !== 'undefined') {
+                bootstrap.Modal.getInstance(modalEl)?.hide();
+            }
+
+            if (typeof window.hienPopupQuetThietBi === 'function') {
+                window.hienPopupQuetThietBi({
+                    loai: 'thanh_cong',
+                    tieuDe: `Đã điều chuyển (${json.ma_dieu_chuyen}) sang ${duLieuKhacPhong.ma_phong_den}`,
+                    maTaiSan: tsMoi.ma_tai_san,
+                    tenTaiSan: tsMoi.ten_tai_san
+                });
+            }
+        } catch (err) {
+            if (errEl) {
+                errEl.textContent = 'Lỗi kết nối máy chủ khi thực hiện điều chuyển.';
+                errEl.classList.remove('d-none');
+            }
+        } finally {
+            btn.disabled = false;
+        }
+    });
 
     // Khởi chạy trạng thái ban đầu
     const inpPhongBanDau = document.getElementById('inputPhongHoc');

@@ -67,7 +67,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <div class="row g-3 mb-3">
                 <div class="col-12 col-md-6">
                     <label for="ma_so_truong" class="nhan-truong">
-                        Mã số trường (MSSV / MSGV) <span class="text-danger">*</span>
+                        Mã số (MSSV / MSGV) <span class="text-danger">*</span>
                     </label>
                     <input type="text" class="o-nhap" id="ma_so_truong" name="ma_so_truong"
                         value="<?= e($nguoiMuon['ma_so_truong'] ?? '') ?>"

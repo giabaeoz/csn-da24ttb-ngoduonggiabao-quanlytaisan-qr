@@ -19,7 +19,8 @@ $phongTrucId = (int)($nguoiDung['phong_truc_id'] ?? 0);
 // Kiểm tra đợt kiểm kê đang diễn ra tại phòng trực
 $dangKiemKe = ($phongTrucId > 0 && dieu_chuyen_kiem_tra_khoa_kiem_ke($phongTrucId));
 
-$danhSachPhongHoc = phong_hoc_danh_sach_tat_ca();
+$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? $phongTrucId : null;
+$danhSachPhongHoc = phong_hoc_danh_sach_tat_ca($phongTrucPhamVi);
 $loi = '';
 
 $ketQuaGanDay = dieu_chuyen_danh_sach(['phong_truc_id' => $phongTrucId > 0 ? $phongTrucId : null], 1, 3);

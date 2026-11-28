@@ -49,11 +49,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <?= icon('wrench') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)$thongKe['tong_so']) ?></div>
+                <div class="so-lieu"><?= number_format((int)$thongKe['tong_so'], 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Tổng sự cố</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('wrench') ?>
             </div>
         </div>
     </div>
@@ -64,11 +61,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <?= icon('alert-circle') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)$thongKe['so_chua_xu_ly']) ?></div>
+                <div class="so-lieu"><?= number_format((int)$thongKe['so_chua_xu_ly'], 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Chưa xử lý</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('alert-circle') ?>
             </div>
         </div>
     </div>
@@ -79,11 +73,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <?= icon('alert-triangle') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)$thongKe['so_dang_xu_ly']) ?></div>
+                <div class="so-lieu"><?= number_format((int)$thongKe['so_dang_xu_ly'], 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Đang xử lý / Bảo trì</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('alert-triangle') ?>
             </div>
         </div>
     </div>
@@ -94,38 +85,35 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <?= icon('check-circle-2') ?>
             </div>
             <div>
-                <div class="so-lieu"><?= sprintf('%02d', (int)$thongKe['so_da_xu_ly']) ?></div>
+                <div class="so-lieu"><?= number_format((int)$thongKe['so_da_xu_ly'], 0, ',', '.') ?></div>
                 <div class="nhan-so-lieu">Đã xử lý xong</div>
-            </div>
-            <div class="bieu-tuong-mo-bg" aria-hidden="true">
-                <?= icon('check-circle-2') ?>
             </div>
         </div>
     </div>
 </div>
 
 <div class="the-noi-dung p-3 mb-4">
-    <form action="<?= url('su-co/index.php') ?>" method="GET" class="row g-3 align-items-end">
-        <div class="col-12 col-md-4">
+    <form action="<?= url('su-co/index.php') ?>" method="GET" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-3">
             <label class="nhan-truong">Từ khóa tìm kiếm</label>
             <div class="o-tim-kiem">
                 <?= icon('search', 'bieu-tuong-sm') ?>
-                <input type="text" name="tu_khoa" class="o-nhap" placeholder="Mã SC, mã TS, tên thiết bị, người lập..." 
+                <input type="text" name="tu_khoa" class="o-nhap" placeholder="Mã SC, mã TS, tên thiết bị..." 
                        value="<?= e($boLoc['tu_khoa']) ?>">
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-2">
+        <div class="col-6 col-lg-2">
             <label class="nhan-truong">Loại sự cố</label>
             <select name="loai_su_co" class="o-nhap">
-                <option value="">Tất cả loại sự cố</option>
+                <option value="">Tất cả loại</option>
                 <option value="HU_HONG" <?= ($boLoc['loai_su_co'] === 'HU_HONG') ? 'selected' : '' ?>>Hư hỏng</option>
                 <option value="MAT" <?= ($boLoc['loai_su_co'] === 'MAT') ? 'selected' : '' ?>>Mất / Thất lạc</option>
                 <option value="SAI_VI_TRI" <?= ($boLoc['loai_su_co'] === 'SAI_VI_TRI') ? 'selected' : '' ?>>Sai vị trí phòng</option>
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-2">
+        <div class="col-6 col-lg-2">
             <label class="nhan-truong">Trạng thái xử lý</label>
             <select name="trang_thai" class="o-nhap">
                 <option value="">Tất cả trạng thái</option>
@@ -135,8 +123,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-2">
-            <label class="nhan-truong">Phòng trực quản lý</label>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="nhan-truong">Phòng trực</label>
             <select name="phong_truc_id" class="o-nhap" <?= ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? 'disabled' : '' ?>>
                 <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
                     <option value="">Tất cả phòng trực</option>
@@ -149,14 +137,13 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </select>
         </div>
 
-        <div class="col-12 col-sm-6 col-md-2 d-flex gap-2">
-            <button type="submit" class="btn btn-chinh w-100">
+        <div class="col-12 col-sm-6 col-lg-3 d-flex gap-2">
+            <button type="submit" class="btn btn-chinh flex-grow-1 px-2">
                 <?= icon('filter', 'bieu-tuong-sm') ?>
                 <span>Lọc</span>
             </button>
-            <a href="<?= url('su-co/index.php') ?>" class="btn btn-phu">
+            <a href="<?= url('su-co/index.php') ?>" class="btn btn-phu flex-shrink-0 px-2" title="Xóa bộ lọc" aria-label="Xóa bộ lọc">
                 <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
-                <span>Xóa</span>
             </a>
         </div>
     </form>
@@ -201,9 +188,14 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     </a>
                                 </td>
                                 <td>
-                                    <div class="fw-medium text-dark text-nowrap"><?= e($sc['ten_tai_san']) ?></div>
-                                    <div class="text-muted small font-monospace text-nowrap">
-                                        <?= e($sc['ma_tai_san']) ?> &bull; <?= e($sc['ten_loai_tai_san'] ?? 'Thiết bị') ?>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <?= tai_san_anh_nho($sc['hinh_anh'] ?? null, (string)$sc['ten_tai_san'], 40) ?>
+                                        <div>
+                                            <div class="fw-medium text-dark text-nowrap"><?= e($sc['ten_tai_san']) ?></div>
+                                            <div class="text-muted small font-monospace text-nowrap">
+                                                <?= e($sc['ma_tai_san']) ?> - <?= e($sc['ten_loai_tai_san'] ?? 'Thiết bị') ?>
+                                            </div>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="text-nowrap">

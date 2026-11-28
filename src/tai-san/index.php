@@ -39,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Tiếp nhận các tiêu chí lọc
 $tuKhoa = trim((string)($_GET['q'] ?? ''));
 $loaiId = doc_so_nguyen('loai_id', 0, $_GET);
+$phongHocId = trim((string)($_GET['phong_hoc_id'] ?? ''));
 $phongTrucId = doc_so_nguyen('phong_truc_id', 0, $_GET);
 $tinhTrang = trim((string)($_GET['tinh_trang'] ?? ''));
 $trangThai = trim((string)($_GET['trang_thai'] ?? ''));
@@ -53,6 +54,7 @@ if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_
 $boLoc = [
     'tu_khoa'         => $tuKhoa,
     'loai_tai_san_id' => $loaiId > 0 ? $loaiId : null,
+    'phong_hoc_id'    => $phongHocId !== '' ? $phongHocId : null,
     'phong_truc_id'   => $phongTrucId > 0 ? $phongTrucId : null,
     'tinh_trang'      => $tinhTrang !== '' ? $tinhTrang : null,
     'trang_thai'      => $trangThai !== '' ? $trangThai : null,
@@ -65,6 +67,7 @@ $tongSoTrang = 1;
 
 // Lấy danh mục cho dropdown bộ lọc
 $danhSachLoai = loai_tai_san_danh_sach(true);
+$danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucId > 0 ? $phongTrucId : null);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
 
 // Thống kê nhanh theo bộ lọc phòng trực

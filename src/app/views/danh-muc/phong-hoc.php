@@ -31,50 +31,42 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </button>
 </div>
 
-<div class="d-flex gap-2 mb-4">
-    <a class="btn btn-chinh" href="<?= url('danh-muc/phong-hoc.php') ?>">
-        Phòng học
-    </a>
-    <a class="btn btn-phu bg-white" href="<?= url('danh-muc/phong-truc.php') ?>">
-        Phòng trực
-    </a>
-    <a class="btn btn-phu bg-white" href="<?= url('danh-muc/loai-tai-san.php') ?>">
-        Loại tài sản
-    </a>
-</div>
+<ul class="nav nav-underline tab-danh-muc mb-4">
+    <li class="nav-item">
+        <a class="nav-link active" aria-current="page" href="<?= url('danh-muc/phong-hoc.php') ?>">Phòng học</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="<?= url('danh-muc/phong-truc.php') ?>">Phòng trực</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="<?= url('danh-muc/loai-tai-san.php') ?>">Loại tài sản</a>
+    </li>
+</ul>
 
 <div class="the-noi-dung p-3 mb-4">
-    <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="GET" class="row g-3 align-items-center">
-        <div class="col-12 col-md-5">
-            <div class="o-tim-kiem">
-                <?= icon('search', 'bieu-tuong-sm') ?>
-                <input type="text" name="q" class="o-nhap" placeholder="Tìm theo mã phòng (B31.101), tên phòng, tòa nhà..." value="<?= e($tuKhoa ?? '') ?>">
-            </div>
+    <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="GET" class="d-flex flex-wrap align-items-center gap-2">
+        <div class="o-tim-kiem flex-grow-1" style="max-width: 420px;">
+            <?= icon('search', 'bieu-tuong-sm') ?>
+            <input type="text" name="q" class="o-nhap" placeholder="Tìm theo mã phòng (B31.101), tên phòng, tòa nhà..." value="<?= e($tuKhoa ?? '') ?>">
         </div>
-        <div class="col-auto d-flex gap-2">
-            <button type="submit" class="btn btn-chinh">
-                <?= icon('search', 'bieu-tuong-sm') ?>
-                <span>Tìm kiếm</span>
-            </button>
-            <?php if (!empty($tuKhoa)): ?>
-                <a href="<?= url('danh-muc/phong-hoc.php') ?>" class="btn btn-phu">
-                    <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
-                    <span>Xóa lọc</span>
-                </a>
-            <?php endif; ?>
-        </div>
-        <div class="col text-end mo-ta-phu mb-0">
-            Tổng cộng: <strong><?= count($danhSachPhongHoc) ?></strong> phòng học
-        </div>
+        <button type="submit" class="btn btn-phu" aria-label="Tìm kiếm" title="Tìm kiếm">
+            <?= icon('search', 'bieu-tuong-sm') ?>
+        </button>
+        <?php if (!empty($tuKhoa)): ?>
+            <a href="<?= url('danh-muc/phong-hoc.php') ?>" class="btn btn-phu">
+                <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
+                <span>Xóa lọc</span>
+            </a>
+        <?php endif; ?>
     </form>
 </div>
 
 <div class="the-noi-dung mb-4">
-    <div class="the-noi-dung-dau">
-        <h3 class="tieu-de-khoi mb-0 d-flex align-items-center gap-2">
-            <span class="text-primary"><?= icon('list', 'bieu-tuong-md') ?></span>
-            <span>Danh sách phòng học & cấu hình thiết bị cố định</span>
-        </h3>
+    <div class="the-noi-dung-dau d-flex justify-content-between align-items-center gap-2">
+        <h3 class="tieu-de-khoi mb-0">Danh sách phòng học</h3>
+        <div class="mo-ta-phu mb-0">
+            Tổng cộng: <strong><?= count($danhSachPhongHoc) ?></strong> phòng học
+        </div>
     </div>
     <div class="the-noi-dung-than p-0">
         <div class="table-responsive">
@@ -102,39 +94,50 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             if (!empty($ph['thiet_bi_phong'])) {
                                 $thietBi = is_string($ph['thiet_bi_phong']) ? json_decode($ph['thiet_bi_phong'], true) : $ph['thiet_bi_phong'];
                             }
+                            if (!is_array($thietBi)) {
+                                $thietBi = [];
+                            }
+                            $dsThietBiChuoi = [];
+                            foreach ($thietBi as $tbItem) {
+                                $tenTb = (string)($tbItem['ten'] ?? 'Thiết bị');
+                                $hangTb = (string)($tbItem['hang'] ?? '-');
+                                $modelTb = trim((string)($tbItem['model'] ?? ''));
+                                $dsThietBiChuoi[] = $tenTb . ': ' . $hangTb . ($modelTb !== '' ? ' (' . $modelTb . ')' : '');
+                            }
+                            $chuoiThietBiDayDu = !empty($dsThietBiChuoi) ? implode(', ', $dsThietBiChuoi) : 'Chưa khai báo thiết bị cố định';
+                            $hienThiThietBi = array_slice($thietBi, 0, 2);
+                            $soThietBiConLai = max(0, count($thietBi) - 2);
                         ?>
                             <tr>
-                                <td class="fw-semibold text-primary">
-                                    <span class="badge rounded-pill bg-light text-primary border px-2 py-1">
-                                        <?= e($ph['ma_phong']) ?>
-                                    </span>
+                                <td class="font-monospace fw-semibold text-primary">
+                                    <?= e($ph['ma_phong']) ?>
                                 </td>
                                 <td>
                                     <div class="fw-medium text-dark"><?= e($ph['ten_phong']) ?></div>
                                     <div class="text-muted small">
-                                        Đang dùng: <strong><?= (int)$ph['so_tai_san_hien_tai'] ?></strong> thiết bị
-                                        &bull; Gợi ý tem: <strong><?= (int)$ph['so_tai_san_gan_nhan'] ?></strong>
+                                        <?= (int)$ph['so_tai_san_hien_tai'] ?> thiết bị đang dùng
                                     </div>
                                 </td>
-                                <td>
-                                    <span class="badge rounded-pill bg-light text-secondary border px-2 py-1">
-                                        <?= e($ph['toa_nha'] ?: 'Toà -') ?> / Tầng <?= e($ph['tang'] ?: '-') ?>
-                                    </span>
+                                <td class="text-secondary small text-nowrap">
+                                    <?= e(($ph['toa_nha'] ?: 'Tòa -') . ' · Tầng ' . ($ph['tang'] ?: '-')) ?>
                                 </td>
                                 <td>
-                                    <?php if (empty($thietBi) || !is_array($thietBi)): ?>
+                                    <?php if (empty($thietBi)): ?>
                                         <span class="text-muted small">Chưa khai báo thiết bị cố định</span>
                                     <?php else: ?>
-                                        <div class="d-flex flex-wrap gap-1">
-                                            <?php foreach ($thietBi as $tb): ?>
-                                                <span class="badge bg-light text-dark border py-1 px-2 small">
-                                                    <strong><?= e($tb['ten'] ?? 'Thiết bị') ?>:</strong>
-                                                    <span class="text-primary"><?= e($tb['hang'] ?? '-') ?></span>
+                                        <div class="d-flex flex-column gap-1 small">
+                                            <?php foreach ($hienThiThietBi as $tb): ?>
+                                                <div>
+                                                    <span class="text-dark fw-medium"><?= e($tb['ten'] ?? 'Thiết bị') ?>:</span>
+                                                    <span class="text-secondary"><?= e($tb['hang'] ?? '-') ?></span>
                                                     <?php if (!empty($tb['model'])): ?>
                                                         <span class="text-muted">(<?= e($tb['model']) ?>)</span>
                                                     <?php endif; ?>
-                                                </span>
+                                                </div>
                                             <?php endforeach; ?>
+                                            <?php if ($soThietBiConLai > 0): ?>
+                                                <div class="text-muted small">+<?= $soThietBiConLai ?> thiết bị khác</div>
+                                            <?php endif; ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
@@ -146,16 +149,20 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-flex justify-content-end gap-2">
+                                    <div class="d-flex justify-content-end align-items-center gap-2">
                                         <?php
                                         $chiTietPh = [
                                             ['nhan' => 'Mã phòng học', 'gia_tri' => $ph['ma_phong'] ?? ''],
                                             ['nhan' => 'Tên phòng học', 'gia_tri' => $ph['ten_phong'] ?? ''],
-                                            ['nhan' => 'Tòa nhà / Tầng', 'gia_tri' => (($ph['toa_nha'] ?? '') ?: 'Tòa -') . ' / Tầng ' . (($ph['tang'] ?? '') ?: '-')],
+                                            ['nhan' => 'Tòa nhà / Tầng', 'gia_tri' => (($ph['toa_nha'] ?? '') ?: 'Tòa -') . ' · Tầng ' . (($ph['tang'] ?? '') ?: '-')],
                                             ['nhan' => 'Thiết bị đang dùng', 'gia_tri' => (int)($ph['so_tai_san_hien_tai'] ?? 0) . ' thiết bị'],
+                                            ['nhan' => 'Gợi ý tem', 'gia_tri' => (int)($ph['so_tai_san_gan_nhan'] ?? 0) . ' thiết bị'],
+                                            ['nhan' => 'Thiết bị cố định', 'gia_tri' => $chuoiThietBiDayDu],
                                             ['nhan' => 'Trạng thái', 'gia_tri' => (int)($ph['dang_hoat_dong'] ?? 0) === 1 ? 'Đang mở' : 'Tạm đóng'],
                                             ['nhan' => 'Ghi chú', 'gia_tri' => ($ph['ghi_chu'] ?? '') ?: '---'],
                                         ];
+                                        $nhanKhoaMoPh = (int)$ph['dang_hoat_dong'] === 1 ? 'Khóa' : 'Mở';
+                                        $coTheXoaPh = (int)$ph['so_tai_san_hien_tai'] === 0 && (int)$ph['so_tai_san_gan_nhan'] === 0;
                                         ?>
                                         <button type="button" class="btn-bieu-tuong" title="Xem"
                                             onclick='xemChiTietNhanh(<?= json_encode("Phòng học: " . ($ph["ma_phong"] ?? "")) ?>, <?= json_encode($chiTietPh, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
@@ -166,26 +173,35 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                             <?= icon('pencil') ?>
                                         </button>
 
-                                        <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="POST" class="d-inline" data-xac-nhan="Bạn có chắc muốn đổi trạng thái phòng học này?">
-                                            <?= csrf_field() ?>
-                                            <input type="hidden" name="hanh_dong" value="doi_trang_thai">
-                                            <input type="hidden" name="id" value="<?= (int)$ph['id'] ?>">
-                                            <?php $nhanKhoaMoPh = (int)$ph['dang_hoat_dong'] === 1 ? 'Khóa' : 'Mở'; ?>
-                                            <button type="submit" class="btn-bieu-tuong" title="<?= $nhanKhoaMoPh ?>">
-                                                <?= icon('lock') ?>
-                                            </button>
-                                        </form>
-
-                                        <?php if ((int)$ph['so_tai_san_hien_tai'] === 0 && (int)$ph['so_tai_san_gan_nhan'] === 0): ?>
-                                            <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="POST" class="d-inline" data-xac-nhan="Bạn có chắc muốn XÓA phòng học này?">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="hanh_dong" value="xoa">
-                                                <input type="hidden" name="id" value="<?= (int)$ph['id'] ?>">
-                                                <button type="submit" class="btn-bieu-tuong text-danger" title="Xóa phòng học">
-                                                    <?= icon('trash-2') ?>
-                                                </button>
-                                            </form>
-                                        <?php endif; ?>
+                                        <div class="dropdown">
+                                            <button type="button" class="btn-bieu-tuong" data-bs-toggle="dropdown" aria-expanded="false" title="Thao tác khác" aria-label="Thao tác khác">⋯</button>
+                                            <ul class="dropdown-menu dropdown-menu-end menu-thao-tac-nho">
+                                                <li>
+                                                    <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="POST" data-xac-nhan="Bạn có chắc muốn đổi trạng thái phòng học này?">
+                                                        <?= csrf_field() ?>
+                                                        <input type="hidden" name="hanh_dong" value="doi_trang_thai">
+                                                        <input type="hidden" name="id" value="<?= (int)$ph['id'] ?>">
+                                                        <button type="submit" class="dropdown-item d-flex align-items-center gap-2">
+                                                            <?= icon('lock', 'bieu-tuong-sm') ?>
+                                                            <span><?= $nhanKhoaMoPh ?></span>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <?php if ($coTheXoaPh): ?>
+                                                    <li>
+                                                        <form action="<?= url('danh-muc/phong-hoc.php') ?>" method="POST" data-xac-nhan="Bạn có chắc muốn XÓA phòng học này?">
+                                                            <?= csrf_field() ?>
+                                                            <input type="hidden" name="hanh_dong" value="xoa">
+                                                            <input type="hidden" name="id" value="<?= (int)$ph['id'] ?>">
+                                                            <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2">
+                                                                <?= icon('trash-2', 'bieu-tuong-sm') ?>
+                                                                <span>Xóa phòng học</span>
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                <?php endif; ?>
+                                            </ul>
+                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -228,11 +244,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <div class="row g-3 mb-4">
                     <div class="col-6 col-md-4">
                         <label for="modal_ph_toanha" class="nhan-truong">Tòa nhà</label>
-                        <input type="text" class="o-nhap" id="modal_ph_toanha" name="toa_nha" placeholder="Ví dụ: B31, B71, D6">
+                        <input type="text" class="o-nhap" id="modal_ph_toanha" name="toa_nha" placeholder="Ví dụ: B31">
                     </div>
                     <div class="col-6 col-md-4">
                         <label for="modal_ph_tang" class="nhan-truong">Tầng</label>
-                        <input type="text" class="o-nhap" id="modal_ph_tang" name="tang" placeholder="Ví dụ: 1, 2, Trệt">
+                        <input type="text" class="o-nhap" id="modal_ph_tang" name="tang" placeholder="Ví dụ: 1">
                     </div>
                     <div class="col-12 col-md-4 d-flex align-items-end">
                         <div class="form-check form-switch mb-2">
@@ -286,19 +302,19 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         div.innerHTML = `
         <div class="col-12 col-md-4">
             <input type="text" class="o-nhap py-1" name="thiet_bi_phong[${idx}][ten]" 
-                   placeholder="Loại TB (Máy lạnh, Máy chiếu...)" value="${escapeHtml(ten)}" required>
+                   placeholder="Loại TB (VD: Máy lạnh)" value="${escapeHtml(ten)}" required>
         </div>
         <div class="col-6 col-md-4">
             <input type="text" class="o-nhap py-1" name="thiet_bi_phong[${idx}][hang]" 
-                   placeholder="Hãng (Daikin, Panasonic, Sony...)" value="${escapeHtml(hang)}" required>
+                   placeholder="Hãng (VD: Daikin)" value="${escapeHtml(hang)}" required>
         </div>
         <div class="col-5 col-md-3">
             <input type="text" class="o-nhap py-1" name="thiet_bi_phong[${idx}][model]" 
-                   placeholder="Model (FTKB25W, PT-LB386...)" value="${escapeHtml(model)}">
+                   placeholder="Model (VD: FTKB25W)" value="${escapeHtml(model)}">
         </div>
         <div class="col-1 col-md-1 text-end">
             <button type="button" class="btn btn-sm btn-phu text-danger" onclick="xoaDongThietBi('dong_tb_${idx}')" title="Xóa">
-                ✕
+                <?= icon('x', 'bieu-tuong-sm') ?>
             </button>
         </div>
     `;
