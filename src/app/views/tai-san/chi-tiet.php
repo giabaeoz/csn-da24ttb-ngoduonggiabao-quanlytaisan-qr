@@ -14,327 +14,428 @@ if (!defined('APP_KHOI_DONG')) {
 /**
  * @var array<string, mixed> $taiSan
  * @var list<array<string, mixed>> $lichSuMuon
+ * @var list<array<string, mixed>> $lichSuDieuChuyen
+ * @var list<array<string, mixed>> $danhSachSuCo
  */
 
 $tieuDeTrang = 'Chi tiết thiết bị: ' . ($taiSan['ma_tai_san'] ?? '');
 require dirname(__DIR__) . '/layout/dau-trang.php';
+
+$urlAnh = !empty($taiSan['hinh_anh']) ? tai_san_lay_url_anh($taiSan['hinh_anh']) : null;
+$vtChiTiet = tai_san_thong_tin_vi_tri($taiSan);
+$lichSuMuon = $lichSuMuon ?? [];
+$lichSuDieuChuyen = $lichSuDieuChuyen ?? [];
+$danhSachSuCo = $danhSachSuCo ?? [];
 ?>
 
 <div class="thanh-cong-cu-trang">
     <div>
         <h1 class="tieu-de-trang mb-0">Chi tiết thiết bị: <?= e($taiSan['ma_tai_san']) ?></h1>
-
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="<?= url('tai-san/in-qr.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-phu" target="_blank">
-            <?= icon('printer', 'bieu-tuong-sm') ?>
-            <span>In tem QR</span>
-        </a>
-        <?php if (co_quyen('quan_ly_tai_san')): ?>
-            <a href="<?= url('tai-san/sua.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-phu">
-                <?= icon('pencil', 'bieu-tuong-sm') ?>
-                <span>Sửa thông tin</span>
-            </a>
-        <?php endif; ?>
-        <a href="<?= url('tai-san/index.php') ?>" class="btn btn-phu">
+        <a href="<?= e(url_quay_lai('tai-san/index.php')) ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Quay lại</span>
         </a>
     </div>
 </div>
 
-<?php $urlAnh = !empty($taiSan['hinh_anh']) ? tai_san_lay_url_anh($taiSan['hinh_anh']) : null; ?>
+<div class="ct-thiet-bi-the mb-4" id="khungChiTietThietBi">
+    <!-- Đầu thẻ: Mã + Tên thiết bị, Nhãn trạng thái & tình trạng -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <div class="ct-hop-icon-lon">
+                <?= icon('package', 'bieu-tuong') ?>
+            </div>
+            <div class="min-w-0">
+                <div class="text-primary fw-semibold text-uppercase mb-1" style="font-size: 12px; letter-spacing: 0.03em;">
+                    <?= e($taiSan['ma_tai_san']) ?> &middot; <?= e($taiSan['ten_loai']) ?>
+                </div>
+                <h2 class="h4 fw-bold text-dark mb-0 text-truncate"><?= e($taiSan['ten_tai_san']) ?></h2>
+            </div>
+        </div>
 
-<div class="row g-4 mb-4 align-items-stretch">
-    <!-- Cột Trái: Thẻ Nhận diện & Tem QR -->
-    <div class="col-12 col-lg-4">
-        <div class="the-noi-dung p-0 overflow-hidden h-100 mb-0 d-flex flex-column justify-content-between">
-            <div>
-                <!-- 1. Ảnh nhận diện thiết bị -->
-                <div class="position-relative border-bottom p-3 d-flex align-items-center justify-content-center" style="min-height: 210px; max-height: 230px; background-color: var(--nen-tieu-de-bang);">
-                    <?php if ($urlAnh): ?>
-                        <a href="<?= e($urlAnh) ?>" target="_blank" title="Bấm để xem ảnh phóng to" class="d-flex align-items-center justify-content-center w-100 h-100">
-                            <img src="<?= e($urlAnh) ?>" alt="<?= e($taiSan['ten_tai_san']) ?>" class="img-fluid rounded shadow-sm bg-white p-1" style="max-height: 190px; max-width: 100%; object-fit: contain;">
-                        </a>
-                        <a href="<?= e($urlAnh) ?>" target="_blank" class="position-absolute bottom-0 end-0 m-2 badge bg-dark bg-opacity-75 text-white text-decoration-none small d-flex align-items-center gap-1">
-                            <?= icon('maximize-2', 'bieu-tuong-sm') ?>
-                            <span>Phóng to</span>
-                        </a>
-                    <?php else: ?>
-                        <div class="text-center text-muted py-4">
-                            <div class="text-secondary mb-2"><?= icon('camera', 'bieu-tuong-lg') ?></div>
-                            <div class="small fw-medium text-secondary">Chưa có ảnh nhận diện</div>
-                            <?php if (co_quyen('quan_ly_tai_san')): ?>
-                                <a href="<?= url('tai-san/sua.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-sm btn-link p-0 mt-1 small text-decoration-none">
-                                    + Tải ảnh lên
-                                </a>
-                            <?php endif; ?>
-                        </div>
-                    <?php endif; ?>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <?php if ($taiSan['trang_thai'] === 'SAN_SANG'): ?>
+                <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">
+                    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+                    <span>Sẵn sàng</span>
+                </span>
+            <?php elseif ($taiSan['trang_thai'] === 'DANG_MUON'): ?>
+                <span class="huy-hieu-tt huy-hieu-tt-chinh">
+                    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+                    <span>Đang mượn</span>
+                </span>
+            <?php elseif ($taiSan['trang_thai'] === 'BAO_TRI'): ?>
+                <span class="huy-hieu-tt huy-hieu-tt-canh-bao">
+                    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+                    <span>Bảo trì</span>
+                </span>
+            <?php else: ?>
+                <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">
+                    <span style="display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor;"></span>
+                    <span>Ngừng sử dụng</span>
+                </span>
+            <?php endif; ?>
+
+            <?php if ($taiSan['tinh_trang'] === 'TOT'): ?>
+                <span class="huy-hieu huy-hieu-chinh">Tình trạng: Tốt</span>
+            <?php elseif ($taiSan['tinh_trang'] === 'MAT'): ?>
+                <span class="huy-hieu huy-hieu-nguy-hiem">Tình trạng: Mất</span>
+            <?php else: ?>
+                <span class="huy-hieu huy-hieu-nguy-hiem">Tình trạng: Hư hỏng</span>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Thanh Tab gạch chân -->
+    <div class="ct-tab-nav" role="tablist">
+        <button type="button" class="ct-tab-btn active" data-ct-tab="tong-quan" role="tab" aria-selected="true">
+            <span>Tổng quan</span>
+        </button>
+        <button type="button" class="ct-tab-btn" data-ct-tab="muon-tra" role="tab" aria-selected="false">
+            <span>Lịch sử mượn trả</span>
+            <span class="ct-tab-dem"><?= count($lichSuMuon) ?></span>
+        </button>
+        <button type="button" class="ct-tab-btn" data-ct-tab="dieu-chuyen" role="tab" aria-selected="false">
+            <span>Lịch sử điều chuyển</span>
+            <?php if (count($lichSuDieuChuyen) > 0): ?>
+                <span class="ct-tab-dem"><?= count($lichSuDieuChuyen) ?></span>
+            <?php endif; ?>
+        </button>
+        <button type="button" class="ct-tab-btn" data-ct-tab="bao-tri" role="tab" aria-selected="false">
+            <span>Lịch sử bảo trì</span>
+            <?php if (count($danhSachSuCo) > 0): ?>
+                <span class="ct-tab-dem"><?= count($danhSachSuCo) ?></span>
+            <?php endif; ?>
+        </button>
+    </div>
+
+    <!-- TAB 1: TỔNG QUAN -->
+    <div class="ct-tab-pane" data-ct-pane="tong-quan">
+        <div class="ct-luoi-thiet-bi">
+            <!-- Cột trái: Ảnh thiết bị lớn + Tem QR + Tác vụ -->
+            <div class="ct-cot-media">
+                <?php if ($urlAnh): ?>
+                    <a href="<?= e($urlAnh) ?>" target="_blank" class="ct-anh-lon" title="Bấm xem ảnh kích thước gốc">
+                        <img src="<?= e($urlAnh) ?>" alt="<?= e($taiSan['ten_tai_san']) ?>">
+                        <span class="ct-anh-lon-nhan">Xem ảnh gốc</span>
+                    </a>
+                <?php else: ?>
+                    <div class="ct-anh-lon flex-column gap-2 text-muted">
+                        <?= icon('package', 'bieu-tuong-lg') ?>
+                        <span class="small">Chưa có hình ảnh thiết bị</span>
+                    </div>
+                <?php endif; ?>
+
+                <div class="ct-qr-ngang">
+                    <div class="ct-qr-ngang-ma">
+                        <div id="qrcode" data-qr="<?= e($taiSan['ma_tai_san']) ?>" data-qr-size="96" class="d-inline-block"></div>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-muted small mb-1">Tem QR tài sản</div>
+                        <div class="fw-bold text-primary fs-6 mb-1"><?= e($taiSan['ma_tai_san']) ?></div>
+                    </div>
                 </div>
 
-                <!-- 2. Khối Mã QR & Tem dán tài sản -->
-                <div class="p-4 text-center">
-                    <div class="text-secondary small fw-semibold text-uppercase chu-nho-11 d-inline-flex align-items-center gap-1 mb-2">
-                        <?= icon('qr-code', 'bieu-tuong-sm text-primary') ?>
-                        <span>Tem QR quản lý tài sản</span>
-                    </div>
-                    <div class="d-flex justify-content-center mb-2">
-                        <div class="p-2 rounded-3 border" style="background-color: var(--nen-tieu-de-bang);">
-                            <div id="qrcode" data-qr="<?= e($taiSan['ma_tai_san']) ?>" data-qr-size="130" class="p-2 bg-white border rounded d-inline-block shadow-sm"></div>
-                        </div>
-                    </div>
-                    <div class="font-monospace fs-5 fw-bold text-primary mb-1">
-                        <?= e($taiSan['ma_tai_san']) ?>
-                    </div>
-                    <div class="small text-secondary mb-0">
-                        Phòng trực: <strong class="text-dark"><?= e($taiSan['ten_phong_truc']) ?></strong>
-                        <?php if (!empty($taiSan['ma_phong_phu_hop'])): ?>
-                            <br><span class="text-primary fw-semibold">Xếp kệ tủ: Phòng <?= e($taiSan['ma_phong_phu_hop']) ?></span>
+                <div class="d-grid gap-2">
+                    <?php if (co_quyen('quan_ly_tai_san')): ?>
+                        <a href="<?= url('tai-san/sua.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-chinh w-100 justify-content-center">
+                            <?= icon('pencil', 'bieu-tuong-sm') ?>
+                            <span>Chỉnh sửa thông tin</span>
+                        </a>
+                    <?php endif; ?>
+
+                    <div class="d-flex gap-2">
+                        <a href="<?= url('tai-san/in-qr.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-phu flex-fill justify-content-center" target="_blank">
+                            <?= icon('printer', 'bieu-tuong-sm') ?>
+                            <span>In tem QR</span>
+                        </a>
+
+                        <?php if (co_quyen('tao_dieu_chuyen')): ?>
+                            <a href="<?= url('dieu-chuyen/them.php') ?>" class="btn btn-phu flex-fill justify-content-center">
+                                <?= icon('arrow-left-right', 'bieu-tuong-sm') ?>
+                                <span>Điều chuyển</span>
+                            </a>
                         <?php endif; ?>
                     </div>
                 </div>
             </div>
 
-            <!-- Nút in tem QR -->
-            <div class="p-3 border-top bg-white">
-                <a href="<?= url('tai-san/in-qr.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-phu w-100" target="_blank">
-                    <?= icon('printer', 'bieu-tuong-sm') ?>
-                    <span>In tem QR thiết bị</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Cột Phải: Bảng thông tin chi tiết thiết bị -->
-    <div class="col-12 col-lg-8">
-        <div class="the-noi-dung h-100 mb-0 d-flex flex-column">
-            <div class="the-noi-dung-dau d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div class="d-flex align-items-center gap-2">
-                    <div class="hop-icon-dau">
-                        <?= icon('package', 'bieu-tuong-sm') ?>
+            <!-- Cột phải: Vị trí + Thông số kỹ thuật gọn 3 cột -->
+            <div class="ct-cot-trai">
+                <div class="ct-vi-tri-box">
+                    <div class="ct-vi-tri-icon">
+                        <?= icon('map-pin', 'bieu-tuong') ?>
                     </div>
                     <div>
-                        <h2 class="tieu-de-khoi mb-0 text-dark fw-bold">
-                            <?= e($taiSan['ten_tai_san']) ?>
-                        </h2>
-                        <div class="mo-ta-phu font-monospace"><?= e($taiSan['ma_tai_san']) ?></div>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <?php if ($taiSan['trang_thai'] === 'SAN_SANG'): ?>
-                        <span class="huy-hieu-tt huy-hieu-tt-thanh-cong"><?= icon('check-circle-2', 'bieu-tuong-sm') ?> <span>Sẵn sàng</span></span>
-                    <?php elseif ($taiSan['trang_thai'] === 'DANG_MUON'): ?>
-                        <span class="huy-hieu-tt huy-hieu-tt-chinh"><?= icon('clock', 'bieu-tuong-sm') ?> <span>Đang mượn</span></span>
-                    <?php elseif ($taiSan['trang_thai'] === 'BAO_TRI'): ?>
-                        <span class="huy-hieu-tt huy-hieu-tt-canh-bao"><?= icon('wrench', 'bieu-tuong-sm') ?> <span>Bảo trì</span></span>
-                    <?php else: ?>
-                        <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem"><?= icon('alert-circle', 'bieu-tuong-sm') ?> <span>Ngừng sử dụng</span></span>
-                    <?php endif; ?>
-
-                    <?php if ($taiSan['tinh_trang'] === 'TOT'): ?>
-                        <span class="huy-hieu huy-hieu-thanh-cong">Tình trạng: Tốt</span>
-                    <?php else: ?>
-                        <span class="huy-hieu huy-hieu-nguy-hiem">Tình trạng: Hư hỏng</span>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <div class="the-noi-dung-than p-4 flex-grow-1 d-flex flex-column justify-content-between">
-                <div>
-                    <!-- Khung Vị trí & Phạm vi nổi bật -->
-                    <div class="p-3 rounded-3 mb-3 border" style="background-color: var(--nen-tieu-de-bang);">
-                        <div class="row g-3 align-items-center">
-                            <div class="col-12 col-md-6 border-end-md pe-md-3">
-                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Vị trí hiện tại</div>
-                                <div class="fw-semibold text-dark d-inline-flex align-items-center gap-1.5">
-                                    <?php $vtChiTiet = tai_san_thong_tin_vi_tri($taiSan); ?>
-                                    <?php if ($vtChiTiet['la_dang_muon']): ?>
-                                        <?= icon('map-pin', 'bieu-tuong-sm text-warning') ?>
-                                        <span class="text-warning-emphasis">Đang mượn tại <strong><?= e($vtChiTiet['ten_hien_thi']) ?></strong></span>
-                                    <?php elseif ($vtChiTiet['la_co_dinh']): ?>
-                                        <?= icon('building', 'bieu-tuong-sm text-primary') ?>
-                                        <span>Cố định tại <strong><?= e($vtChiTiet['ten_hien_thi']) ?></strong></span>
-                                    <?php else: ?>
-                                        <?= icon('home', 'bieu-tuong-sm text-primary') ?>
-                                        <span>Đang lưu tại <strong><?= e($vtChiTiet['ten_hien_thi']) ?></strong></span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-6 ps-md-3">
-                                <div class="text-secondary chu-nho-11 fw-semibold text-uppercase mb-1">Phạm vi tương thích</div>
-                                <div class="fw-semibold text-dark d-inline-flex align-items-center gap-1.5">
-                                    <?= icon('layers', 'bieu-tuong-sm text-primary') ?>
-                                    <span><?= e(TEN_PHAM_VI_TUONG_THICH[$taiSan['pham_vi_tuong_thich']] ?? $taiSan['pham_vi_tuong_thich']) ?></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Lưới ô thông số kỹ thuật có icon SVG -->
-                    <div class="row g-3">
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('layers', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Nhóm / Chủng loại</span>
-                                </div>
-                                <div class="fw-semibold text-dark mt-1">
-                                    <?= e($taiSan['ten_loai']) ?> <span class="text-muted fw-normal font-monospace small">(<?= e($taiSan['ma_loai']) ?>)</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('home', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Phòng trực quản lý</span>
-                                </div>
-                                <div class="fw-semibold text-dark mt-1">
-                                    <?= e($taiSan['ten_phong_truc']) ?> <span class="text-muted fw-normal font-monospace small">(<?= e($taiSan['ma_phong_truc']) ?>)</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('building', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Hãng sản xuất</span>
-                                </div>
-                                <div class="fw-semibold text-dark mt-1"><?= e($taiSan['hang_san_xuat'] ?: 'Chưa cập nhật') ?></div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('wrench', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Model kỹ thuật</span>
-                                </div>
-                                <div class="fw-semibold font-monospace text-primary mt-1"><?= e($taiSan['model'] ?: 'Chưa cập nhật') ?></div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('calendar', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Ngày đưa vào sử dụng</span>
-                                </div>
-                                <div class="fw-semibold text-dark mt-1"><?= dinh_dang_ngay($taiSan['ngay_dua_vao_su_dung']) ?></div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-sm-6">
-                            <div class="p-3 rounded border bg-white h-100">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('map-pin', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Nhãn kệ tủ xếp đặt</span>
-                                </div>
-                                <div class="fw-semibold text-dark mt-1">
-                                    <?php if (!empty($taiSan['ma_phong_phu_hop'])): ?>
-                                        <span class="font-monospace text-primary">Phòng <?= e($taiSan['ma_phong_phu_hop']) ?></span>
-                                    <?php else: ?>
-                                        <span class="text-secondary fw-normal">Linh hoạt theo phân loại</span>
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12">
-                            <div class="p-3 rounded border bg-white">
-                                <div class="text-muted small d-flex align-items-center gap-1">
-                                    <?= icon('info', 'bieu-tuong-sm text-primary') ?>
-                                    <span>Mô tả đặc điểm / phụ kiện đi kèm</span>
-                                </div>
-                                <div class="text-dark mt-1"><?= nl2br(e($taiSan['mo_ta'] ?: 'Không có ghi chú thêm.')) ?></div>
-                            </div>
+                        <div class="text-muted small" style="font-size: 12px;">Vị trí hiện tại</div>
+                        <div class="fw-bold text-dark">
+                            <?php if ($vtChiTiet['la_dang_muon']): ?>
+                                Đang mượn tại <?= e($vtChiTiet['ten_hien_thi']) ?>
+                            <?php elseif ($vtChiTiet['la_co_dinh']): ?>
+                                Cố định tại <?= e($vtChiTiet['ten_hien_thi']) ?>
+                            <?php else: ?>
+                                Đang lưu tại <?= e($vtChiTiet['ten_hien_thi']) ?>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
 
-                <?php if (co_quyen('quan_ly_tai_san')): ?>
-                    <div class="border-top pt-3 mt-3 d-flex justify-content-end gap-2">
-                        <a href="<?= url('tai-san/sua.php?id=' . (int)$taiSan['id']) ?>" class="btn btn-chinh">
-                            <?= icon('pencil', 'bieu-tuong-sm') ?>
-                            <span>Chỉnh sửa thông tin thiết bị</span>
-                        </a>
+                <div class="ct-luoi-thong-so-3">
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('layers', 'bieu-tuong-sm text-primary') ?>
+                            <span>Nhóm / Chủng loại</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= e($taiSan['ten_loai']) ?> (<?= e($taiSan['ma_loai']) ?>)
+                        </div>
                     </div>
-                <?php endif; ?>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('building', 'bieu-tuong-sm text-primary') ?>
+                            <span>Hãng sản xuất</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= e($taiSan['hang_san_xuat'] ?: 'Chưa cập nhật') ?>
+                        </div>
+                    </div>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('wrench', 'bieu-tuong-sm text-primary') ?>
+                            <span>Model kỹ thuật</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= e($taiSan['model'] ?: 'Chưa cập nhật') ?>
+                        </div>
+                    </div>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('calendar', 'bieu-tuong-sm text-primary') ?>
+                            <span>Ngày đưa vào sử dụng</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= dinh_dang_ngay($taiSan['ngay_dua_vao_su_dung']) ?>
+                        </div>
+                    </div>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('home', 'bieu-tuong-sm text-primary') ?>
+                            <span>Phòng trực quản lý</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= e($taiSan['ten_phong_truc']) ?>
+                        </div>
+                    </div>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('layers', 'bieu-tuong-sm text-primary') ?>
+                            <span>Phạm vi tương thích</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?= e(TEN_PHAM_VI_TUONG_THICH[$taiSan['pham_vi_tuong_thich']] ?? $taiSan['pham_vi_tuong_thich']) ?>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ct-luoi-phu-2">
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('map-pin', 'bieu-tuong-sm text-primary') ?>
+                            <span>Nhãn kệ tủ xếp đặt</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri">
+                            <?php if (!empty($taiSan['ma_phong_phu_hop'])): ?>
+                                Phòng <?= e($taiSan['ma_phong_phu_hop']) ?>
+                            <?php else: ?>
+                                Linh hoạt theo phân loại
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="ct-o-thong-tin">
+                        <div class="ct-o-thong-tin-nhan">
+                            <?= icon('info', 'bieu-tuong-sm text-primary') ?>
+                            <span>Mô tả / phụ kiện</span>
+                        </div>
+                        <div class="ct-o-thong-tin-gia-tri fw-medium">
+                            <?= nl2br(e($taiSan['mo_ta'] ?: 'Không có ghi chú thêm.')) ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
-<div class="the-noi-dung mb-4">
-    <div class="the-noi-dung-dau d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <div class="hop-icon-dau">
-                <?= icon('clock', 'bieu-tuong-sm') ?>
-            </div>
-            <h3 class="tieu-de-khoi mb-0">Lịch sử mượn trả gần nhất</h3>
-        </div>
-        <span class="mo-ta-phu"><?= count($lichSuMuon) ?> lượt</span>
-    </div>
-    <div class="the-noi-dung-than p-0">
-        <div class="table-responsive">
-            <table class="bang-du-lieu mb-0">
-                <thead>
-                    <tr>
-                        <th>Mã phiếu</th>
-                        <th>Người mượn</th>
-                        <th>Phòng học</th>
-                        <th>Thời gian mượn</th>
-                        <th>Hạn trả</th>
-                        <th>Thời gian trả</th>
-                        <th class="text-center">Tình trạng trả</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($lichSuMuon)): ?>
+    <!-- TAB 2: LỊCH SỬ MƯỢN TRẢ ĐẦY ĐỦ -->
+    <div class="ct-tab-pane d-none" data-ct-pane="muon-tra">
+        <div class="border rounded-3 overflow-hidden">
+            <div class="table-responsive">
+                <table class="ct-bang-gan-day">
+                    <thead>
                         <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                Chưa có lượt mượn nào được ghi nhận cho thiết bị này.
-                            </td>
+                            <th>Mã phiếu</th>
+                            <th>Người mượn</th>
+                            <th>Phòng</th>
+                            <th>Mượn / Hạn</th>
+                            <th>Đã trả</th>
+                            <th class="text-end">Tình trạng</th>
                         </tr>
-                    <?php else: ?>
-                        <?php foreach ($lichSuMuon as $muon): ?>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($lichSuMuon)): ?>
                             <tr>
-                                <td class="font-monospace fw-semibold text-primary text-nowrap">
-                                    <?= e($muon['ma_phieu']) ?>
-                                </td>
-                                <td>
-                                    <div class="fw-medium text-dark"><?= e($muon['ten_nguoi_muon']) ?></div>
-                                    <div class="text-muted small font-monospace"><?= e($muon['ma_so_truong']) ?></div>
-                                </td>
-                                <td class="font-monospace fw-medium text-dark text-nowrap">
-                                    <?= e($muon['ma_phong_hoc']) ?>
-                                </td>
-                                <td class="text-nowrap"><?= dinh_dang_ngay_gio($muon['thoi_gian_muon']) ?></td>
-                                <td class="text-nowrap"><?= dinh_dang_ngay_gio($muon['han_tra']) ?></td>
-                                <td class="text-nowrap">
-                                    <?php if ($muon['thoi_gian_tra'] !== null): ?>
-                                        <span class="text-success fw-semibold"><?= dinh_dang_ngay_gio($muon['thoi_gian_tra']) ?></span>
-                                    <?php else: ?>
-                                        <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Đang mượn</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-center text-nowrap">
-                                    <?php if ($muon['tinh_trang_khi_tra'] === 'HU_HONG'): ?>
-                                        <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Hư hỏng</span>
-                                    <?php elseif ($muon['tinh_trang_khi_tra'] === 'TOT'): ?>
-                                        <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">Tốt</span>
-                                    <?php else: ?>
-                                        <span class="text-muted">-</span>
-                                    <?php endif; ?>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Chưa có lượt mượn nào được ghi nhận cho thiết bị này.
                                 </td>
                             </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
+                        <?php else: ?>
+                            <?php foreach ($lichSuMuon as $muon): ?>
+                                <tr>
+                                    <td class="fw-semibold text-primary text-nowrap">
+                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)($muon['phieu_muon_id'] ?? 0)) ?>" class="text-primary text-decoration-none">
+                                            <?= e($muon['ma_phieu']) ?>
+                                        </a>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <div class="fw-semibold text-dark"><?= e($muon['ten_nguoi_muon']) ?></div>
+                                        <div class="text-muted small"><?= e($muon['ma_so_truong']) ?></div>
+                                    </td>
+                                    <td class="fw-medium text-dark text-nowrap"><?= e($muon['ma_phong_hoc']) ?></td>
+                                    <td class="text-nowrap">
+                                        <div class="text-dark"><?= dinh_dang_ngay_gio($muon['thoi_gian_muon']) ?></div>
+                                        <div class="text-muted small">Hạn <?= dinh_dang_ngay_gio($muon['han_tra']) ?></div>
+                                    </td>
+                                    <td class="text-nowrap">
+                                        <?php if ($muon['thoi_gian_tra'] !== null): ?>
+                                            <span class="text-success fw-semibold"><?= dinh_dang_ngay_gio($muon['thoi_gian_tra']) ?></span>
+                                        <?php else: ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Đang mượn</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <?php if ($muon['tinh_trang_khi_tra'] === 'HU_HONG'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Hư hỏng</span>
+                                        <?php elseif ($muon['tinh_trang_khi_tra'] === 'TOT'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">Tốt</span>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: LỊCH SỬ ĐIỀU CHUYỂN -->
+    <div class="ct-tab-pane d-none" data-ct-pane="dieu-chuyen">
+        <div class="border rounded-3 overflow-hidden">
+            <div class="table-responsive">
+                <table class="ct-bang-gan-day">
+                    <thead>
+                        <tr>
+                            <th>Mã phiếu</th>
+                            <th>Thời gian</th>
+                            <th>Phòng đi &rarr; Phòng đến</th>
+                            <th>Lý do</th>
+                            <th>Người thực hiện</th>
+                            <th class="text-end">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($lichSuDieuChuyen)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Thiết bị này chưa có lượt điều chuyển nào.
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($lichSuDieuChuyen as $dc): ?>
+                                <tr>
+                                    <td class="fw-semibold text-primary text-nowrap"><?= e($dc['ma_dieu_chuyen']) ?></td>
+                                    <td class="text-nowrap"><?= dinh_dang_ngay_gio($dc['thoi_gian_dieu_chuyen']) ?></td>
+                                    <td class="text-nowrap">
+                                        <?= e($dc['ma_phong_di'] ?: 'Kho') ?> &rarr; <strong><?= e($dc['ma_phong_den'] ?: '-') ?></strong>
+                                    </td>
+                                    <td><?= e($dc['ly_do'] ?: '-') ?></td>
+                                    <td class="text-nowrap"><?= e($dc['ten_nhan_vien_lap'] ?: '-') ?></td>
+                                    <td class="text-end text-nowrap">
+                                        <a href="<?= url('dieu-chuyen/chi-tiet.php?id=' . (int)$dc['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: LỊCH SỬ BẢO TRÌ / SỰ CỐ -->
+    <div class="ct-tab-pane d-none" data-ct-pane="bao-tri">
+        <div class="border rounded-3 overflow-hidden">
+            <div class="table-responsive">
+                <table class="ct-bang-gan-day">
+                    <thead>
+                        <tr>
+                            <th>Mã sự cố</th>
+                            <th>Phân loại</th>
+                            <th>Thời gian phát hiện</th>
+                            <th>Mô tả</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (empty($danhSachSuCo)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">
+                                    Thiết bị này chưa phát sinh sự cố hoặc bảo trì nào.
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($danhSachSuCo as $sc): ?>
+                                <tr>
+                                    <td class="fw-semibold text-primary text-nowrap"><?= e($sc['ma_su_co']) ?></td>
+                                    <td class="text-nowrap">
+                                        <?php if ($sc['loai_su_co'] === 'HU_HONG'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Hư hỏng</span>
+                                        <?php elseif ($sc['loai_su_co'] === 'MAT'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Mất mát</span>
+                                        <?php else: ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Sai vị trí</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-nowrap"><?= dinh_dang_ngay_gio($sc['thoi_gian_phat_hien']) ?></td>
+                                    <td><?= e($sc['mo_ta']) ?></td>
+                                    <td class="text-nowrap">
+                                        <?php if ($sc['trang_thai'] === 'DA_XU_LY'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">Đã xử lý</span>
+                                        <?php elseif ($sc['trang_thai'] === 'DANG_XU_LY'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Đang xử lý</span>
+                                        <?php else: ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Chưa xử lý</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <a href="<?= url('su-co/chi-tiet.php?id=' . (int)$sc['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -343,13 +444,52 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 <script src="<?= url('assets/vendor/qrcode/qrcode_UTF8.js') ?>"></script>
 <script src="<?= url('assets/js/qr-tao.js') ?>"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const maQr = <?= json_encode($taiSan['ma_tai_san']) ?>;
-        taoMaQr('qrcode', maQr, {
-            size: 130,
-            level: 'M'
-        });
-    });
+    (function() {
+        function khoiTaoChiTietThietBi() {
+            var khung = document.getElementById('khungChiTietThietBi');
+            if (!khung) return;
+
+            // Vẽ mã QR
+            var elQr = khung.querySelector('#qrcode');
+            if (elQr && typeof taoMaQr === 'function' && !elQr.hasChildNodes()) {
+                var qrSize = parseInt(elQr.getAttribute('data-qr-size') || '96', 10);
+                taoMaQr('qrcode', <?= json_encode($taiSan['ma_tai_san']) ?>, {
+                    size: qrSize,
+                    level: 'M'
+                });
+            }
+
+            // Chuyển đổi 4 tab
+            function kichHoatTab(tenTab) {
+                khung.querySelectorAll('.ct-tab-btn').forEach(function(btn) {
+                    var laTab = btn.getAttribute('data-ct-tab') === tenTab;
+                    btn.classList.toggle('active', laTab);
+                    btn.setAttribute('aria-selected', laTab ? 'true' : 'false');
+                });
+                khung.querySelectorAll('.ct-tab-pane').forEach(function(pane) {
+                    pane.classList.toggle('d-none', pane.getAttribute('data-ct-pane') !== tenTab);
+                });
+            }
+
+            khung.querySelectorAll('.ct-tab-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    kichHoatTab(btn.getAttribute('data-ct-tab'));
+                });
+            });
+
+            khung.querySelectorAll('[data-ct-mo-tab]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    kichHoatTab(btn.getAttribute('data-ct-mo-tab'));
+                });
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', khoiTaoChiTietThietBi);
+        } else {
+            khoiTaoChiTietThietBi();
+        }
+    })();
 </script>
 
 <?php require dirname(__DIR__) . '/layout/chan-trang.php'; ?>

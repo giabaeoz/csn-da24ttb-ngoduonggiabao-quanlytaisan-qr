@@ -229,13 +229,13 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-4">
                         <label for="modal_ph_ma" class="nhan-truong">
-                            Mã phòng <span class="text-danger">*</span>
+                            Mã phòng
                         </label>
                         <input type="text" class="o-nhap text-uppercase" id="modal_ph_ma" name="ma_phong" placeholder="Ví dụ: B31.101" required>
                     </div>
                     <div class="col-12 col-md-8">
                         <label for="modal_ph_ten" class="nhan-truong">
-                            Tên phòng học <span class="text-danger">*</span>
+                            Tên phòng học
                         </label>
                         <input type="text" class="o-nhap" id="modal_ph_ten" name="ten_phong" placeholder="Ví dụ: Phòng học lý thuyết B31.101" required>
                     </div>

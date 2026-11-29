@@ -57,7 +57,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     <div>
         <h1 class="tieu-de-trang mb-0">Tra cứu, thống kê</h1>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="<?= url('thong-ke/bao-cao.php' . ($phongTrucFilter !== null ? '?phong_truc_id=' . (int)$phongTrucFilter : '')) ?>" class="btn btn-chinh">
+            <?= icon('clipboard-check', 'bieu-tuong-sm') ?>
+            <span>Xuất báo cáo</span>
+        </a>
         <?php if ($tab !== 'bieu-do'): ?>
             <a href="<?= url('thong-ke/index.php?' . http_build_query(array_merge($_GET, ['xuat' => 'excel']))) ?>" class="btn btn-phu">
                 <?= icon('save', 'bieu-tuong-sm') ?>
@@ -92,10 +96,53 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
 <?php if ($tab === 'muon-tra'): ?>
 
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-xanh">
+                <div class="bieu-tuong-chinh"><?= icon('repeat') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiPhieuMuon ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Tổng phiếu mượn</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('repeat') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-la">
+                <div class="bieu-tuong-chinh"><?= icon('check-circle-2') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDaTraDu ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Đã trả đủ</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('check-circle-2') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-cam">
+                <div class="bieu-tuong-chinh"><?= icon('clock') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDangMuon ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Đang mượn</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('clock') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-do">
+                <div class="bieu-tuong-chinh"><?= icon('alert-triangle') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiQuaHan ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Quá hạn</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('alert-triangle') ?></div>
+            </div>
+        </div>
+    </div>
+
     <div class="the-noi-dung p-3 mb-4">
         <form method="GET" action="<?= url('thong-ke/index.php') ?>">
             <input type="hidden" name="tab" value="muon-tra">
-            <?php if ($phongTrucFilter !== null && $nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
+            <?php if ($phongTrucFilter !== null && in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true)): ?>
                 <input type="hidden" name="phong_truc_id" value="<?= (int)$phongTrucFilter ?>">
             <?php endif; ?>
 
@@ -223,7 +270,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end text-nowrap">
-                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$row['id']) ?>" class="btn-vien-thuoc">
+                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$row['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=muon-tra')))) ?>" class="btn-vien-thuoc">
                                             <span>Chi tiết</span>
                                         </a>
                                     </td>
@@ -280,6 +327,49 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </div>
 
 <?php elseif ($tab === 'dieu-chuyen'): ?>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-xanh">
+                <div class="bieu-tuong-chinh"><?= icon('arrow-left-right') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDc['tong_phieu'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Tổng phiếu điều chuyển</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('arrow-left-right') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-tim">
+                <div class="bieu-tuong-chinh"><?= icon('package') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDc['tong_thiet_bi'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Thiết bị đã điều chuyển</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('package') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-la">
+                <div class="bieu-tuong-chinh"><?= icon('building') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDc['so_phong_den'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Phòng học tiếp nhận</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('building') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-cam">
+                <div class="bieu-tuong-chinh"><?= icon('calendar') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiDc['phieu_thang_nay'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Phiếu trong tháng này</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('calendar') ?></div>
+            </div>
+        </div>
+    </div>
 
     <div class="the-noi-dung p-3 mb-4">
         <form method="GET" action="<?= url('thong-ke/index.php') ?>" class="row g-2 align-items-end">
@@ -345,7 +435,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <td class="text-center fw-bold text-nowrap"><?= (int)($dc['tong_so_thiet_bi'] ?? $dc['so_luong_thiet_bi'] ?? $dc['so_thiet_bi'] ?? 0) ?></td>
                                     <td class="text-nowrap"><?= e($dc['ho_ten_can_bo'] ?? $dc['ho_ten_nguoi_tao'] ?? $dc['nguoi_tao_ten'] ?? '-') ?></td>
                                     <td class="text-end cot-thao-tac text-nowrap">
-                                        <a href="<?= url('dieu-chuyen/chi-tiet.php?id=' . (int)$dc['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                        <a href="<?= url('dieu-chuyen/chi-tiet.php?id=' . (int)$dc['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=dieu-chuyen')))) ?>" class="btn-vien-thuoc">Chi tiết</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -357,6 +447,49 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </div>
 
 <?php elseif ($tab === 'kiem-ke'): ?>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-xanh">
+                <div class="bieu-tuong-chinh"><?= icon('clipboard-check') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiKk['tong_dot'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Tổng đợt kiểm kê</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('clipboard-check') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-la">
+                <div class="bieu-tuong-chinh"><?= icon('check-circle-2') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiKk['hoan_tat'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Đã hoàn tất</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('check-circle-2') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-cam">
+                <div class="bieu-tuong-chinh"><?= icon('clock') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiKk['dang_thuc_hien'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Đang thực hiện</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('clock') ?></div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="the-kpi-pha-mau the-kpi-do">
+                <div class="bieu-tuong-chinh"><?= icon('alert-circle') ?></div>
+                <div>
+                    <div class="so-lieu"><?= sprintf('%02d', (int)($kpiKk['da_huy'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu">Đã hủy</div>
+                </div>
+                <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('alert-circle') ?></div>
+            </div>
+        </div>
+    </div>
 
     <div class="the-noi-dung p-3 mb-4">
         <form method="GET" action="<?= url('thong-ke/index.php') ?>" class="row g-2 align-items-end">
@@ -429,12 +562,14 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <td class="text-nowrap">
                                         <?php if (($kk['trang_thai'] ?? '') === 'HOAN_TAT'): ?>
                                             <span class="huy-hieu-tt huy-hieu-tt-thanh-cong">Hoàn tất</span>
+                                        <?php elseif (($kk['trang_thai'] ?? '') === 'DA_HUY'): ?>
+                                            <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Đã hủy</span>
                                         <?php else: ?>
                                             <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Đang thực hiện</span>
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end cot-thao-tac text-nowrap">
-                                        <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$kk['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                        <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$kk['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=kiem-ke')))) ?>" class="btn-vien-thuoc">Chi tiết</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -448,7 +583,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 <?php elseif ($tab === 'bieu-do'): ?>
 
     <?php
-    $laAdmin = (($nguoiDung['vai_tro'] ?? '') === VAI_TRO_QUAN_TRI);
+    $laAdmin = in_array(($nguoiDung['vai_tro'] ?? ''), [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
+    $laQuanLy = (($nguoiDung['vai_tro'] ?? '') === VAI_TRO_QUAN_LY);
     ?>
     <div class="d-flex justify-content-end mb-3">
         <form method="GET" action="<?= url('thong-ke/index.php') ?>" class="m-0">
@@ -492,11 +628,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 <span class="d-flex align-items-center gap-1 fw-medium" style="color: #1768D8;">
                                     <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Đã trả (<?= (int)$bdPt['tong_da_tra'] ?>)
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #2CD3CF;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#2CD3CF;"></span> Đang mượn (<?= (int)$bdPt['tong_dang_muon'] ?>)
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span> Đang mượn (<?= (int)$bdPt['tong_dang_muon'] ?>)
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #F04438;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#F04438;"></span> Quá hạn (<?= (int)$bdPt['tong_qua_han'] ?>)
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #EF4444;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#EF4444;"></span> Quá hạn (<?= (int)$bdPt['tong_qua_han'] ?>)
                                 </span>
                             </div>
                         </div>
@@ -521,8 +657,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 <span class="d-flex align-items-center gap-1 fw-medium" style="color: #1768D8;">
                                     <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Mượn
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #2CD3CF;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#2CD3CF;"></span> Trả
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span> Trả
                                 </span>
                             </div>
                         </div>
@@ -537,46 +673,65 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </div>
 
             <div class="col-12 col-lg-6 col-xl-3">
+                <?php
+                $mauPhongTrucNv = ['#1768D8', '#0EA5E9', '#6366F1', '#14B8A6', '#64748B', '#1E3A8A'];
+                ?>
                 <div class="card h-100">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex align-items-center gap-2">
-                            <?= icon('user-cog', 'bieu-tuong-sm text-primary') ?>
-                            <h2 class="tieu-de-khoi">Tài khoản cán bộ</h2>
+                            <?= icon($laQuanLy ? 'users' : 'user-cog', 'bieu-tuong-sm text-primary') ?>
+                            <h2 class="tieu-de-khoi"><?= $laQuanLy ? 'Tổng nhân viên' : 'Tài khoản cán bộ' ?></h2>
                         </div>
                         <div class="mo-ta-phu chu-nho-11 mb-3">
-                            Hoạt động: <?= (int)$bdTk['dang_hoat_dong'] ?>/<?= (int)$bdTk['tong'] ?> tài khoản
+                            <?php if ($laQuanLy): ?>
+                                Hoạt động: <?= (int)($bdTk['nv_hoat_dong'] ?? 0) ?>/<?= (int)$bdTk['nhan_vien'] ?> nhân viên
+                            <?php else: ?>
+                                Hoạt động: <?= (int)$bdTk['dang_hoat_dong'] ?>/<?= (int)$bdTk['tong'] ?> tài khoản
+                            <?php endif; ?>
                         </div>
 
                         <div class="khung-bieu-do-tron my-auto">
                             <canvas id="chartAdminTaiKhoan"></canvas>
                             <div class="tam-bieu-do-tron">
-                                <div class="fw-bold fs-4 text-dark"><?= (int)$bdTk['tong'] ?></div>
-                                <div class="mo-ta-phu">tài khoản</div>
+                                <div class="fw-bold fs-4 text-dark"><?= (int)($laQuanLy ? $bdTk['nhan_vien'] : $bdTk['tong']) ?></div>
+                                <div class="mo-ta-phu"><?= $laQuanLy ? 'nhân viên' : 'tài khoản' ?></div>
                             </div>
                         </div>
 
                         <div class="d-flex flex-column gap-2 small mt-3 pt-3 border-top">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="d-flex align-items-center gap-2">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span>
-                                    <span>Quản trị viên</span>
-                                </span>
-                                <span class="fw-semibold text-dark"><?= (int)$bdTk['quan_tri'] ?></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="d-flex align-items-center gap-2">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#3FDAD3;"></span>
-                                    <span>Cán bộ quản lý</span>
-                                </span>
-                                <span class="fw-semibold text-dark"><?= (int)$bdTk['quan_ly'] ?></span>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span class="d-flex align-items-center gap-2">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#F79009;"></span>
-                                    <span>Nhân viên trực phòng</span>
-                                </span>
-                                <span class="fw-semibold text-dark"><?= (int)$bdTk['nhan_vien'] ?></span>
-                            </div>
+                            <?php if ($laQuanLy): ?>
+                                <?php foreach ($bdPt['labels'] as $idxPt => $maPt): ?>
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="d-flex align-items-center gap-2">
+                                            <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:<?= $mauPhongTrucNv[$idxPt % count($mauPhongTrucNv)] ?>;"></span>
+                                            <span><?= e($bdPt['ten_day_du'][$idxPt] ?? $maPt) ?></span>
+                                        </span>
+                                        <span class="fw-semibold text-dark"><?= (int)($bdPt['nhan_vien'][$idxPt] ?? 0) ?></span>
+                                    </div>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span>
+                                        <span>Quản trị viên</span>
+                                    </span>
+                                    <span class="fw-semibold text-dark"><?= (int)$bdTk['quan_tri'] ?></span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span>
+                                        <span>Cán bộ quản lý</span>
+                                    </span>
+                                    <span class="fw-semibold text-dark"><?= (int)$bdTk['quan_ly'] ?></span>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="d-flex align-items-center gap-2">
+                                        <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#6366F1;"></span>
+                                        <span>Nhân viên trực phòng</span>
+                                    </span>
+                                    <span class="fw-semibold text-dark"><?= (int)$bdTk['nhan_vien'] ?></span>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -596,17 +751,17 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-3 small flex-wrap">
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #12B76A;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#12B76A;"></span> Sẵn sàng
-                                </span>
                                 <span class="d-flex align-items-center gap-1 fw-medium" style="color: #1768D8;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Đang mượn
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Sẵn sàng
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #F79009;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#F79009;"></span> Bảo trì/Khác
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span> Đang mượn
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #7A5AF8;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#7A5AF8;"></span> Nhân sự
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #0D9488;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#14B8A6;"></span> Bảo trì/Khác
+                                </span>
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #6366F1;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#6366F1;"></span> Nhân sự
                                 </span>
                             </div>
                         </div>
@@ -657,7 +812,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="d-flex align-items-center gap-2">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#2CD3CF;"></span>
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span>
                                     <span>Sinh viên</span>
                                 </span>
                                 <span class="fw-semibold text-dark"><?= (int)$bdNm['hs_sinh_vien'] ?>
@@ -691,8 +846,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #1768D8;">
                                     <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#1768D8;"></span> Tổng mượn (<?= array_sum($bd14['tong_muon']) ?>)
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #2CD3CF;">
-                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#2CD3CF;"></span> Tổng trả (<?= array_sum($bd14['tong_tra']) ?>)
+                                <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#0EA5E9;"></span> Tổng trả (<?= array_sum($bd14['tong_tra']) ?>)
                                 </span>
                                 <?php foreach ($bd14['theo_phong_truc'] as $ptLine): ?>
                                     <span class="d-flex align-items-center gap-1 fw-medium" style="color: <?= e($ptLine['mau']) ?>;" title="<?= e($ptLine['ten_phong_truc']) ?>">
@@ -709,6 +864,14 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </div>
         </div>
     <?php else: ?>
+        <?php
+        $nvVh = $bieuDoVanHanhNv ?? ['sc_cho_xl' => 0, 'sc_da_xl' => 0, 'kk_dang_mo' => 0, 'kk_hoan_tat' => 0, 'phieu_dc' => 0, 'tb_dc' => 0, 'kk_cuoi_buoi' => 0, 'kk_dinh_ky' => 0, 'kk_dot_xuat' => 0, 'tong_kk' => 0];
+        $nvTopPh = $topPhongHocNv ?? ['labels' => [], 'data' => []];
+        $nvHanTra = $tuanThuHanTraNv ?? ['dung_han' => 0, 'tra_tre' => 0, 'qua_han' => 0, 'tong' => 0, 'ty_le_dung_han' => 100.0];
+        $nv14 = $chuoi14NgayNv ?? ['labels' => [], 'muon' => [], 'tra' => [], 'su_co' => []];
+        ?>
+
+        <!-- HÀNG BIỂU ĐỒ 1 (NHÂN VIÊN): TÌNH HÌNH MƯỢN - TRẢ -->
         <div class="row g-3 mb-4">
             <div class="col-12 col-xl-5">
                 <div class="card h-100">
@@ -719,14 +882,14 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?= icon('bar-chart-3', 'bieu-tuong-sm text-primary') ?>
                                     <h2 class="tieu-de-khoi">Xu hướng mượn - trả trong tuần</h2>
                                 </div>
-                                <div class="mo-ta-phu chu-nho-11">Đơn vị: lượt giao dịch</div>
+                                <div class="mo-ta-phu chu-nho-11">Đơn vị: phiếu mượn</div>
                             </div>
                             <div class="d-flex align-items-center gap-3 small">
                                 <span class="d-flex align-items-center gap-1 fw-medium" style="color: #1768D8;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Mượn
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span> Mượn (<?= (int)$xuHuong['tong_muon'] ?>)
                                 </span>
-                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #2CD3CF;">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#2CD3CF;"></span> Trả
+                                <span class="d-flex align-items-center gap-1 fw-medium" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span> Trả (<?= (int)$xuHuong['tong_tra'] ?>)
                                 </span>
                             </div>
                         </div>
@@ -741,10 +904,72 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <div class="card h-100">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex align-items-center gap-2">
-                            <?= icon('bar-chart-3', 'bieu-tuong-sm text-primary') ?>
+                            <?= icon('building', 'bieu-tuong-sm text-primary') ?>
+                            <h2 class="tieu-de-khoi">Top 5 phòng học mượn nhiều nhất</h2>
+                        </div>
+                        <div class="mo-ta-phu chu-nho-11 mb-2">Đơn vị: phiếu mượn</div>
+                        <div class="khung-bieu-do-220 flex-grow-1">
+                            <canvas id="chartNvTopPhongHoc"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6 col-xl-3">
+                <div class="card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex align-items-center gap-2">
+                            <?= icon('check-circle-2', 'bieu-tuong-sm text-primary') ?>
+                            <h2 class="tieu-de-khoi">Tuân thủ hạn trả</h2>
+                        </div>
+                        <div class="mo-ta-phu chu-nho-11 mb-3">Tổng <?= (int)$nvHanTra['tong'] ?> phiếu đã thống kê</div>
+
+                        <div class="khung-bieu-do-tron my-auto">
+                            <canvas id="chartNvTuanThuHanTra"></canvas>
+                            <div class="tam-bieu-do-tron">
+                                <div class="fw-bold fs-4 text-dark"><?= dinh_dang_phan_tram((float)$nvHanTra['ty_le_dung_han']) ?></div>
+                                <div class="mo-ta-phu">đúng hạn</div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column gap-2 small mt-3 pt-3 border-top">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#1768D8;"></span>
+                                    <span>Trả đúng hạn</span>
+                                </span>
+                                <span class="fw-semibold text-dark"><?= (int)$nvHanTra['dung_han'] ?> phiếu</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#14B8A6;"></span>
+                                    <span>Trả trễ hạn</span>
+                                </span>
+                                <span class="fw-semibold text-dark"><?= (int)$nvHanTra['tra_tre'] ?> phiếu</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#EF4444;"></span>
+                                    <span>Đang quá hạn</span>
+                                </span>
+                                <span class="fw-semibold text-danger"><?= (int)$nvHanTra['qua_han'] ?> phiếu</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HÀNG BIỂU ĐỒ 2 (NHÂN VIÊN): TÀI SẢN & VẬN HÀNH PHÒNG TRỰC -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-6 col-xl-4">
+                <div class="card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex align-items-center gap-2">
+                            <?= icon('package', 'bieu-tuong-sm text-primary') ?>
                             <h2 class="tieu-de-khoi">Lượt mượn theo nhóm tài sản</h2>
                         </div>
-                        <div class="mo-ta-phu chu-nho-11 mb-2">Đơn vị: lượt</div>
+                        <div class="mo-ta-phu chu-nho-11 mb-2">Đơn vị: lượt thiết bị</div>
 
                         <div class="khung-bieu-do-200 flex-grow-1">
                             <canvas id="chartDashboardNhomTaiSan"></canvas>
@@ -756,7 +981,26 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 </div>
             </div>
 
-            <div class="col-12 col-lg-6 col-xl-3">
+            <div class="col-12 col-lg-6 col-xl-5">
+                <div class="card h-100">
+                    <div class="card-body p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2 flex-wrap">
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <?= icon('clipboard-check', 'bieu-tuong-sm text-primary') ?>
+                                    <h2 class="tieu-de-khoi mb-0">Vận hành: Sự cố, Kiểm kê &amp; Điều chuyển</h2>
+                                </div>
+                                <div class="mo-ta-phu chu-nho-11">Đã điều chuyển: <?= (int)$nvVh['tb_dc'] ?> thiết bị (<?= (int)$nvVh['phieu_dc'] ?> phiếu)</div>
+                            </div>
+                        </div>
+                        <div class="khung-bieu-do-220 flex-grow-1">
+                            <canvas id="chartNvVanHanh"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-3">
                 <div class="card h-100">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex align-items-center gap-2">
@@ -783,7 +1027,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </div>
                             <div class="d-flex justify-content-between align-items-center">
                                 <span class="d-flex align-items-center gap-2">
-                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#3FDAD3;"></span>
+                                    <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background-color:#0EA5E9;"></span>
                                     <span>Đang mượn</span>
                                 </span>
                                 <span class="fw-semibold text-dark"><?= $soLieu['dang_muon'] ?> - <?= dinh_dang_phan_tram($tyLeDangMuon) ?></span>
@@ -801,27 +1045,29 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </div>
         </div>
 
-        <!-- HÀNG BIỂU ĐỒ 2 (NHÂN VIÊN / QUẢN LÝ): BIỂU ĐỒ ĐƯỜNG TRẢI DÀI 14 NGÀY GẦN NHẤT -->
-        <?php $nv14 = $chuoi14NgayNv ?? ['labels' => [], 'muon' => [], 'tra' => [], 'su_co' => []]; ?>
+        <!-- HÀNG BIỂU ĐỒ 3 (NHÂN VIÊN): BIỂU ĐỒ ĐƯỜNG TRẢI DÀI 14 NGÀY GẦN NHẤT -->
         <div class="row g-3 mb-4">
             <div class="col-12">
                 <div class="card">
                     <div class="card-body p-4 d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-                            <div class="d-flex align-items-center gap-2">
-                                <?= icon('bar-chart-3', 'bieu-tuong-sm text-primary') ?>
-                                <h2 class="tieu-de-khoi mb-0">Biến động lưu lượng mượn - trả &amp; sự cố tại phòng trực (14 ngày gần nhất)</h2>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <?= icon('bar-chart-3', 'bieu-tuong-sm text-primary') ?>
+                                    <h2 class="tieu-de-khoi mb-0">Biến động lưu lượng mượn - trả &amp; sự cố tại phòng trực (14 ngày gần nhất)</h2>
+                                </div>
+                                <div class="mo-ta-phu chu-nho-11">Bấm vào từng mục chú thích bên phải để ẩn hoặc hiện đường tương ứng</div>
                             </div>
-                            <div class="d-flex align-items-center gap-3 small flex-wrap">
-                                <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #1768D8;">
-                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#1768D8;"></span> Lượt mượn (<?= array_sum($nv14['muon']) ?>)
-                                </span>
-                                <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #2CD3CF;">
-                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#2CD3CF;"></span> Lượt trả (<?= array_sum($nv14['tra']) ?>)
-                                </span>
-                                <span class="d-flex align-items-center gap-1 fw-semibold" style="color: #F04438;">
-                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#F04438;"></span> Sự cố (<?= array_sum($nv14['su_co']) ?>)
-                                </span>
+                            <div class="d-flex align-items-center gap-3 small flex-wrap" id="chuThichNv14Ngay">
+                                <button type="button" class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1 fw-semibold" data-nv14-ds="0" style="color: #1768D8;">
+                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#1768D8;"></span> Phiếu mượn (<?= array_sum($nv14['muon']) ?>)
+                                </button>
+                                <button type="button" class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1 fw-semibold" data-nv14-ds="1" style="color: #0EA5E9;">
+                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#0EA5E9;"></span> Phiếu trả (<?= array_sum($nv14['tra']) ?>)
+                                </button>
+                                <button type="button" class="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1 fw-semibold" data-nv14-ds="2" style="color: #EF4444;">
+                                    <span style="display:inline-block; width:18px; height:3px; border-radius:2px; background-color:#EF4444;"></span> Sự cố (<?= array_sum($nv14['su_co']) ?>)
+                                </button>
                             </div>
                         </div>
                         <div style="height: 250px; position: relative;">
@@ -836,6 +1082,9 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     <script src="<?= url('assets/vendor/chartjs/chart.umd.min.js') ?>"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.font) {
+                Chart.defaults.font.family = '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+            }
             const giamChuyenDong = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const thoiGianHoatAnh = giamChuyenDong ? 0 : 350;
 
@@ -848,7 +1097,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         data
                     } = chart;
                     ctx.save();
-                    ctx.font = '600 12px system-ui, sans-serif';
+                    ctx.font = '600 12px "Be Vietnam Pro", system-ui, sans-serif';
                     ctx.fillStyle = '#0F2747';
                     ctx.textAlign = 'center';
                     ctx.textBaseline = 'bottom';
@@ -890,10 +1139,10 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             {
                                 label: 'Trả',
                                 data: <?= json_encode($xuHuong['tra'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                borderColor: '#2CD3CF',
+                                borderColor: '#0EA5E9',
                                 backgroundColor: 'transparent',
                                 borderWidth: 2.5,
-                                pointBackgroundColor: '#2CD3CF',
+                                pointBackgroundColor: '#0EA5E9',
                                 pointRadius: 4,
                                 pointHoverRadius: 6,
                                 fill: false,
@@ -961,14 +1210,14 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 {
                                     label: 'Đang mượn',
                                     data: <?= json_encode($bdPt['dang_muon'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#2CD3CF',
+                                    backgroundColor: '#0EA5E9',
                                     borderRadius: 4,
                                     maxBarThickness: 24
                                 },
                                 {
                                     label: 'Quá hạn',
                                     data: <?= json_encode($bdPt['qua_han'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#F04438',
+                                    backgroundColor: '#EF4444',
                                     borderRadius: 4,
                                     maxBarThickness: 24
                                 }
@@ -1020,12 +1269,21 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     });
                 }
 
-                // A2. Biểu đồ Doughnut: Cơ cấu tài khoản cán bộ
+                // A2. Biểu đồ Doughnut: Cơ cấu tài khoản cán bộ (Admin) / Nhân viên theo phòng trực (Quản lý)
                 const elTk = document.getElementById('chartAdminTaiKhoan');
                 if (elTk) {
                     new Chart(elTk.getContext('2d'), {
                         type: 'doughnut',
                         data: {
+                            <?php if ($laQuanLy): ?>
+                            labels: <?= json_encode($bdPt['ten_day_du'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                            datasets: [{
+                                data: <?= json_encode($bdPt['nhan_vien'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                                backgroundColor: <?= json_encode($mauPhongTrucNv) ?>,
+                                borderWidth: 2,
+                                borderColor: '#FFFFFF'
+                            }]
+                            <?php else: ?>
                             labels: ['Quản trị viên', 'Cán bộ quản lý', 'Nhân viên trực phòng'],
                             datasets: [{
                                 data: [
@@ -1033,10 +1291,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?= (int)$bdTk['quan_ly'] ?>,
                                     <?= (int)$bdTk['nhan_vien'] ?>
                                 ],
-                                backgroundColor: ['#1768D8', '#3FDAD3', '#F79009'],
+                                backgroundColor: ['#1768D8', '#0EA5E9', '#6366F1'],
                                 borderWidth: 2,
                                 borderColor: '#FFFFFF'
                             }]
+                            <?php endif; ?>
                         },
                         options: {
                             responsive: true,
@@ -1069,28 +1328,28 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             datasets: [{
                                     label: 'Tài sản sẵn sàng',
                                     data: <?= json_encode($bdPt['ts_san_sang'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#12B76A',
+                                    backgroundColor: '#1768D8',
                                     borderRadius: 4,
                                     maxBarThickness: 20
                                 },
                                 {
                                     label: 'Tài sản đang mượn',
                                     data: <?= json_encode($bdPt['ts_dang_muon'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#1768D8',
+                                    backgroundColor: '#0EA5E9',
                                     borderRadius: 4,
                                     maxBarThickness: 20
                                 },
                                 {
                                     label: 'Bảo trì / Khác',
                                     data: <?= json_encode($bdPt['ts_khac'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#F79009',
+                                    backgroundColor: '#14B8A6',
                                     borderRadius: 4,
                                     maxBarThickness: 20
                                 },
                                 {
                                     label: 'Nhân sự trực',
                                     data: <?= json_encode($bdPt['nhan_vien'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    backgroundColor: '#7A5AF8',
+                                    backgroundColor: '#6366F1',
                                     borderRadius: 4,
                                     maxBarThickness: 20
                                 }
@@ -1153,7 +1412,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             labels: <?= json_encode($bdVh['labels'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
                             datasets: [{
                                 data: duLieuVh,
-                                backgroundColor: ['#F04438', '#12B76A', '#F79009', '#1768D8', '#7A5AF8'],
+                                backgroundColor: ['#EF4444', '#1768D8', '#14B8A6', '#0EA5E9', '#6366F1'],
                                 borderRadius: 4,
                                 maxBarThickness: 38
                             }]
@@ -1220,7 +1479,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?= (int)$bdNm['hs_giang_vien'] ?>,
                                     <?= (int)$bdNm['hs_sinh_vien'] ?>
                                 ],
-                                backgroundColor: ['#1768D8', '#2CD3CF'],
+                                backgroundColor: ['#1768D8', '#0EA5E9'],
                                 borderWidth: 2,
                                 borderColor: '#FFFFFF'
                             }]
@@ -1270,10 +1529,10 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         {
                             label: 'Tổng lượt trả toàn trường',
                             data: <?= json_encode($bd14['tong_tra'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                            borderColor: '#2CD3CF',
+                            borderColor: '#0EA5E9',
                             backgroundColor: 'transparent',
                             borderWidth: 2.5,
-                            pointBackgroundColor: '#2CD3CF',
+                            pointBackgroundColor: '#0EA5E9',
                             pointRadius: 3.5,
                             pointHoverRadius: 5.5,
                             fill: false,
@@ -1429,7 +1688,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?= (int)$soLieu['dang_muon'] ?>,
                                     <?= (int)$soLieu['khac'] ?>
                                 ],
-                                backgroundColor: ['#1768D8', '#3FDAD3', '#B4BBC6'],
+                                backgroundColor: ['#1768D8', '#0EA5E9', '#B4BBC6'],
                                 borderWidth: 2,
                                 borderColor: '#FFFFFF'
                             }]
@@ -1463,7 +1722,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     gradNvMuon.addColorStop(0, 'rgba(23, 104, 216, 0.20)');
                     gradNvMuon.addColorStop(1, 'rgba(23, 104, 216, 0.0)');
 
-                    new Chart(ctxNv14, {
+                    const chartNv14Instance = new Chart(ctxNv14, {
                         type: 'line',
                         data: {
                             labels: <?= json_encode($nv14['labels'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
@@ -1482,10 +1741,10 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 {
                                     label: 'Lượt trả',
                                     data: <?= json_encode($nv14['tra'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    borderColor: '#2CD3CF',
+                                    borderColor: '#0EA5E9',
                                     backgroundColor: 'transparent',
                                     borderWidth: 2.5,
-                                    pointBackgroundColor: '#2CD3CF',
+                                    pointBackgroundColor: '#0EA5E9',
                                     pointRadius: 3.5,
                                     pointHoverRadius: 5.5,
                                     fill: false,
@@ -1494,11 +1753,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 {
                                     label: 'Sự cố phát sinh',
                                     data: <?= json_encode($nv14['su_co'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
-                                    borderColor: '#F04438',
+                                    borderColor: '#EF4444',
                                     backgroundColor: 'transparent',
                                     borderWidth: 2,
                                     borderDash: [5, 4],
-                                    pointBackgroundColor: '#F04438',
+                                    pointBackgroundColor: '#EF4444',
                                     pointRadius: 3,
                                     pointHoverRadius: 5,
                                     fill: false,
@@ -1547,6 +1806,143 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 }
                             }
                         }
+                    });
+
+                    document.querySelectorAll('#chuThichNv14Ngay [data-nv14-ds]').forEach(function(btn) {
+                        btn.addEventListener('click', function() {
+                            const idx = parseInt(btn.getAttribute('data-nv14-ds') || '0', 10);
+                            const visible = chartNv14Instance.isDatasetVisible(idx);
+                            chartNv14Instance.setDatasetVisibility(idx, !visible);
+                            chartNv14Instance.update();
+                            btn.style.opacity = visible ? '0.4' : '1';
+                            btn.style.textDecoration = visible ? 'line-through' : 'none';
+                        });
+                    });
+                }
+
+                // B1. Biểu đồ cột ngang: Top 5 phòng học mượn nhiều nhất tại phòng trực
+                const elNvTopPh = document.getElementById('chartNvTopPhongHoc');
+                if (elNvTopPh) {
+                    new Chart(elNvTopPh.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: <?= json_encode(!empty($nvTopPh['labels']) ? $nvTopPh['labels'] : ['Chưa có dữ liệu'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                            datasets: [{
+                                label: 'Phiếu mượn',
+                                data: <?= json_encode(!empty($nvTopPh['data']) ? $nvTopPh['data'] : [0], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+                                backgroundColor: ['#1768D8', '#0EA5E9', '#6366F1', '#14B8A6', '#64748B'],
+                                borderRadius: 6,
+                                maxBarThickness: 24
+                            }]
+                        },
+                        options: {
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: thoiGianHoatAnh },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { backgroundColor: '#0F2747', padding: 8, cornerRadius: 6 }
+                            },
+                            scales: {
+                                x: { beginAtZero: true, grid: { color: '#EEF2F8' }, ticks: { precision: 0, color: '#5B6676' } },
+                                y: { grid: { display: false }, ticks: { color: '#0F2747', font: { weight: '600' } } }
+                            }
+                        }
+                    });
+                }
+
+                // B2. Biểu đồ tròn: Tình hình tuân thủ hạn trả tại phòng trực
+                const elNvHt = document.getElementById('chartNvTuanThuHanTra');
+                if (elNvHt) {
+                    const htData = [<?= (int)$nvHanTra['dung_han'] ?>, <?= (int)$nvHanTra['tra_tre'] ?>, <?= (int)$nvHanTra['qua_han'] ?>];
+                    const htCoDuLieu = htData.some(function(v) { return v > 0; });
+                    new Chart(elNvHt.getContext('2d'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Trả đúng hạn', 'Trả trễ hạn', 'Đang quá hạn'],
+                            datasets: [{
+                                data: htCoDuLieu ? htData : [1, 0, 0],
+                                backgroundColor: htCoDuLieu ? ['#1768D8', '#14B8A6', '#EF4444'] : ['#E2E8F0', '#E2E8F0', '#E2E8F0'],
+                                borderWidth: 2,
+                                borderColor: '#FFFFFF'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: { duration: thoiGianHoatAnh },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { enabled: htCoDuLieu, backgroundColor: '#0F2747', padding: 8, cornerRadius: 6 }
+                            },
+                            cutout: '70%'
+                        }
+                    });
+                }
+
+                // B3. Biểu đồ cột: Vận hành tại phòng trực (Sự cố, Kiểm kê & Điều chuyển)
+                const elNvVh = document.getElementById('chartNvVanHanh');
+                if (elNvVh) {
+                    new Chart(elNvVh.getContext('2d'), {
+                        type: 'bar',
+                        data: {
+                            labels: ['Sự cố chờ XL', 'Sự cố đã XL', 'Kiểm kê mở', 'Kiểm kê xong', 'Điều chuyển'],
+                            datasets: [{
+                                label: 'Số lượng',
+                                data: [
+                                    <?= (int)$nvVh['sc_cho_xl'] ?>,
+                                    <?= (int)$nvVh['sc_da_xl'] ?>,
+                                    <?= (int)$nvVh['kk_dang_mo'] ?>,
+                                    <?= (int)$nvVh['kk_hoan_tat'] ?>,
+                                    <?= (int)$nvVh['phieu_dc'] ?>
+                                ],
+                                backgroundColor: ['#EF4444', '#1768D8', '#14B8A6', '#0EA5E9', '#6366F1'],
+                                borderRadius: 6,
+                                maxBarThickness: 38
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: {
+                                duration: thoiGianHoatAnh
+                            },
+                            plugins: {
+                                legend: {
+                                    display: false
+                                },
+                                tooltip: {
+                                    backgroundColor: '#0F2747',
+                                    padding: 8,
+                                    cornerRadius: 6
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    grid: {
+                                        color: '#EEF2F8'
+                                    },
+                                    ticks: {
+                                        precision: 0,
+                                        color: '#5B6676'
+                                    }
+                                },
+                                x: {
+                                    grid: {
+                                        display: false
+                                    },
+                                    ticks: {
+                                        color: '#5B6676',
+                                        font: {
+                                            size: 11
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        plugins: [pluginSoDauCot]
                     });
                 }
             <?php endif; ?>

@@ -380,7 +380,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             <span class="font-monospace text-primary" id="kpDenPhong">---</span>
                         </div>
                         <label for="kpLyDoDieuChuyen" class="form-label small fw-semibold mb-1">
-                            Lý do điều chuyển <span class="text-danger">*</span>
+                            Lý do điều chuyển
                         </label>
                         <textarea class="form-control form-control-sm" id="kpLyDoDieuChuyen" rows="2"
                             placeholder="Nhập lý do điều chuyển (VD: Thiết bị tại phòng đang mượn bị hư)..."></textarea>

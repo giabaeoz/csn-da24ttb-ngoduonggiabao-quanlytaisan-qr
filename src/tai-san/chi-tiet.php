@@ -19,8 +19,8 @@ if ($taiSan === null) {
 
 $db = db();
 
-// 1. Lấy lịch sử mượn trả gần nhất của tài sản này
-$sqlMuon = "SELECT ctm.*, pm.ma_phieu_muon AS ma_phieu, pm.thoi_gian_muon, pm.han_tra,
+// 1. Lấy lịch sử mượn trả của tài sản này
+$sqlMuon = "SELECT ctm.*, pm.id AS phieu_muon_id, pm.ma_phieu_muon AS ma_phieu, pm.thoi_gian_muon, pm.han_tra,
                    nm.ho_ten AS ten_nguoi_muon, nm.ma_so_truong,
                    ph.ten_phong AS ten_phong_hoc, ph.ma_phong AS ma_phong_hoc
             FROM chi_tiet_muon ctm
@@ -29,14 +29,32 @@ $sqlMuon = "SELECT ctm.*, pm.ma_phieu_muon AS ma_phieu, pm.thoi_gian_muon, pm.ha
             JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
             WHERE ctm.tai_san_id = ?
             ORDER BY pm.thoi_gian_muon DESC
-            LIMIT 10";
+            LIMIT 50";
 $stmtMuon = $db->prepare($sqlMuon);
 $stmtMuon->bind_param('i', $id);
 $stmtMuon->execute();
 $lichSuMuon = $stmtMuon->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmtMuon->close();
 
-// 2. Lấy danh sách sự cố đã phát sinh
+// 2. Lấy lịch sử điều chuyển của tài sản này
+$sqlDc = "SELECT dc.id, dc.ma_dieu_chuyen, dc.thoi_gian_dieu_chuyen, dc.ly_do,
+                 pdi.ma_phong AS ma_phong_di, pden.ma_phong AS ma_phong_den,
+                 nv.ho_ten AS ten_nhan_vien_lap
+          FROM chi_tiet_dieu_chuyen ctdc
+          JOIN dieu_chuyen dc ON ctdc.dieu_chuyen_id = dc.id
+          LEFT JOIN phong_hoc pdi ON dc.phong_hoc_di_id = pdi.id
+          LEFT JOIN phong_hoc pden ON dc.phong_hoc_den_id = pden.id
+          LEFT JOIN nhan_vien nv ON dc.nhan_vien_lap_id = nv.id
+          WHERE ctdc.tai_san_id = ?
+          ORDER BY dc.thoi_gian_dieu_chuyen DESC
+          LIMIT 50";
+$stmtDc = $db->prepare($sqlDc);
+$stmtDc->bind_param('i', $id);
+$stmtDc->execute();
+$lichSuDieuChuyen = $stmtDc->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmtDc->close();
+
+// 3. Lấy danh sách sự cố / bảo trì đã phát sinh
 $sqlSc = "SELECT sc.*, nv.ho_ten AS ten_nhan_vien_bao
           FROM su_co_tai_san sc
           LEFT JOIN nhan_vien nv ON sc.nhan_vien_lap_id = nv.id

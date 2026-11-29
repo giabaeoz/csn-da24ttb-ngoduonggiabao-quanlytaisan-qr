@@ -400,8 +400,34 @@ function su_co_hoan_tat_xu_ly(int $suCoId, array $duLieu, int $nhanVienId, ?int 
     if ($ketQuaXuLy === '') {
         return ['thanh_cong' => false, 'loi' => 'Vui lòng nhập chi tiết kết quả xử lý / sửa chữa / khắc phục sự cố.'];
     }
+
+    $nhanHinhThuc = [
+        'SUA_TAI_CHO' => 'Sửa chữa tại chỗ', 'THAY_LINH_KIEN' => 'Thay thế linh kiện',
+        'BAO_HANH' => 'Gửi bảo hành / sửa chữa bên ngoài', 'DE_NGHI_THANH_LY' => 'Hỏng hoàn toàn - đề nghị thanh lý',
+        'TIM_THAY' => 'Đã tìm thấy thiết bị', 'XAC_NHAN_MAT' => 'Xác nhận mất vĩnh viễn',
+        'DIEU_CHUYEN_LAI' => 'Đã điều chuyển về đúng vị trí', 'CAP_NHAT_VI_TRI' => 'Xác nhận vị trí mới hợp lệ',
+    ];
+    $dong = [];
+    $maHinhThuc = trim((string)($duLieu['hinh_thuc_xu_ly'] ?? ''));
+    if (isset($nhanHinhThuc[$maHinhThuc])) {
+        $dong[] = 'Hình thức xử lý: ' . $nhanHinhThuc[$maHinhThuc];
+    }
+    $donVi = mb_substr(trim((string)($duLieu['don_vi_xu_ly'] ?? '')), 0, 150, 'UTF-8');
+    if ($donVi !== '') {
+        $dong[] = 'Đơn vị/Người thực hiện: ' . $donVi;
+    }
+    $nguyenNhan = mb_substr(trim((string)($duLieu['nguyen_nhan'] ?? '')), 0, 300, 'UTF-8');
+    if ($nguyenNhan !== '') {
+        $dong[] = 'Nguyên nhân: ' . $nguyenNhan;
+    }
+    $chiPhi = (int)($duLieu['chi_phi'] ?? 0);
+    if ($chiPhi > 0) {
+        $dong[] = 'Chi phí: ' . number_format($chiPhi, 0, ',', '.') . ' VNĐ';
+    }
+    $dong[] = 'Kết quả: ' . $ketQuaXuLy;
+    $ketQuaXuLy = implode("\n", $dong);
     if (mb_strlen($ketQuaXuLy, 'UTF-8') > 2000) {
-        return ['thanh_cong' => false, 'loi' => 'Kết quả xử lý không được vượt quá 2000 ký tự.'];
+        return ['thanh_cong' => false, 'loi' => 'Nội dung xử lý quá dài (tối đa 2000 ký tự).'];
     }
 
     $tinhTrangMoi = trim((string)($duLieu['tinh_trang_tai_san'] ?? 'TOT'));
@@ -468,4 +494,3 @@ function su_co_hoan_tat_xu_ly(int $suCoId, array $duLieu, int $nhanVienId, ?int 
         return ['thanh_cong' => false, 'loi' => $e->getMessage()];
     }
 }
-

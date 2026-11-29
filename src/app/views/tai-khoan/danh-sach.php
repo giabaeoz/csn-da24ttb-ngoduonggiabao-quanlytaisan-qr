@@ -339,7 +339,7 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
 
                 <div class="mb-3">
                     <label for="mat_khau_moi" class="form-label">
-                        Mật khẩu mới <span class="text-danger">*</span>
+                        Mật khẩu mới
                     </label>
                     <input type="password" class="form-control" id="mat_khau_moi" name="mat_khau_moi"
                            minlength="6" placeholder="Nhập tối thiểu 6 ký tự" required>
@@ -347,7 +347,7 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiKhoan);
 
                 <div class="mb-2">
                     <label for="xac_nhan_mat_khau" class="form-label">
-                        Xác nhận mật khẩu mới <span class="text-danger">*</span>
+                        Xác nhận mật khẩu mới
                     </label>
                     <input type="password" class="form-control" id="xac_nhan_mat_khau" name="xac_nhan_mat_khau"
                            minlength="6" placeholder="Nhập lại mật khẩu mới" required>

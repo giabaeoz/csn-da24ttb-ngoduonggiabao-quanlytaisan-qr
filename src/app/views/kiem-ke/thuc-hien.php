@@ -46,6 +46,28 @@ $chuaKiem = (int)($thongKe['so_con_lai_can_kiem'] ?? 0);
     </div>
 </div>
 
+<!-- Bộ đếm nổi thao tác một tay trên điện thoại (< 768px) -->
+<div class="kk-dem-noi-mobile d-md-none" id="kkDemNoiMobile">
+    <div class="d-flex align-items-center justify-content-between gap-2">
+        <div class="min-w-0">
+            <div class="kk-dem-noi-nhan">Tiến độ kiểm kê</div>
+            <div class="kk-dem-noi-so">
+                <span id="kkMobDaKiem"><?= (int)$daKiem ?></span>
+                <span class="text-muted fw-normal">/</span>
+                <span id="kkMobTongKiem"><?= (int)$phaiKiemThucTe ?></span>
+                <span class="kk-dem-noi-donvi">thiết bị</span>
+            </div>
+        </div>
+        <button type="button" class="btn btn-chinh btn-sm flex-shrink-0" onclick="batTatCamera()">
+            <?= icon('scan-line', 'bieu-tuong-sm') ?>
+            <span>Quét QR</span>
+        </button>
+    </div>
+    <div class="kk-dem-noi-thanh mt-2" aria-hidden="true">
+        <span id="kkMobTienDoThanh" style="width: <?= $phaiKiemThucTe > 0 ? min(100, round(($daKiem / $phaiKiemThucTe) * 100)) : 0 ?>%;"></span>
+    </div>
+</div>
+
 <?php if (!empty($thongBaoLoi)): ?>
     <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
         <?= icon('alert-circle', 'bieu-tuong-md') ?>

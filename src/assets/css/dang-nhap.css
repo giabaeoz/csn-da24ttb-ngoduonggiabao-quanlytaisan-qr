@@ -142,6 +142,48 @@
   font-size: 15.5px;
 }
 
+.khung-mat-khau {
+  position: relative;
+}
+
+.khung-mat-khau .form-control {
+  padding-right: 48px;
+}
+
+.khung-mat-khau input[type="password"]::-ms-reveal,
+.khung-mat-khau input[type="password"]::-ms-clear {
+  display: none;
+}
+
+.nut-xem-mat-khau {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748B;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.nut-xem-mat-khau:hover {
+  color: var(--mau-chinh);
+  background-color: #EEF4FF;
+}
+
+.nut-xem-mat-khau:focus-visible {
+  outline: 2px solid var(--mau-chinh);
+  outline-offset: 1px;
+}
+
 .hop-dang-nhap .btn,
 .hop-dang-nhap button[type="submit"] {
   font-size: 16.5px;

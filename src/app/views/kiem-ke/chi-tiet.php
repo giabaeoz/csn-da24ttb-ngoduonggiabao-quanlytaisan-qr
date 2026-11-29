@@ -43,11 +43,11 @@ $dsChenhLech = array_filter($danhSachChiTiet, function($item) {
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
-        <a href="<?= url('kiem-ke/index.php') ?>" class="btn btn-phu">
+        <a href="<?= e(url_quay_lai('kiem-ke/index.php')) ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Quay lại</span>
         </a>
-        <?php if (!$laHoanTat && !$laDaHuy): ?>
+        <?php if (!$laHoanTat && !$laDaHuy && co_quyen('thuc_hien_kiem_ke')): ?>
             <a href="<?= url('kiem-ke/thuc-hien.php?id=' . $dot['id']) ?>" class="btn btn-chinh">
                 <?= icon('clipboard-check', 'bieu-tuong-sm') ?>
                 <span>Bàn làm việc kiểm kê</span>

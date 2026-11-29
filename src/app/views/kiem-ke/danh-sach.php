@@ -56,17 +56,24 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </div>
         </div>
         <div>
-            <a href="<?= url('kiem-ke/thuc-hien.php?id=' . (int)$dotDangMo['id']) ?>" class="btn btn-chinh">
-                <?= icon('scan-line', 'bieu-tuong-sm') ?>
-                <span>Tiếp tục kiểm kê</span>
-            </a>
+            <?php if (co_quyen('thuc_hien_kiem_ke')): ?>
+                <a href="<?= url('kiem-ke/thuc-hien.php?id=' . (int)$dotDangMo['id']) ?>" class="btn btn-chinh">
+                    <?= icon('scan-line', 'bieu-tuong-sm') ?>
+                    <span>Tiếp tục kiểm kê</span>
+                </a>
+            <?php else: ?>
+                <a href="<?= url('kiem-ke/chi-tiet.php?id=' . (int)$dotDangMo['id']) ?>" class="btn btn-phu">
+                    <span>Xem chi tiết</span>
+                </a>
+            <?php endif; ?>
         </div>
     </div>
 <?php endif; ?>
 
+<?php $laToanTruongKk = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true); ?>
 <div class="the-noi-dung p-3 mb-4">
     <form action="<?= url('kiem-ke/index.php') ?>" method="GET" class="row g-3 align-items-end">
-        <div class="col-12 <?= ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI) ? 'col-lg-3' : 'col-lg-4' ?>">
+        <div class="col-12 <?= $laToanTruongKk ? 'col-lg-3' : 'col-lg-4' ?>">
             <label class="nhan-truong">Từ khóa kiểm kê</label>
             <div class="o-tim-kiem">
                 <?= icon('search', 'bieu-tuong-sm') ?>
@@ -75,7 +82,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </div>
         </div>
 
-        <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
+        <?php if ($laToanTruongKk): ?>
             <div class="col-6 col-md-3 col-lg-2">
                 <label class="nhan-truong">Phòng trực</label>
                 <select name="phong_truc_id" class="o-nhap">
@@ -111,12 +118,12 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             </select>
         </div>
 
-        <div class="col-6 col-md-3 <?= ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI) ? 'col-lg-3' : 'col-lg-4' ?> d-flex gap-2 align-items-end">
+        <div class="col-6 col-md-3 <?= $laToanTruongKk ? 'col-lg-3' : 'col-lg-4' ?> d-flex gap-2 align-items-end">
             <div class="flex-grow-1">
                 <label class="nhan-truong">Từ ngày</label>
                 <input type="date" name="tu_ngay" class="o-nhap" value="<?= e($boLoc['tu_ngay']) ?>">
             </div>
-            <button type="submit" class="btn btn-phu px-3">
+            <button type="submit" class="btn btn-chinh px-3">
                 <?= icon('search', 'bieu-tuong-sm') ?>
                 <span>Tra cứu</span>
             </button>
@@ -183,7 +190,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end cot-thao-tac text-nowrap">
-                                    <?php if ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE): ?>
+                                    <?php if ($item['trang_thai'] === KIEM_KE_DANG_KIEM_KE && co_quyen('thuc_hien_kiem_ke')): ?>
                                         <a href="<?= url('kiem-ke/thuc-hien.php?id=' . (int)$item['id']) ?>" class="btn-vien-thuoc">
                                             <span>Kiểm tra</span>
                                         </a>

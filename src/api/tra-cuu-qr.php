@@ -24,7 +24,7 @@ if ($maQr === '') {
 $taiSan = tai_san_tim_theo_qr($maQr) ?? tai_san_tim_theo_ma($maQr);
 if ($taiSan !== null) {
     $nguoiDungQr = nguoi_dung_hien_tai();
-    if ($nguoiDungQr && $nguoiDungQr['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDungQr['phong_truc_id'])) {
+    if ($nguoiDungQr && !in_array($nguoiDungQr['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDungQr['phong_truc_id'])) {
         if ((int)$taiSan['phong_truc_id'] !== (int)$nguoiDungQr['phong_truc_id']) {
             $msg = "Thiết bị [{$taiSan['ma_tai_san']}] thuộc {$taiSan['ten_phong_truc']}, không thuộc thẩm quyền quản lý của phòng trực bạn.";
             phan_hoi_json([

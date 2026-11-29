@@ -43,6 +43,49 @@ foreach ($danhSachNguoiMuon as $nm) {
     </div>
 </div>
 
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="the-kpi-pha-mau the-kpi-xanh">
+            <div class="bieu-tuong-chinh"><?= icon('users') ?></div>
+            <div>
+                <div class="so-lieu"><?= sprintf('%02d', (int)$tongTatCa) ?></div>
+                <div class="nhan-so-lieu">Tổng người mượn</div>
+            </div>
+            <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('users') ?></div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="the-kpi-pha-mau the-kpi-tim">
+            <div class="bieu-tuong-chinh"><?= icon('user') ?></div>
+            <div>
+                <div class="so-lieu"><?= sprintf('%02d', (int)($demSinhVien ?? 0)) ?></div>
+                <div class="nhan-so-lieu">Sinh viên</div>
+            </div>
+            <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('user') ?></div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="the-kpi-pha-mau the-kpi-cam">
+            <div class="bieu-tuong-chinh"><?= icon('clock') ?></div>
+            <div>
+                <div class="so-lieu"><?= sprintf('%02d', (int)$tongDangMuon) ?></div>
+                <div class="nhan-so-lieu">Đang mượn thiết bị</div>
+            </div>
+            <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('clock') ?></div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="the-kpi-pha-mau the-kpi-do">
+            <div class="bieu-tuong-chinh"><?= icon('alert-triangle') ?></div>
+            <div>
+                <div class="so-lieu"><?= sprintf('%02d', (int)$tongQuaHan) ?></div>
+                <div class="nhan-so-lieu">Đang quá hạn</div>
+            </div>
+            <div class="bieu-tuong-mo-bg" aria-hidden="true"><?= icon('alert-triangle') ?></div>
+        </div>
+    </div>
+</div>
+
 <div class="d-flex gap-2 mb-4">
     <a href="<?= url('nguoi-muon/index.php?tab=tat_ca') ?>" class="btn <?= ($tabHienTai === 'tat_ca') ? 'btn-chinh' : 'btn-phu bg-white' ?>">
         Tất cả (<?= (int)$tongTatCa ?>)

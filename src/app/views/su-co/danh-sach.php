@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Giao diện: Danh sách sự cố tài sản & Quản lý bảo trì - Chuẩn Design System
  */
@@ -30,7 +31,6 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 <div class="thanh-cong-cu-trang mb-3">
     <div>
         <h1 class="tieu-de-trang mb-0">Quản lý sự cố & bảo trì</h1>
-        <div class="mo-ta-phu">Theo dõi, tiếp nhận và ghi nhận kết quả xử lý sửa chữa thiết bị hư hỏng, mất mát, sai vị trí.</div>
     </div>
     <div>
         <?php if (co_quyen('ghi_nhan_su_co')): ?>
@@ -98,8 +98,8 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <label class="nhan-truong">Từ khóa tìm kiếm</label>
             <div class="o-tim-kiem">
                 <?= icon('search', 'bieu-tuong-sm') ?>
-                <input type="text" name="tu_khoa" class="o-nhap" placeholder="Mã SC, mã TS, tên thiết bị..." 
-                       value="<?= e($boLoc['tu_khoa']) ?>">
+                <input type="text" name="tu_khoa" class="o-nhap" placeholder="Mã SC, mã TS, tên thiết bị..."
+                    value="<?= e($boLoc['tu_khoa']) ?>">
             </div>
         </div>
 
@@ -125,8 +125,9 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
         <div class="col-12 col-sm-6 col-lg-2">
             <label class="nhan-truong">Phòng trực</label>
-            <select name="phong_truc_id" class="o-nhap" <?= ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? 'disabled' : '' ?>>
-                <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
+            <?php $laToanTruongSc = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true); ?>
+            <select name="phong_truc_id" class="o-nhap" <?= (!$laToanTruongSc && $phongTrucId > 0) ? 'disabled' : '' ?>>
+                <?php if ($laToanTruongSc): ?>
                     <option value="">Tất cả phòng trực</option>
                 <?php endif; ?>
                 <?php foreach ($danhSachPhongTruc as $pt): ?>
@@ -165,7 +166,6 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                         <th>Thiết bị gặp sự cố</th>
                         <th class="cot-150">Phòng trực / Vị trí</th>
                         <th class="cot-130">Phân loại</th>
-                        <th class="cot-140">Nguồn phát sinh</th>
                         <th class="cot-130">Trạng thái</th>
                         <th class="cot-140">Thời gian phát hiện</th>
                         <th class="text-end cot-80">Chi tiết</th>
@@ -174,7 +174,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 <tbody>
                     <?php if (empty($danhSachSuCo)): ?>
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">
+                            <td colspan="8" class="text-center py-4 text-muted">
                                 Không có sự cố nào khớp với điều kiện lọc hiện tại.
                             </td>
                         </tr>
@@ -211,21 +211,6 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                         <span class="huy-hieu-tt huy-hieu-tt-nguy-hiem">Mất mát</span>
                                     <?php elseif ($sc['loai_su_co'] === 'SAI_VI_TRI'): ?>
                                         <span class="huy-hieu-tt huy-hieu-tt-canh-bao">Sai vị trí</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-nowrap">
-                                    <?php if ($sc['ma_phieu_muon']): ?>
-                                        <span class="badge bg-light text-primary border text-nowrap">
-                                            <?= e($sc['ma_phieu_muon']) ?>
-                                        </span>
-                                    <?php elseif ($sc['ma_dot_kiem_ke']): ?>
-                                        <span class="badge bg-light text-warning-emphasis border text-nowrap">
-                                            <?= e($sc['ma_dot_kiem_ke']) ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="badge bg-light text-secondary border text-nowrap">
-                                            Báo cáo trực tiếp
-                                        </span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-nowrap">

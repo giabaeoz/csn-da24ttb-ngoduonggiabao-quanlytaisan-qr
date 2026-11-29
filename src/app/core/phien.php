@@ -64,6 +64,11 @@ function dat_thong_bao(string $loai, string $noiDung): void
     if (count($_SESSION['__lich_su_thong_bao']) > 15) {
         $_SESSION['__lich_su_thong_bao'] = array_slice($_SESSION['__lich_su_thong_bao'], 0, 15);
     }
+
+    $_SESSION['__so_thong_bao_chua_doc'] = min(
+        count($_SESSION['__lich_su_thong_bao']),
+        (int)($_SESSION['__so_thong_bao_chua_doc'] ?? 0) + 1
+    );
 }
 
 /**
@@ -78,6 +83,50 @@ function lay_lich_su_thong_bao(): array
         return [];
     }
     return $_SESSION['__lich_su_thong_bao'];
+}
+
+/**
+ * Lấy số thông báo chưa đọc trong phiên làm việc.
+ *
+ * @param int $soPhieuQuaHan Số phiếu mượn đang quá hạn (nếu có)
+ * @return int Tổng số thông báo chưa đọc
+ */
+function lay_so_thong_bao_chua_doc(int $soPhieuQuaHan = 0): int
+{
+    phien_khoi_dong();
+    $soLichSu = count(lay_lich_su_thong_bao());
+    if (!isset($_SESSION['__so_thong_bao_chua_doc'])) {
+        $chuaDocLichSu = $soLichSu;
+    } else {
+        $chuaDocLichSu = max(0, min($soLichSu, (int)$_SESSION['__so_thong_bao_chua_doc']));
+    }
+
+    $coQuaHanChuaDoc = ($soPhieuQuaHan > 0 && (int)($_SESSION['__da_doc_qua_han_so'] ?? 0) !== $soPhieuQuaHan) ? 1 : 0;
+    return $chuaDocLichSu + $coQuaHanChuaDoc;
+}
+
+/**
+ * Đánh dấu toàn bộ thông báo hiện tại đã đọc.
+ *
+ * @param int $soPhieuQuaHan Số phiếu mượn quá hạn đã ghi nhận khi mở chuông
+ */
+function danh_dau_da_doc_thong_bao(int $soPhieuQuaHan = 0): void
+{
+    phien_khoi_dong();
+    $_SESSION['__so_thong_bao_chua_doc'] = 0;
+    if ($soPhieuQuaHan > 0) {
+        $_SESSION['__da_doc_qua_han_so'] = $soPhieuQuaHan;
+    }
+}
+
+/**
+ * Xóa toàn bộ lịch sử thông báo gần đây trong phiên làm việc.
+ */
+function xoa_lich_su_thong_bao(): void
+{
+    phien_khoi_dong();
+    $_SESSION['__lich_su_thong_bao'] = [];
+    $_SESSION['__so_thong_bao_chua_doc'] = 0;
 }
 
 /**

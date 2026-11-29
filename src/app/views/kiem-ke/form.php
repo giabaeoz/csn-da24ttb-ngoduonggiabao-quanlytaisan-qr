@@ -55,7 +55,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-5">
-                        <label class="form-label">Phòng trực áp dụng <span class="text-danger">*</span></label>
+                        <label class="form-label">Phòng trực áp dụng</label>
                         <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
                             <select name="phong_truc_id" class="form-select" required>
                                 <?php foreach ($danhSachPhongTruc as $pt): ?>
@@ -72,7 +72,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     </div>
 
                     <div class="col-12 col-md-7">
-                        <label class="form-label">Tên đợt kiểm kê <span class="text-danger">*</span></label>
+                        <label class="form-label">Tên đợt kiểm kê</label>
                         <input type="text" name="ten_dot_kiem_ke" class="form-control" required maxlength="150"
                                placeholder="Ví dụ: Kiểm kê thiết bị cuối buổi trực sáng"
                                value="<?= e($duLieu['ten_dot_kiem_ke']) ?>">
@@ -80,10 +80,10 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Hình thức kiểm kê <span class="text-danger">*</span></label>
+                    <label class="form-label">Hình thức kiểm kê</label>
                     <div class="row g-2">
                         <div class="col-12 col-md-4">
-                            <label class="the-loai-kk h-100 <?= ($duLieu['loai_kiem_ke'] === LOAI_KIEM_KE_CUOI_BUOI) ? 'dang-chon' : '' ?>">
+                            <label class="the-loai-kk h-100">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-semibold text-dark d-inline-flex align-items-center gap-2">
                                         <?= icon('calendar', 'bieu-tuong-sm text-primary') ?>
@@ -96,7 +96,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </label>
                         </div>
                         <div class="col-12 col-md-4">
-                            <label class="the-loai-kk h-100 <?= ($duLieu['loai_kiem_ke'] === LOAI_KIEM_KE_DINH_KY) ? 'dang-chon' : '' ?>">
+                            <label class="the-loai-kk h-100">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-semibold text-dark d-inline-flex align-items-center gap-2">
                                         <?= icon('clock', 'bieu-tuong-sm text-primary') ?>
@@ -109,7 +109,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                             </label>
                         </div>
                         <div class="col-12 col-md-4">
-                            <label class="the-loai-kk h-100 <?= ($duLieu['loai_kiem_ke'] === LOAI_KIEM_KE_DOT_XUAT) ? 'dang-chon' : '' ?>">
+                            <label class="the-loai-kk h-100">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="fw-semibold text-dark d-inline-flex align-items-center gap-2">
                                         <?= icon('alert-triangle', 'bieu-tuong-sm text-primary') ?>

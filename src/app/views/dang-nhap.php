@@ -71,12 +71,23 @@ $tieuDe = 'Đăng nhập';
 
                 <div class="mb-4">
                     <label for="mat_khau" class="form-label">Mật khẩu</label>
-                    <input type="password" 
-                           class="form-control" 
-                           id="mat_khau" 
-                           name="mat_khau" 
-                           placeholder="Nhập mật khẩu" 
-                           required>
+                    <div class="khung-mat-khau">
+                        <input type="password" 
+                               class="form-control" 
+                               id="mat_khau" 
+                               name="mat_khau" 
+                               placeholder="Nhập mật khẩu" 
+                               required>
+                        <button type="button"
+                                class="nut-xem-mat-khau"
+                                id="nutXemMatKhau"
+                                aria-label="Hiện mật khẩu"
+                                aria-pressed="false"
+                                title="Hiện mật khẩu">
+                            <span class="icon-hien-mk"><?= icon('eye', 'bieu-tuong') ?></span>
+                            <span class="icon-an-mk d-none"><?= icon('eye-off', 'bieu-tuong') ?></span>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-chinh w-100">
@@ -92,6 +103,27 @@ $tieuDe = 'Đăng nhập';
 </div>
 
 <script src="<?= url('assets/vendor/bootstrap/bootstrap.bundle.min.js') ?>"></script>
-<script src="<?= url('assets/js/app.js') ?>"></script>
+<script src="<?= url('assets/js/app.js?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/js/app.js')) ?>"></script>
+<script>
+    (function () {
+        const inputMk = document.getElementById('mat_khau');
+        const nutXem = document.getElementById('nutXemMatKhau');
+        if (!inputMk || !nutXem) return;
+
+        const iconHien = nutXem.querySelector('.icon-hien-mk');
+        const iconAn = nutXem.querySelector('.icon-an-mk');
+
+        nutXem.addEventListener('click', function () {
+            const dangAn = inputMk.type === 'password';
+            inputMk.type = dangAn ? 'text' : 'password';
+            nutXem.setAttribute('aria-pressed', dangAn ? 'true' : 'false');
+            nutXem.setAttribute('aria-label', dangAn ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            nutXem.setAttribute('title', dangAn ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+            if (iconHien) iconHien.classList.toggle('d-none', dangAn);
+            if (iconAn) iconAn.classList.toggle('d-none', !dangAn);
+            inputMk.focus();
+        });
+    })();
+</script>
 </body>
 </html>

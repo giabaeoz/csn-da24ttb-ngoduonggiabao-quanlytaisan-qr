@@ -105,8 +105,9 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiSan);
 
     <div class="card mb-4">
         <div class="card-body p-3">
+            <?php $laToanTruongTs = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true); ?>
             <form action="<?= url('tai-san/index.php') ?>" method="GET" class="row g-2 align-items-center">
-                <div class="col-12 col-md-6 <?= ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI) ? 'col-xl-2' : 'col-xl-4' ?>">
+                <div class="col-12 col-md-6 <?= $laToanTruongTs ? 'col-xl-2' : 'col-xl-4' ?>">
                     <div class="o-tim-kiem">
                         <?= icon('search', 'bieu-tuong-sm') ?>
                         <input type="text" name="q" class="form-control"
@@ -148,7 +149,7 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiSan);
                     </select>
                 </div>
 
-                <?php if ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI): ?>
+                <?php if ($laToanTruongTs): ?>
                     <div class="col-6 col-md-4 col-xl-2">
                         <select name="phong_truc_id" class="form-select">
                             <option value="">Tất cả phòng trực</option>

@@ -62,7 +62,7 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6">
                         <label for="ma_nhan_vien" class="form-label">
-                            Mã nhân viên <span class="text-danger">*</span>
+                            Mã nhân viên
                         </label>
                         <input type="text" class="form-control text-uppercase font-monospace" id="ma_nhan_vien" name="ma_nhan_vien"
                                value="<?= e($taiKhoan['ma_nhan_vien'] ?? '') ?>"
@@ -72,7 +72,7 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
 
                     <div class="col-12 col-md-6">
                         <label for="ten_dang_nhap" class="form-label">
-                            Tên đăng nhập <span class="text-danger">*</span>
+                            Tên đăng nhập
                         </label>
                         <input type="text" class="form-control font-monospace" id="ten_dang_nhap" name="ten_dang_nhap"
                                value="<?= e($taiKhoan['ten_dang_nhap'] ?? '') ?>"
@@ -84,7 +84,7 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6">
                         <label for="ho_ten" class="form-label">
-                            Họ và tên cán bộ <span class="text-danger">*</span>
+                            Họ và tên cán bộ
                         </label>
                         <input type="text" class="form-control" id="ho_ten" name="ho_ten"
                                value="<?= e($taiKhoan['ho_ten'] ?? '') ?>"
@@ -104,7 +104,7 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6">
                         <label for="vai_tro" class="form-label">
-                            Vai trò hệ thống <span class="text-danger">*</span>
+                            Vai trò hệ thống
                         </label>
                         <select class="form-select" id="vai_tro" name="vai_tro" onchange="capNhatYeuCauPhongTruc(this.value)" required>
                             <?php foreach (TEN_VAI_TRO as $maVt => $tenVt): ?>
@@ -118,7 +118,7 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
 
                     <div class="col-12 col-md-6">
                         <label for="phong_truc_id" class="form-label">
-                            Phòng trực phân công <span class="text-danger" id="dauSaoPhongTruc">*</span>
+                            Phòng trực phân công
                         </label>
                         <select class="form-select" id="phong_truc_id" name="phong_truc_id">
                             <option value="">-- Không cố định (Toàn hệ thống) --</option>
@@ -144,7 +144,6 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
                         <div class="col-12 col-md-6">
                             <label for="mat_khau" class="form-label">
                                 <?= $laThemMoi ? 'Mật khẩu' : 'Mật khẩu mới' ?>
-                                <?php if ($laThemMoi): ?><span class="text-danger">*</span><?php endif; ?>
                             </label>
                             <input type="password" class="form-control bg-white" id="mat_khau" name="mat_khau"
                                    minlength="6" placeholder="Tối thiểu 6 ký tự" <?= $laThemMoi ? 'required' : '' ?>>
@@ -153,7 +152,6 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
                         <div class="col-12 col-md-6">
                             <label for="xac_nhan_mat_khau" class="form-label">
                                 Xác nhận mật khẩu
-                                <?php if ($laThemMoi): ?><span class="text-danger">*</span><?php endif; ?>
                             </label>
                             <input type="password" class="form-control bg-white" id="xac_nhan_mat_khau" name="xac_nhan_mat_khau"
                                    minlength="6" placeholder="Nhập lại mật khẩu" <?= $laThemMoi ? 'required' : '' ?>>
@@ -193,13 +191,8 @@ $laChinhMinh = (!$laThemMoi && (int)($taiKhoan['id'] ?? 0) === $nguoiThucHienId)
 <script>
 function capNhatYeuCauPhongTruc(vaiTro) {
     const selectPhong = document.getElementById('phong_truc_id');
-    const dauSao = document.getElementById('dauSaoPhongTruc');
-    if (vaiTro === 'NHAN_VIEN') {
-        selectPhong.required = true;
-        dauSao.classList.remove('d-none');
-    } else {
-        selectPhong.required = false;
-        dauSao.classList.add('d-none');
+    if (selectPhong) {
+        selectPhong.required = (vaiTro === 'NHAN_VIEN');
     }
 }
 

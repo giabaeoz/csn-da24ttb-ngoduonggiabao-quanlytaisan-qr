@@ -8,6 +8,44 @@
     let nutGuiChoXacNhan = null;
 
     /**
+     * Cập nhật số thông báo chưa đọc trên chấm đỏ của nút chuông.
+     */
+    function capNhatSoChuongThongBao(soMoi) {
+        const chamDo = document.getElementById('chamDoThongBao');
+        if (!chamDo) return;
+        const so = Math.max(0, parseInt(soMoi, 10) || 0);
+        chamDo.dataset.soChuaDoc = String(so);
+        if (so > 0) {
+            chamDo.textContent = so > 99 ? '99+' : String(so);
+            chamDo.classList.remove('d-none');
+        } else {
+            chamDo.textContent = '';
+            chamDo.classList.add('d-none');
+        }
+    }
+
+    /**
+     * Đồng bộ trạng thái đã đọc / xóa thông báo lên phiên làm việc phía máy chủ.
+     */
+    function dongBoTrangThaiThongBao(hanhDong) {
+        const nutChuong = document.getElementById('nutChuongThongBao');
+        if (!nutChuong) return;
+        const apiUrl = nutChuong.getAttribute('data-api-thong-bao');
+        if (!apiUrl) return;
+
+        const formData = new FormData();
+        formData.append('hanh_dong', hanhDong || 'da_doc');
+        formData.append('so_qua_han', nutChuong.getAttribute('data-so-qua-han') || '0');
+
+        fetch(apiUrl, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).catch(function () {});
+    }
+
+    /**
      * Thêm một bản ghi thông báo vào hộp danh sách thông báo gần đây trên thanh Topbar.
      */
     function themVaoHopChuongThongBao(noiDung, laThanhCong, thoiGian) {
@@ -18,10 +56,9 @@
         const tbTrong = document.getElementById('tbTrong');
         if (tbTrong) tbTrong.remove();
 
-        // Không thêm trùng lặp nếu mục đầu tiên đã có cùng nội dung
+        // Không thêm trùng lặp nếu mục đầu tiên đã có cùng nội dung (đã được server render sẵn)
         const mucDau = dsEl.querySelector('.muc-tb-gan-day:not([href])');
         if (mucDau && (mucDau.textContent || '').includes(noiDung)) {
-            if (chamDo) chamDo.classList.remove('d-none');
             return;
         }
 
@@ -44,7 +81,8 @@
         item.querySelector('.text-muted').textContent = thoiGian || new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' - Hôm nay';
 
         dsEl.insertBefore(item, dsEl.firstChild);
-        if (chamDo) chamDo.classList.remove('d-none');
+        const soHienTai = chamDo ? (parseInt(chamDo.dataset.soChuaDoc || '0', 10) || 0) : 0;
+        capNhatSoChuongThongBao(soHienTai + 1);
     }
 
     /**
@@ -96,20 +134,22 @@
             });
 
             const laThanhCong = al.classList.contains('alert-success') || al.classList.contains('thong-bao-xanh');
-            const noiDungTxt = (al.textContent || '').trim();
-            if (noiDungTxt) {
+            const elNoiDung = al.querySelector('.tb-noi-dung');
+            const noiDungTxt = ((elNoiDung ? elNoiDung.textContent : al.textContent) || '').trim();
+            if (noiDungTxt && al.classList.contains('thong-bao-tha-xuong')) {
                 themVaoHopChuongThongBao(noiDungTxt, laThanhCong, al.getAttribute('data-thoi-gian') || '');
             }
 
-            setTimeout(function () {
-                thuVeNutChuong(al);
-            }, 5000);
+            if (al.classList.contains('thong-bao-tha-xuong')) {
+                setTimeout(function () {
+                    thuVeNutChuong(al);
+                }, 5000);
+            }
         });
     }
 
     window.xoaLichSuThongBao = function () {
         const dsEl = document.getElementById('danhSachThongBaoGanDay');
-        const chamDo = document.getElementById('chamDoThongBao');
         if (!dsEl) return;
         const canhBaoQuaHan = dsEl.querySelector('a.muc-tb-gan-day');
         dsEl.innerHTML = '';
@@ -117,8 +157,9 @@
             dsEl.appendChild(canhBaoQuaHan);
         } else {
             dsEl.innerHTML = '<div class="text-center py-4 text-muted small" id="tbTrong">Đã xóa lịch sử thông báo gần đây.</div>';
-            if (chamDo) chamDo.classList.add('d-none');
         }
+        capNhatSoChuongThongBao(0);
+        dongBoTrangThaiThongBao('xoa_tat_ca');
     };
 
     /**
@@ -138,35 +179,9 @@
     }
 
     /**
-     * Kiểm tra liên kết có thuộc nhóm thao tác Xem / Thêm / Sửa đối tượng cần mở bằng form bật lên không.
+     * Tắt cơ chế chặn liên kết mở popup: mọi trang thêm/sửa/tạo/báo cáo và xem chi tiết đều mở thành trang bình thường.
      */
-    function laLienKetMoModal(anchor) {
-        if (!anchor || !anchor.href) return false;
-        if (anchor.target === '_blank' || anchor.hasAttribute('download')) return false;
-        if (anchor.hasAttribute('data-bs-toggle') || anchor.hasAttribute('data-khong-modal')) return false;
-        if (anchor.closest('.sidebar-app') || anchor.closest('.topbar-app') || anchor.closest('.pagination')) return false;
-
-        let urlObj;
-        try {
-            urlObj = new URL(anchor.href, window.location.origin);
-        } catch (e) {
-            return false;
-        }
-        if (urlObj.origin !== window.location.origin) return false;
-
-        const path = urlObj.pathname;
-        // Các trang thêm, sửa, tạo, báo cáo, chi tiết của mọi đối tượng
-        if (/\/(tai-san|nguoi-muon|tai-khoan|muon-tra|dieu-chuyen|kiem-ke|su-co)\/(them|sua|tao|bao-cao|chi-tiet)\.php$/i.test(path)) {
-            return true;
-        }
-        // Liên kết chọn xem nhanh người mượn trong bảng người mượn
-        if (/\/nguoi-muon\/index\.php$/i.test(path) && urlObj.searchParams.has('chon_id') && !urlObj.searchParams.has('trang')) {
-            const text = (anchor.textContent || '').trim();
-            const aria = anchor.getAttribute('aria-label') || '';
-            if (aria === 'Xem' || text === 'Xem') {
-                return true;
-            }
-        }
+    function laLienKetMoModal() {
         return false;
     }
 
@@ -303,11 +318,22 @@
             const targetModal = targetSel ? modalBody.querySelector(targetSel) : null;
             if (targetModal) {
                 btn.removeAttribute('data-bs-toggle');
+                targetModal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function (nutDongCon) {
+                    nutDongCon.removeAttribute('data-bs-dismiss');
+                    nutDongCon.addEventListener('click', function (ev) {
+                        ev.preventDefault();
+                        targetModal.style.display = 'none';
+                    });
+                });
                 btn.addEventListener('click', function (ev) {
                     ev.preventDefault();
+                    modalBody.querySelectorAll('.modal-con-noi-tuyen').forEach(function (mKhac) {
+                        if (mKhac !== targetModal) mKhac.style.display = 'none';
+                    });
                     const dialog = targetModal.querySelector('.modal-content');
                     if (dialog) {
                         targetModal.classList.remove('modal', 'fade');
+                        targetModal.classList.add('modal-con-noi-tuyen');
                         targetModal.style.display = 'block';
                         targetModal.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     }
@@ -662,6 +688,21 @@
             clearTimeout(boDemTuDongLoc);
             thucHienTuDongLoc(form);
         });
+
+        // Khi người dùng bấm vào chuông thông báo, ẩn ngay số thông báo chưa đọc và lưu trạng thái đã đọc
+        const nutChuongThongBao = document.getElementById('nutChuongThongBao');
+        if (nutChuongThongBao) {
+            const xuLyDaDocChuong = function () {
+                const chamDo = document.getElementById('chamDoThongBao');
+                const soChuaDoc = chamDo ? (parseInt(chamDo.dataset.soChuaDoc || '0', 10) || 0) : 0;
+                if (soChuaDoc > 0) {
+                    capNhatSoChuongThongBao(0);
+                    dongBoTrangThaiThongBao('da_doc');
+                }
+            };
+            nutChuongThongBao.addEventListener('show.bs.dropdown', xuLyDaDocChuong);
+            nutChuongThongBao.addEventListener('click', xuLyDaDocChuong);
+        }
 
         // Dừng camera nếu người dùng đóng modal tương tác
         const modalTuongTacEl = document.getElementById('modalTuongTac');
@@ -1308,3 +1349,661 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
     const spriteHref = (document.querySelector('svg.bieu-tuong use')?.getAttribute('href') || 'assets/icons/sprite.svg').split('#')[0];
     return `<div class="flex-shrink-0 d-flex align-items-center justify-content-center border rounded bg-light text-muted" style="width:${sz}px;height:${sz}px;background-color:#f8fafc;" title="Chưa có ảnh nhận diện"><svg class="bieu-tuong bieu-tuong-sm text-secondary" aria-hidden="true" focusable="false"><use href="${spriteHref}#package"/></svg></div>`;
 };
+
+/**
+ * Hệ thống hiệu ứng tương tác nhẹ (60fps): đếm số KPI, sóng chạm nút & thanh tiến trình chuyển trang.
+ */
+(function () {
+    const giamChuyenDong = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function khoiTaoDemSoKpi() {
+        if (giamChuyenDong) return;
+        const cacSo = document.querySelectorAll('.the-kpi-pha-mau .so-lieu, .the-kpi-pha-mau .kpi-gia-tri, .the-so-lieu .so-lieu, .the-so-lieu .so-lieu-gia-tri');
+        cacSo.forEach(function (el, chiSo) {
+            if (el.dataset.daDemSo === '1') return;
+            const chuoiGoc = (el.textContent || '').trim();
+            // Chỉ đếm các số nguyên thuần (có thể có số 0 đệm đầu hoặc dấu chấm/phẩy ngăn nghìn)
+            if (!/^\d{1,3}([.,]\d{3})*$/.test(chuoiGoc) && !/^\d+$/.test(chuoiGoc)) return;
+            const giaTriDich = parseInt(chuoiGoc.replace(/[.,]/g, ''), 10);
+            if (!Number.isFinite(giaTriDich) || giaTriDich <= 0) return;
+
+            el.dataset.daDemSo = '1';
+            const coDinhDangNghin = /[.,]/.test(chuoiGoc);
+            const demSoKhongDau = !coDinhDangNghin && chuoiGoc.length === 2 && chuoiGoc.startsWith('0');
+            const thoiLuong = Math.min(1350, Math.max(920, 840 + giaTriDich * 12));
+            const doTre = (chiSo % 4) * 65;
+            const batDau = performance.now() + doTre;
+            el.textContent = demSoKhongDau ? '00' : '0';
+
+            function buoc(thoiDiem) {
+                if (thoiDiem < batDau) {
+                    requestAnimationFrame(buoc);
+                    return;
+                }
+                const tienDo = Math.min(1, (thoiDiem - batDau) / thoiLuong);
+                const heSo = 1 - Math.pow(1 - tienDo, 3.2);
+                const hienTai = Math.round(giaTriDich * heSo);
+                if (coDinhDangNghin) {
+                    el.textContent = hienTai.toLocaleString('vi-VN');
+                } else if (demSoKhongDau) {
+                    el.textContent = String(hienTai).padStart(2, '0');
+                } else {
+                    el.textContent = String(hienTai);
+                }
+                if (tienDo < 1) {
+                    requestAnimationFrame(buoc);
+                } else {
+                    el.textContent = chuoiGoc;
+                }
+            }
+            requestAnimationFrame(buoc);
+        });
+    }
+
+    function khoiTaoSongNut() {
+        if (giamChuyenDong) return;
+        document.addEventListener('pointerdown', function (e) {
+            const nut = e.target.closest('.btn-chinh, .btn-nhanh');
+            if (!nut || nut.disabled || nut.classList.contains('disabled')) return;
+            const rect = nut.getBoundingClientRect();
+            const kichThuoc = Math.max(rect.width, rect.height);
+            const song = document.createElement('span');
+            song.className = 'song-nut-cham';
+            song.style.width = kichThuoc + 'px';
+            song.style.height = kichThuoc + 'px';
+            song.style.left = (e.clientX - rect.left - kichThuoc / 2) + 'px';
+            song.style.top = (e.clientY - rect.top - kichThuoc / 2) + 'px';
+            nut.appendChild(song);
+            song.addEventListener('animationend', function () {
+                song.remove();
+            }, { once: true });
+        });
+    }
+
+    function khoiTaoThanhTaiTrang() {
+        if (giamChuyenDong) return;
+        let thanh = document.querySelector('.thanh-tai-trang');
+        if (!thanh) {
+            thanh = document.createElement('div');
+            thanh.className = 'thanh-tai-trang';
+            document.body.appendChild(thanh);
+        }
+
+        function batDauTai() {
+            thanh.classList.remove('hoan-tat');
+            void thanh.offsetWidth;
+            thanh.classList.add('dang-tai');
+        }
+
+        function ketThucTai() {
+            thanh.classList.remove('dang-tai');
+            thanh.classList.add('hoan-tat');
+        }
+
+        document.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            const link = e.target.closest('a[href]');
+            if (!link) return;
+            const href = link.getAttribute('href') || '';
+            if (
+                !href ||
+                href.startsWith('#') ||
+                href.startsWith('javascript:') ||
+                href.startsWith('tel:') ||
+                href.startsWith('mailto:') ||
+                link.target === '_blank' ||
+                link.hasAttribute('download') ||
+                link.hasAttribute('data-bs-toggle') ||
+                link.hasAttribute('data-modal-url')
+            ) {
+                return;
+            }
+            batDauTai();
+        });
+
+        window.addEventListener('pageshow', ketThucTai);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        khoiTaoDemSoKpi();
+        khoiTaoSongNut();
+        khoiTaoThanhTaiTrang();
+    });
+})();
+
+/**
+ * Hệ thống tương tác Mobile (< 768px): Bottom Nav, Quét QR toàn màn hình + Bottom Sheet,
+ * Bảng dạng thẻ, Bộ lọc Bottom Sheet, Form tối ưu 1 tay và Bộ đếm kiểm kê nổi.
+ */
+(function () {
+    function thoatHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // 1. Nút "Thêm" trên bottom nav mở offcanvas sidebar
+    function khoiTaoNutThemBottomNav() {
+        const nutThem = document.getElementById('btnMoMenuMobileDay');
+        if (!nutThem) return;
+        nutThem.addEventListener('click', function () {
+            document.body.classList.add('menu-mobile-mo');
+            const btnMo = document.getElementById('btnMoMenuMobile');
+            if (btnMo) btnMo.setAttribute('aria-expanded', 'true');
+        });
+    }
+
+    // 2. Trình quét QR toàn màn hình + Đèn flash + Bottom sheet kết quả (api/tra-cuu-qr.php)
+    function khoiTaoQuetQrMobile() {
+        const lopPhu = document.getElementById('lopPhuQuetQrMobile');
+        const btnMo = document.getElementById('btnMoQuetQrMobile');
+        const btnDong = document.getElementById('btnDongQuetQrMobile');
+        const btnFlash = document.getElementById('btnDenFlashQr');
+        const video = document.getElementById('videoQrMobile');
+        const canvas = document.getElementById('canvasQrMobile');
+        const hopLoi = document.getElementById('hopLoiCameraQrMobile');
+        const formThuCong = document.getElementById('formTraCuuQrThuCong');
+        const inputThuCong = document.getElementById('inputMaQrThuCong');
+        const sheet = document.getElementById('sheetKetQuaQr');
+        const noiDungSheet = document.getElementById('noiDungKetQuaQr');
+
+        if (!lopPhu || !btnMo) return;
+
+        let stream = null;
+        let rafId = null;
+        let dangQuet = false;
+        let denFlashBat = false;
+        let dangTraCuu = false;
+
+        function hienLoiCamera(thongDiep) {
+            if (!hopLoi) return;
+            hopLoi.innerHTML = thongDiep;
+            hopLoi.classList.remove('d-none');
+        }
+
+        function anLoiCamera() {
+            if (!hopLoi) return;
+            hopLoi.classList.add('d-none');
+            hopLoi.textContent = '';
+        }
+
+        function napThuVienJsQr() {
+            if (typeof window.jsQR === 'function') return Promise.resolve();
+            const src = lopPhu.getAttribute('data-jsqr-src') || '';
+            if (!src) return Promise.resolve();
+            return new Promise(function (resolve) {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = resolve;
+                document.head.appendChild(s);
+            });
+        }
+
+        function tatCamera() {
+            dangQuet = false;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            if (stream) {
+                stream.getTracks().forEach(function (t) { t.stop(); });
+                stream = null;
+            }
+            if (video) video.srcObject = null;
+            denFlashBat = false;
+            if (btnFlash) {
+                btnFlash.classList.add('d-none');
+                btnFlash.setAttribute('aria-pressed', 'false');
+            }
+        }
+
+        function dongTrinhQuet() {
+            tatCamera();
+            anLoiCamera();
+            if (sheet) sheet.classList.add('d-none');
+            lopPhu.classList.add('d-none');
+            document.body.classList.remove('menu-mobile-mo');
+        }
+
+        function quetKhungHinh() {
+            if (!dangQuet || !video || !canvas) return;
+            if (video.readyState === video.HAVE_ENOUGH_DATA && typeof window.jsQR === 'function') {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                if (ctx && canvas.width > 0 && canvas.height > 0) {
+                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+                    if (code && code.data && code.data.trim() !== '') {
+                        dangQuet = false;
+                        if (navigator.vibrate) {
+                            try { navigator.vibrate(80); } catch (e) {}
+                        }
+                        traCuuMaQr(code.data.trim());
+                        return;
+                    }
+                }
+            }
+            rafId = requestAnimationFrame(quetKhungHinh);
+        }
+
+        async function batCamera() {
+            anLoiCamera();
+            await napThuVienJsQr();
+
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                hienLoiCamera('<strong>Không thể mở camera:</strong> Trình duyệt điện thoại yêu cầu chạy hệ thống qua <strong>HTTPS</strong>. Bạn có thể nhập mã tài sản thủ công bên dưới.');
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                hienLoiCamera('<strong>Trình duyệt không hỗ trợ camera.</strong> Vui lòng nhập mã tài sản thủ công bên dưới.');
+                return;
+            }
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                video.srcObject = stream;
+                video.setAttribute('playsinline', 'true');
+                await video.play();
+                dangQuet = true;
+
+                // Kiểm tra hỗ trợ đèn flash (torch)
+                const track = stream.getVideoTracks()[0];
+                if (track && typeof track.getCapabilities === 'function' && btnFlash) {
+                    const caps = track.getCapabilities();
+                    if (caps && caps.torch) {
+                        btnFlash.classList.remove('d-none');
+                    }
+                }
+
+                rafId = requestAnimationFrame(quetKhungHinh);
+            } catch (err) {
+                hienLoiCamera('<strong>Không mở được camera.</strong> Hãy cấp quyền truy cập Camera cho trình duyệt (và đảm bảo chạy qua <strong>HTTPS</strong> trên điện thoại), hoặc nhập mã thủ công bên dưới.');
+            }
+        }
+
+        async function traCuuMaQr(ma) {
+            if (!ma || dangTraCuu || !sheet || !noiDungSheet) return;
+            dangTraCuu = true;
+            const apiUrl = lopPhu.getAttribute('data-api-tra-cuu') || '';
+            noiDungSheet.innerHTML = '<div class="text-center py-4 text-muted small">Đang tra cứu mã <strong>' + thoatHtml(ma) + '</strong>...</div>';
+            sheet.classList.remove('d-none');
+
+            try {
+                const res = await fetch(apiUrl + '?ma_qr=' + encodeURIComponent(ma), {
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const json = await res.json();
+                hienThiKetQuaSheet(ma, json);
+            } catch (e) {
+                noiDungSheet.innerHTML = '<div class="alert alert-danger mb-3">Không thể kết nối máy chủ để tra cứu mã QR.</div>'
+                    + '<button type="button" class="btn btn-chinh w-100" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+            } finally {
+                dangTraCuu = false;
+            }
+        }
+
+        function ganNutQuetTiep() {
+            const btnTiep = document.getElementById('btnQuetTiepSheet');
+            if (!btnTiep) return;
+            btnTiep.addEventListener('click', function () {
+                sheet.classList.add('d-none');
+                if (stream) {
+                    dangQuet = true;
+                    rafId = requestAnimationFrame(quetKhungHinh);
+                }
+            });
+        }
+
+        function hienThiKetQuaSheet(ma, json) {
+            const coQuyenMuon = lopPhu.getAttribute('data-quyen-muon') === '1';
+            const coQuyenDc = lopPhu.getAttribute('data-quyen-dieu-chuyen') === '1';
+
+            if (!json || !json.thanh_cong) {
+                const loi = (json && (json.loi || json.thong_diep)) || ('Không tìm thấy thông tin cho mã ' + ma);
+                noiDungSheet.innerHTML =
+                    '<div class="alert alert-danger mb-3">' + thoatHtml(loi) + '</div>' +
+                    '<button type="button" class="btn btn-chinh w-100" id="btnQuetTiepSheet">Quét mã khác</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'TAI_SAN' && json.du_lieu) {
+                const ts = json.du_lieu;
+                const ttMap = {
+                    SAN_SANG: ['Sẵn sàng', 'huy-hieu-thanh-cong'],
+                    DANG_MUON: ['Đang mượn', 'huy-hieu-chinh'],
+                    BAO_TRI: ['Bảo trì', 'huy-hieu-canh-bao'],
+                    NGUNG_SU_DUNG: ['Ngừng sử dụng', 'huy-hieu-nguy-hiem']
+                };
+                const tt = ttMap[ts.trang_thai] || [ts.trang_thai || '---', 'huy-hieu-xam'];
+                const urlChiTiet = lopPhu.getAttribute('data-url-chi-tiet-ts') + '?id=' + encodeURIComponent(ts.id);
+                const urlMuon = lopPhu.getAttribute('data-url-muon') + '?ma_qr=' + encodeURIComponent(ts.ma_tai_san || ma);
+                const urlTra = lopPhu.getAttribute('data-url-tra') + '?ma_qr=' + encodeURIComponent(ts.ma_tai_san || ma);
+                const urlDc = lopPhu.getAttribute('data-url-dieu-chuyen') + '?tai_san_id=' + encodeURIComponent(ts.id);
+
+                let cacNut = '';
+                if (coQuyenMuon && json.co_the_muon) {
+                    cacNut += '<a href="' + urlMuon + '" class="btn btn-chinh">Mượn</a>';
+                }
+                if (coQuyenMuon && ts.trang_thai === 'DANG_MUON') {
+                    cacNut += '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>';
+                }
+                if (coQuyenDc && (ts.trang_thai === 'SAN_SANG' || ts.trang_thai === 'DANG_MUON') && ts.tinh_trang === 'TOT') {
+                    cacNut += '<a href="' + urlDc + '" class="btn btn-phu">Điều chuyển</a>';
+                }
+                cacNut += '<a href="' + urlChiTiet + '" class="btn btn-phu">Xem chi tiết</a>';
+
+                noiDungSheet.innerHTML =
+                    '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
+                        '<div>' +
+                            '<div class="text-primary fw-bold small">' + thoatHtml(ts.ma_tai_san) + '</div>' +
+                            '<div class="fw-bold text-dark fs-6">' + thoatHtml(ts.ten_tai_san) + '</div>' +
+                            '<div class="text-muted small">' + thoatHtml(ts.ten_loai || '') + (ts.ten_phong_truc ? ' · ' + thoatHtml(ts.ten_phong_truc) : '') + '</div>' +
+                        '</div>' +
+                        '<span class="huy-hieu ' + tt[1] + '">' + thoatHtml(tt[0]) + '</span>' +
+                    '</div>' +
+                    '<div class="d-grid gap-2 mt-3" style="grid-template-columns: repeat(2, minmax(0, 1fr));">' + cacNut + '</div>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp mã khác</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'PHIEU_MUON' && json.du_lieu) {
+                const pm = json.du_lieu;
+                const urlCt = lopPhu.getAttribute('data-url-chi-tiet-pm') + '?id=' + encodeURIComponent(pm.id);
+                const urlTra = lopPhu.getAttribute('data-url-tra') + '?ma_phieu=' + encodeURIComponent(pm.ma_phieu_muon || pm.ma_phieu || ma);
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                        '<div class="text-primary fw-bold small">PHIẾU MƯỢN</div>' +
+                        '<div class="fw-bold text-dark fs-6">' + thoatHtml(pm.ma_phieu_muon || pm.ma_phieu || ma) + '</div>' +
+                        '<div class="text-muted small">Người mượn: ' + thoatHtml(pm.ten_nguoi_muon || '---') + '</div>' +
+                    '</div>' +
+                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">' +
+                        (coQuyenMuon ? '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>' : '') +
+                        '<a href="' + urlCt + '" class="btn btn-phu">Xem chi tiết</a>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'DIEU_CHUYEN' && json.du_lieu) {
+                const dc = json.du_lieu;
+                const urlCt = lopPhu.getAttribute('data-url-chi-tiet-dc') + '?id=' + encodeURIComponent(dc.id);
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                        '<div class="text-primary fw-bold small">PHIẾU ĐIỀU CHUYỂN</div>' +
+                        '<div class="fw-bold text-dark fs-6">' + thoatHtml(dc.ma_dieu_chuyen || ma) + '</div>' +
+                    '</div>' +
+                    '<a href="' + urlCt + '" class="btn btn-chinh w-100">Xem chi tiết phiếu</a>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            noiDungSheet.innerHTML =
+                '<div class="alert alert-info mb-3">Đã quét mã: <strong>' + thoatHtml(ma) + '</strong></div>' +
+                '<button type="button" class="btn btn-chinh w-100" id="btnQuetTiepSheet">Quét tiếp</button>';
+            ganNutQuetTiep();
+        }
+
+        btnMo.addEventListener('click', function () {
+            lopPhu.classList.remove('d-none');
+            if (sheet) sheet.classList.add('d-none');
+            batCamera();
+        });
+
+        if (btnDong) {
+            btnDong.addEventListener('click', dongTrinhQuet);
+        }
+
+        if (btnFlash) {
+            btnFlash.addEventListener('click', async function () {
+                if (!stream) return;
+                const track = stream.getVideoTracks()[0];
+                if (!track || typeof track.applyConstraints !== 'function') return;
+                try {
+                    denFlashBat = !denFlashBat;
+                    await track.applyConstraints({ advanced: [{ torch: denFlashBat }] });
+                    btnFlash.setAttribute('aria-pressed', denFlashBat ? 'true' : 'false');
+                } catch (e) {
+                    denFlashBat = false;
+                }
+            });
+        }
+
+        if (formThuCong && inputThuCong) {
+            formThuCong.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const ma = inputThuCong.value.trim();
+                if (!ma) return;
+                dangQuet = false;
+                traCuuMaQr(ma);
+            });
+        }
+    }
+
+    // 3. Chuyển bảng danh sách sang danh sách thẻ trên mobile bằng data-label tự động
+    function chuanHoaBangMobile() {
+        const cacBang = document.querySelectorAll('main.noi-dung-chinh table.bang-du-lieu, main.noi-dung-chinh .the-danh-sach-tai-san-cuon table, main.noi-dung-chinh table.ct-bang-gan-day');
+        cacBang.forEach(function (tbl) {
+            if (tbl.classList.contains('bb-bang') || tbl.closest('.bien-ban-hanh-chinh')) return;
+            const headers = Array.from(tbl.querySelectorAll('thead th')).map(function (th) {
+                return (th.textContent || '').replace(/\s+/g, ' ').trim();
+            });
+            if (headers.length < 3) return;
+            tbl.classList.add('bang-the-mobile');
+
+            tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+                const cells = Array.from(tr.children);
+                if (cells.length === 1 && cells[0].hasAttribute('colspan')) return;
+                let daGanChinh = false;
+                cells.forEach(function (td, idx) {
+                    const nhan = headers[idx] || '';
+                    const nhanLower = nhan.toLowerCase();
+                    if (td.querySelector('input[type="checkbox"]') && nhan === '') {
+                        td.classList.add('td-an-mobile');
+                        return;
+                    }
+                    if (nhanLower === 'stt') {
+                        td.classList.add('td-an-mobile');
+                        return;
+                    }
+                    if (nhanLower.includes('tên tài sản') || nhanLower.includes('tên thiết bị') || td.querySelector('img')) {
+                        td.classList.add('td-ten-thiet-bi-mobile');
+                        return;
+                    }
+                    if (!daGanChinh && (nhanLower.includes('mã') || nhanLower.includes('đợt') || nhanLower.includes('người mượn') || nhanLower.includes('tên'))) {
+                        td.classList.add('td-chinh-mobile');
+                        daGanChinh = true;
+                        return;
+                    }
+                    if (nhanLower.includes('thao tác') || nhanLower.includes('hành động') || idx === cells.length - 1 && td.querySelector('a.btn, button.btn, a.btn-vien-thuoc')) {
+                        td.classList.add('td-hanh-dong-mobile');
+                        return;
+                    }
+                    if (nhan) {
+                        td.setAttribute('data-label', nhan);
+                    }
+                });
+            });
+        });
+    }
+
+    // 4. Gom bộ lọc danh sách vào nút "Lọc" mở bottom sheet trên mobile (< 768px)
+    function khoiTaoBoLocMobile() {
+        const mq = window.matchMedia('(max-width: 767.98px)');
+        const cacFormLoc = Array.from(document.querySelectorAll('main.noi-dung-chinh form[method="GET"], main.noi-dung-chinh form:not([method])')).filter(function (f) {
+            const coTim = f.querySelector('input[name="tu_khoa"], input[name="q"], input[type="search"]');
+            const coLocThem = f.querySelectorAll('select, input[type="date"]').length > 0;
+            return Boolean(coTim && coLocThem);
+        });
+        if (cacFormLoc.length === 0) return;
+
+        cacFormLoc.forEach(function (form) {
+            if (form.dataset.daGanLocMob === '1') return;
+            form.dataset.daGanLocMob = '1';
+
+            const inputTim = form.querySelector('input[name="tu_khoa"], input[name="q"], input[type="search"]');
+            const cotTim = inputTim ? (inputTim.closest('[class*="col-"]') || inputTim.parentElement) : null;
+            if (!cotTim) return;
+
+            const cacTruongPhu = Array.from(form.querySelectorAll('select, input[type="date"]'));
+            let soDangLoc = 0;
+            cacTruongPhu.forEach(function (el) {
+                if (el.value && el.value.trim() !== '') soDangLoc++;
+            });
+
+            const thanhMob = document.createElement('div');
+            thanhMob.className = 'thanh-loc-mob-gom d-md-none';
+
+            const inputSao = document.createElement('input');
+            inputSao.type = 'search';
+            inputSao.className = 'form-control o-tim-mob-chinh';
+            inputSao.placeholder = inputTim.placeholder || 'Tìm kiếm...';
+            inputSao.value = inputTim.value || '';
+            inputSao.setAttribute('aria-label', 'Tìm kiếm nhanh');
+
+            let timerTim = null;
+            inputSao.addEventListener('input', function () {
+                inputTim.value = inputSao.value;
+            });
+            inputSao.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(timerTim);
+                    form.submit();
+                }
+            });
+
+            const btnLoc = document.createElement('button');
+            btnLoc.type = 'button';
+            btnLoc.className = 'btn btn-phu nut-mo-loc-mob';
+            btnLoc.innerHTML = '<span>Lọc' + (soDangLoc > 0 ? ' (' + soDangLoc + ')' : '') + '</span>';
+
+            thanhMob.appendChild(inputSao);
+            thanhMob.appendChild(btnLoc);
+            form.parentNode.insertBefore(thanhMob, form);
+
+            // Tạo bottom sheet lọc
+            const overlay = document.createElement('div');
+            overlay.className = 'bo-loc-sheet-overlay d-none';
+            const sheet = document.createElement('div');
+            sheet.className = 'bo-loc-sheet';
+            sheet.innerHTML =
+                '<div class="qr-mob-sheet-tay-nam"></div>' +
+                '<div class="d-flex justify-content-between align-items-center mb-3">' +
+                    '<h3 class="h6 fw-bold mb-0">Bộ lọc danh sách</h3>' +
+                    '<button type="button" class="btn-close" aria-label="Đóng bộ lọc"></button>' +
+                '</div>' +
+                '<div class="bo-loc-sheet-than"></div>';
+            overlay.appendChild(sheet);
+            document.body.appendChild(overlay);
+
+            const thanSheet = sheet.querySelector('.bo-loc-sheet-than');
+            const nutDongSheet = sheet.querySelector('.btn-close');
+            const neoGoc = document.createComment('vi-tri-form-loc-goc');
+            form.parentNode.insertBefore(neoGoc, form);
+
+            function capNhatHienThiForm() {
+                if (mq.matches) {
+                    if (!overlay.classList.contains('d-none')) return;
+                    form.classList.add('d-none');
+                } else {
+                    if (form.parentNode !== neoGoc.parentNode) {
+                        neoGoc.parentNode.insertBefore(form, neoGoc.nextSibling);
+                    }
+                    form.classList.remove('d-none');
+                    overlay.classList.add('d-none');
+                }
+            }
+
+            btnLoc.addEventListener('click', function () {
+                form.classList.remove('d-none');
+                thanSheet.appendChild(form);
+                overlay.classList.remove('d-none');
+            });
+
+            function dongSheetLoc() {
+                overlay.classList.add('d-none');
+                if (mq.matches) {
+                    neoGoc.parentNode.insertBefore(form, neoGoc.nextSibling);
+                    form.classList.add('d-none');
+                }
+            }
+
+            nutDongSheet.addEventListener('click', dongSheetLoc);
+            overlay.addEventListener('click', function (e) {
+                if (e.target === overlay) dongSheetLoc();
+            });
+
+            capNhatHienThiForm();
+            mq.addEventListener('change', capNhatHienThiForm);
+        });
+    }
+
+    // 5. Tối ưu inputmode & nút Lưu dính đáy cho form trên mobile
+    function toiUuFormMobile() {
+        document.querySelectorAll('input[name*="dien_thoai"], input[name*="sdt"], input[type="tel"]').forEach(function (inp) {
+            if (!inp.getAttribute('inputmode')) inp.setAttribute('inputmode', 'tel');
+        });
+        document.querySelectorAll('input[type="number"]').forEach(function (inp) {
+            if (!inp.getAttribute('inputmode')) inp.setAttribute('inputmode', 'numeric');
+        });
+
+        document.querySelectorAll('main.noi-dung-chinh form[method="POST"]').forEach(function (form) {
+            if (form.closest('table') || form.closest('.modal')) return;
+            const nutGui = form.querySelector('button[type="submit"]');
+            if (!nutGui) return;
+            const khoiNut = nutGui.closest('.d-flex, .card-footer, .hanh-dong-form');
+            if (khoiNut && !khoiNut.classList.contains('nut-luu-dinh-mobile')) {
+                khoiNut.classList.add('nut-luu-dinh-mobile');
+            }
+        });
+    }
+
+    // 6. Đồng bộ bộ đếm kiểm kê nổi trên mobile khi quét liên tục
+    function dongBoBoDemKiemKeMobile() {
+        const kpiDa = document.getElementById('kpiDaKiem');
+        const kpiTong = document.getElementById('kpiPhaiKiem');
+        const mobDa = document.getElementById('kkMobDaKiem');
+        const mobTong = document.getElementById('kkMobTongKiem');
+        const thanh = document.getElementById('kkMobTienDoThanh');
+        if (!kpiDa || !kpiTong || !mobDa || !mobTong) return;
+
+        function capNhat() {
+            const da = parseInt((kpiDa.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
+            const tong = parseInt((kpiTong.textContent || '0').replace(/[^\d]/g, ''), 10) || 0;
+            mobDa.textContent = String(da);
+            mobTong.textContent = String(tong);
+            if (thanh) {
+                const pt = tong > 0 ? Math.min(100, Math.round((da / tong) * 100)) : 0;
+                thanh.style.width = pt + '%';
+            }
+        }
+
+        const obs = new MutationObserver(capNhat);
+        obs.observe(kpiDa, { childList: true, characterData: true, subtree: true });
+        obs.observe(kpiTong, { childList: true, characterData: true, subtree: true });
+        capNhat();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        khoiTaoNutThemBottomNav();
+        khoiTaoQuetQrMobile();
+        chuanHoaBangMobile();
+        khoiTaoBoLocMobile();
+        toiUuFormMobile();
+        dongBoBoDemKiemKeMobile();
+    });
+})();

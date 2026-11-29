@@ -52,7 +52,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     <input type="hidden" name="tai_san_id" id="inputTaiSanId" value="<?= (int)$duLieu['tai_san_id'] ?>">
 
                     <div class="mb-3">
-                        <label class="nhan-truong">Thiết bị gặp sự cố <span class="text-danger">*</span></label>
+                        <label class="nhan-truong">Thiết bị gặp sự cố</label>
                         
                         <div id="theThietBiChon" class="<?= $taiSanChon ? '' : 'd-none' ?> p-3 bg-light rounded border mb-2">
                             <div class="d-flex justify-content-between align-items-start gap-3">
@@ -113,43 +113,40 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     </div>
 
                     <div class="mb-4">
-                        <label class="nhan-truong">Phân loại sự cố <span class="text-danger">*</span></label>
+                        <label class="nhan-truong">Phân loại sự cố</label>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <div class="p-3 border rounded h-100 <?= ($duLieu['loai_su_co'] === 'HU_HONG') ? 'bg-danger bg-opacity-10 border-danger' : 'bg-light' ?>">
-                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiHuHong" 
+                                <label class="the-loai-sc h-100" for="loaiHuHong">
+                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiHuHong"
                                            value="HU_HONG" <?= ($duLieu['loai_su_co'] === 'HU_HONG') ? 'checked' : '' ?>>
-                                    <label class="form-check-label fw-bold d-block text-danger mt-1" for="loaiHuHong">
+                                    <span class="form-check-label fw-bold d-block text-danger mt-1">
                                         Hư hỏng / Lỗi
-                                    </label>
-                                    
-                                </div>
+                                    </span>
+                                </label>
                             </div>
                             <div class="col-md-4">
-                                <div class="p-3 border rounded h-100 <?= ($duLieu['loai_su_co'] === 'MAT') ? 'bg-danger bg-opacity-10 border-danger' : 'bg-light' ?>">
-                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiMat" 
+                                <label class="the-loai-sc h-100" for="loaiMat">
+                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiMat"
                                            value="MAT" <?= ($duLieu['loai_su_co'] === 'MAT') ? 'checked' : '' ?>>
-                                    <label class="form-check-label fw-bold d-block text-dark mt-1" for="loaiMat">
+                                    <span class="form-check-label fw-bold d-block text-dark mt-1">
                                         Mất / Thất lạc
-                                    </label>
-                                    
-                                </div>
+                                    </span>
+                                </label>
                             </div>
                             <div class="col-md-4">
-                                <div class="p-3 border rounded h-100 <?= ($duLieu['loai_su_co'] === 'SAI_VI_TRI') ? 'bg-danger bg-opacity-10 border-danger' : 'bg-light' ?>">
-                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiSaiViTri" 
+                                <label class="the-loai-sc h-100" for="loaiSaiViTri">
+                                    <input class="form-check-input" type="radio" name="loai_su_co" id="loaiSaiViTri"
                                            value="SAI_VI_TRI" <?= ($duLieu['loai_su_co'] === 'SAI_VI_TRI') ? 'checked' : '' ?>>
-                                    <label class="form-check-label fw-bold d-block text-warning-emphasis mt-1" for="loaiSaiViTri">
+                                    <span class="form-check-label fw-bold d-block text-warning-emphasis mt-1">
                                         Sai vị trí phòng
-                                    </label>
-                                    
-                                </div>
+                                    </span>
+                                </label>
                             </div>
                         </div>
                     </div>
 
                     <div class="mb-4">
-                        <label class="nhan-truong">Mô tả hiện trạng sự cố <span class="text-danger">*</span></label>
+                        <label class="nhan-truong">Mô tả hiện trạng sự cố</label>
                         <textarea name="mo_ta" id="txtMoTa" class="o-nhap" rows="4" required maxlength="2000"
                                   placeholder="Mô tả cụ thể biểu hiện lỗi, nguyên nhân nghi ngờ hoặc tình trạng thực tế phát hiện..."><?= e($duLieu['mo_ta']) ?></textarea>
                     </div>

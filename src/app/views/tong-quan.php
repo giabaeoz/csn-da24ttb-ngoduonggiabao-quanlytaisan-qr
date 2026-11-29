@@ -22,29 +22,65 @@ $tieuDeTrang = 'Tổng quan';
 require __DIR__ . '/layout/dau-trang.php';
 
 $tenCanBo = (string)($nguoiDung['ho_ten'] ?? 'Nhân viên phòng trực');
-$ngayHienTaiStr = date('d/m/Y');
+$nowVn = new DateTime('now', new DateTimeZone('Asia/Ho_Chi_Minh'));
+$gioHienTai = (int)$nowVn->format('G');
+if ($gioHienTai >= 5 && $gioHienTai < 11) {
+    $loiChaoBuoi = 'Chào buổi sáng';
+} elseif ($gioHienTai >= 11 && $gioHienTai < 14) {
+    $loiChaoBuoi = 'Chào buổi trưa';
+} elseif ($gioHienTai >= 14 && $gioHienTai < 18) {
+    $loiChaoBuoi = 'Chào buổi chiều';
+} else {
+    $loiChaoBuoi = 'Chào buổi tối';
+}
+$tenThuVn = [
+    1 => 'Thứ Hai',
+    2 => 'Thứ Ba',
+    3 => 'Thứ Tư',
+    4 => 'Thứ Năm',
+    5 => 'Thứ Sáu',
+    6 => 'Thứ Bảy',
+    7 => 'Chủ Nhật',
+][(int)$nowVn->format('N')] ?? '';
+$ngayHienTaiStr = $tenThuVn . ', ngày ' . $nowVn->format('d/m/Y');
 ?>
 
-<div class="thanh-cong-cu-trang align-items-start mb-4">
+<div class="thanh-cong-cu-trang align-items-center mb-4">
     <div>
         <h1 class="tieu-de-trang">Tổng quan</h1>
-        <div class="mo-ta-phu">Tình hình tài sản và mượn - trả tại phòng trực.</div>
     </div>
 
     <div class="d-flex align-items-center flex-wrap gap-3 mt-2 mt-md-0">
         <div class="text-md-end">
-            <div class="fw-semibold text-dark small">Xin chào "<?= e($tenCanBo) ?>"</div>
-            <div class="mo-ta-phu chu-nho-11">Hôm nay ngày <?= e($ngayHienTaiStr) ?></div>
+            <div class="fs-5 fw-bold text-dark lh-sm">
+                <?= e($loiChaoBuoi) ?>, <?= e($tenCanBo) ?>!
+            </div>
+            <div class="text-muted small mt-1"><?= e($ngayHienTaiStr) ?></div>
         </div>
     </div>
 </div>
 
+<?php
+$duongDanVideoBn = dirname(__DIR__, 2) . '/assets/images/banner-he-thong-loop.mp4';
+$duongDanPosterBn = dirname(__DIR__, 2) . '/assets/images/banner-he-thong.png';
+?>
 <div class="banner-tong-quan mb-4">
-    <img src="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime(dirname(__DIR__, 2) . '/assets/images/banner-he-thong.png')) ?>" alt="Quản lý thiết bị theo QR" class="img-fluid w-100 rounded-3">
+    <video class="w-100 d-block rounded-3"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+        poster="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime($duongDanPosterBn)) ?>"
+        aria-label="Banner hệ thống quản lý tài sản bằng mã QR">
+        <source src="<?= url('assets/images/banner-he-thong-loop.mp4?v=' . @filemtime($duongDanVideoBn)) ?>" type="video/mp4">
+        <img src="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime($duongDanPosterBn)) ?>" alt="Hệ thống quản lý tài sản bằng mã QR" class="img-fluid w-100 d-block">
+    </video>
 </div>
 
 <?php
-$laAdmin = (($nguoiDung['vai_tro'] ?? '') === 'QUAN_TRI');
+$laAdmin = in_array(($nguoiDung['vai_tro'] ?? ''), ['QUAN_TRI', 'QUAN_LY'], true);
+$laQuanLy = (($nguoiDung['vai_tro'] ?? '') === 'QUAN_LY');
 $laNhanVien = (($nguoiDung['vai_tro'] ?? '') === 'NHAN_VIEN');
 ?>
 <div class="row g-3 mb-4">
@@ -70,8 +106,8 @@ $laNhanVien = (($nguoiDung['vai_tro'] ?? '') === 'NHAN_VIEN');
                     <?= icon('user-cog') ?>
                 </div>
                 <div>
-                    <div class="so-lieu"><?= sprintf('%02d', $soLieu['tong_tai_khoan'] ?? 0) ?></div>
-                    <div class="nhan-so-lieu">Tổng tài khoản</div>
+                    <div class="so-lieu"><?= sprintf('%02d', $laQuanLy ? ($soLieu['tong_nhan_vien'] ?? 0) : ($soLieu['tong_tai_khoan'] ?? 0)) ?></div>
+                    <div class="nhan-so-lieu"><?= $laQuanLy ? 'Tổng nhân viên' : 'Tổng tài khoản' ?></div>
                 </div>
                 <div class="bieu-tuong-mo-bg" aria-hidden="true">
                     <?= icon('user-cog') ?>

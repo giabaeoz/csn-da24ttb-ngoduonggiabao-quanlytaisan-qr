@@ -23,8 +23,9 @@ $boLoc = [
     'den_ngay'         => trim((string)($_GET['den_ngay'] ?? '')),
 ];
 
-// Nếu không phải QUAN_TRI, giới hạn trong phạm vi phòng trực của mình
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) {
+// Nếu không phải QUAN_TRI / QUAN_LY, giới hạn trong phạm vi phòng trực của mình
+$laToanTruong = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
+if (!$laToanTruong && $phongTrucId > 0) {
     $boLoc['phong_truc_id'] = $phongTrucId;
 }
 
@@ -37,7 +38,7 @@ $tongSo = $ketQua['tong_so'];
 $tongTrang = $ketQua['tong_trang'];
 
 // Danh sách phòng học để đổ vào combobox lọc (theo phạm vi phòng trực)
-$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) ? $phongTrucId : null;
+$phongTrucPhamVi = (!$laToanTruong && $phongTrucId > 0) ? $phongTrucId : null;
 $danhSachPhongHoc = phong_hoc_danh_sach_tat_ca($phongTrucPhamVi);
 
 $tieuDeTrang = 'Điều chuyển thiết bị';

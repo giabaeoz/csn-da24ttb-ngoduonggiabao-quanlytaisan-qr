@@ -168,7 +168,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <div class="modal-body p-4">
                 <div class="mb-3">
                     <label for="modal_ma" class="nhan-truong">
-                        Mã phòng trực <span class="text-danger">*</span>
+                        Mã phòng trực
                     </label>
                     <input type="text" class="o-nhap text-uppercase" id="modal_ma" name="ma_phong_truc" placeholder="Ví dụ: D6, B2" required>
                     
@@ -176,7 +176,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
                 <div class="mb-3">
                     <label for="modal_ten" class="nhan-truong">
-                        Tên phòng trực <span class="text-danger">*</span>
+                        Tên phòng trực
                     </label>
                     <input type="text" class="o-nhap" id="modal_ten" name="ten_phong_truc" placeholder="Ví dụ: Phòng trực thiết bị D6" required>
                 </div>

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Bộ điều khiển Danh sách Tài sản / Thiết bị (Asset List Controller).
  */
@@ -45,9 +46,8 @@ $tinhTrang = trim((string)($_GET['tinh_trang'] ?? ''));
 $trangThai = trim((string)($_GET['trang_thai'] ?? ''));
 $trang = doc_so_nguyen('trang', 1, $_GET);
 
-// Nếu không phải Quản trị viên (QUAN_TRI) và tài khoản được phân công phòng trực cụ thể (QUAN_LY hoặc NHAN_VIEN),
-// cố định xem theo phạm vi phòng trực của mình
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) {
+// Nếu là Nhân viên phòng trực, cố định xem theo phạm vi phòng trực của mình; Quản trị & Quản lý xem toàn trường
+if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) {
     $phongTrucId = (int)$nguoiDung['phong_truc_id'];
 }
 
@@ -74,4 +74,3 @@ $danhSachPhongTruc = phong_truc_danh_sach(true);
 $thongKe = tai_san_thong_ke_nhanh($phongTrucId > 0 ? $phongTrucId : null);
 
 require dirname(__DIR__) . '/app/views/tai-san/danh-sach.php';
-

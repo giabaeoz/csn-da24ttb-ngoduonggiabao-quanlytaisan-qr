@@ -22,12 +22,18 @@ if (!function_exists('icon')) {
      */
     function icon(string $ten, string $lop = ''): string
     {
+        static $spriteUrl = null;
+        if ($spriteUrl === null) {
+            $duongDanSprite = dirname(__DIR__, 3) . '/assets/icons/sprite.svg';
+            $phienBan = @filemtime($duongDanSprite) ?: 1;
+            $spriteUrl = url('assets/icons/sprite.svg?v=' . $phienBan);
+        }
         $tenAnToan = preg_replace('/[^a-z0-9\-]/i', '', $ten) ?? '';
         $lopDayDu = trim('bieu-tuong ' . $lop);
         return sprintf(
             '<svg class="%s" aria-hidden="true" focusable="false"><use href="%s#%s"/></svg>',
             e($lopDayDu),
-            e(url('assets/icons/sprite.svg')),
+            e($spriteUrl),
             e($tenAnToan)
         );
     }

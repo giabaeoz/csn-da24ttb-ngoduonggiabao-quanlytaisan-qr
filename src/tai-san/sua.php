@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Bộ điều khiển Chỉnh sửa Tài sản / Thiết bị.
  */
@@ -20,8 +21,8 @@ if ($taiSan === null) {
     phan_hoi_loi_404('Không tìm thấy tài sản yêu cầu chỉnh sửa.');
 }
 
-// Kiểm tra thẩm quyền quản lý tài sản theo phòng trực
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) {
+// Kiểm tra thẩm quyền quản lý tài sản theo phòng trực (Quản trị & Quản lý quản lý toàn trường)
+if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) {
     if ((int)$taiSan['phong_truc_id'] !== (int)$nguoiDung['phong_truc_id']) {
         phan_hoi_loi_403('Bạn chỉ có quyền quản lý và chỉnh sửa tài sản thuộc phòng trực của mình.');
     }
@@ -96,10 +97,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Lấy danh mục phục vụ chọn lựa
 $danhSachLoai = loai_tai_san_danh_sach(true);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
-$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) ? (int)$nguoiDung['phong_truc_id'] : null;
+$phongTrucPhamVi = (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) ? (int)$nguoiDung['phong_truc_id'] : null;
 $danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucPhamVi);
 
 $laThemMoi = false;
 $tieuDeTrang = 'Chỉnh sửa tài sản: ' . ($taiSan['ma_tai_san'] ?? '');
 require dirname(__DIR__) . '/app/views/tai-san/form.php';
-

@@ -87,6 +87,43 @@ function url(string $duongDan = ''): string {
 }
 
 /**
+ * Xác định đường dẫn "Quay lại" an toàn (ưu tiên tham số quay_lai hoặc trang nguồn cùng tên miền, ví dụ Tra cứu thống kê).
+ *
+ * @param string $macDinh Đường dẫn mặc định tương đối (ví dụ: 'muon-tra/index.php')
+ * @return string Đường dẫn hoàn chỉnh để quay lại
+ */
+function url_quay_lai(string $macDinh): string {
+    $quayLai = trim((string)($_GET['quay_lai'] ?? ''));
+    if ($quayLai !== '' && str_starts_with($quayLai, '/') && !str_starts_with($quayLai, '//') && !preg_match('/[\r\n]/', $quayLai)) {
+        return $quayLai;
+    }
+
+    $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+    if ($referer !== '') {
+        $refParts = parse_url($referer);
+        $hostHienTai = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $hostRef = strtolower((string)($refParts['host'] ?? ''));
+        if (!empty($refParts['port'])) {
+            $hostRef .= ':' . $refParts['port'];
+        }
+        $pathRef = (string)($refParts['path'] ?? '');
+        $pathHienTai = (string)parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+
+        if (
+            $hostRef !== '' &&
+            $hostRef === $hostHienTai &&
+            $pathRef !== '' &&
+            $pathRef !== $pathHienTai &&
+            preg_match('~/(thong-ke|muon-tra|dieu-chuyen|kiem-ke|su-co|tai-san|nguoi-muon)/index\.php$|/index\.php$~i', $pathRef)
+        ) {
+            return $pathRef . (!empty($refParts['query']) ? '?' . $refParts['query'] : '');
+        }
+    }
+
+    return url($macDinh);
+}
+
+/**
  * Chuyển hướng trình duyệt đến một URL khác và dừng thực thi script.
  *
  * @param string $duongDan URL cần chuyển hướng tới

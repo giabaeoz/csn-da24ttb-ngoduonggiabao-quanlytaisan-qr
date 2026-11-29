@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Tìm kiếm lọc (giới hạn phạm vi phòng trực nếu không phải Quản trị viên)
 $tuKhoa = trim((string)($_GET['q'] ?? ''));
 $nguoiDungPh = nguoi_dung_hien_tai();
-$phongTrucPhamVi = ($nguoiDungPh && $nguoiDungPh['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDungPh['phong_truc_id']))
+$phongTrucPhamVi = ($nguoiDungPh && !in_array($nguoiDungPh['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDungPh['phong_truc_id']))
     ? (int)$nguoiDungPh['phong_truc_id']
     : null;
 $danhSachPhongHoc = phong_hoc_danh_sach(false, $tuKhoa !== '' ? $tuKhoa : null, $phongTrucPhamVi);

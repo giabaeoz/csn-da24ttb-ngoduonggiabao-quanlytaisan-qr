@@ -35,11 +35,7 @@ $laGiangVien = ($nguoiMuon['loai_nguoi_muon'] ?? '') === 'GIANG_VIEN';
         <h1 class="tieu-de-trang mb-0">Hồ sơ người mượn: <?= e($nguoiMuon['ho_ten']) ?></h1>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="<?= url('nguoi-muon/sua.php?id=' . (int)$nguoiMuon['id']) ?>" class="btn btn-phu">
-            <?= icon('pencil', 'bieu-tuong-sm') ?>
-            <span>Chỉnh sửa hồ sơ</span>
-        </a>
-        <a href="<?= url('nguoi-muon/index.php') ?>" class="btn btn-phu">
+        <a href="<?= e(url_quay_lai('nguoi-muon/index.php')) ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Quay lại</span>
         </a>
@@ -51,9 +47,9 @@ $laGiangVien = ($nguoiMuon['loai_nguoi_muon'] ?? '') === 'GIANG_VIEN';
         <!-- Hàng đầu: Thông tin định danh & Trạng thái -->
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 pb-3 border-bottom">
             <div class="d-flex align-items-center gap-3">
-                <div class="avatar-nguoi-muon rounded-3 text-white fw-bold d-flex align-items-center justify-content-center shadow-sm"
-                    style="width: 56px; height: 56px; font-size: 20px; background-color: var(--mau-chinh); flex-shrink: 0;">
-                    <?= e($chuVietTat) ?>
+                <div class="avatar-nguoi-muon rounded-3 text-white d-flex align-items-center justify-content-center shadow-sm"
+                    style="width: 56px; height: 56px; background-color: var(--mau-chinh); flex-shrink: 0;">
+                    <?= icon('user', 'bieu-tuong-lg') ?>
                 </div>
                 <div>
                     <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
@@ -152,6 +148,15 @@ $laGiangVien = ($nguoiMuon['loai_nguoi_muon'] ?? '') === 'GIANG_VIEN';
                 </div>
             </div>
         </div>
+
+        <?php if (co_quyen('quan_ly_nguoi_muon')): ?>
+            <div class="border-top pt-3 mt-3 d-flex justify-content-end">
+                <a href="<?= url('nguoi-muon/sua.php?id=' . (int)$nguoiMuon['id']) ?>" class="btn btn-phu">
+                    <?= icon('pencil', 'bieu-tuong-sm') ?>
+                    <span>Chỉnh sửa hồ sơ</span>
+                </a>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 

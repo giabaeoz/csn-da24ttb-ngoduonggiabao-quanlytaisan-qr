@@ -161,7 +161,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <div class="modal-body p-4">
                 <div class="mb-3">
                     <label for="modal_loai_ma" class="nhan-truong">
-                        Mã loại tài sản <span class="text-danger">*</span>
+                        Mã loại tài sản
                     </label>
                     <input type="text" class="o-nhap text-uppercase" id="modal_loai_ma" name="ma_loai" placeholder="Ví dụ: MC, RM, MIC, LOA, CAP, OD" required>
                     
@@ -169,7 +169,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
                 <div class="mb-3">
                     <label for="modal_loai_ten" class="nhan-truong">
-                        Tên chủng loại <span class="text-danger">*</span>
+                        Tên chủng loại
                     </label>
                     <input type="text" class="o-nhap" id="modal_loai_ten" name="ten_loai" placeholder="Ví dụ: Máy chiếu di động, Remote điều khiển" required>
                 </div>

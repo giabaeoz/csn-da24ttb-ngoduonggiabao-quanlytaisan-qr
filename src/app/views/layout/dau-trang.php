@@ -53,7 +53,7 @@ $chiTietNguoiDung = $nguoiDung ?? [];
 if ($nguoiDung !== null) {
     $dbDau = db();
     $dieuKienPtDau = '';
-    if (($nguoiDung['vai_tro'] ?? '') !== 'QUAN_TRI' && !empty($nguoiDung['phong_truc_id'])) {
+    if (!in_array(($nguoiDung['vai_tro'] ?? ''), ['QUAN_TRI', 'QUAN_LY'], true) && !empty($nguoiDung['phong_truc_id'])) {
         $ptIdDau = (int)$nguoiDung['phong_truc_id'];
         $dieuKienPtDau = " AND pm.phong_truc_id = $ptIdDau";
     }
@@ -76,7 +76,9 @@ if ($nguoiDung !== null) {
     }
 }
 $lichSuThongBao = function_exists('lay_lich_su_thong_bao') ? lay_lich_su_thong_bao() : [];
-$tongThongBaoChuong = count($lichSuThongBao) + ($coPhieuQuaHan ? 1 : 0);
+$soThongBaoChuaDoc = function_exists('lay_so_thong_bao_chua_doc')
+    ? lay_so_thong_bao_chua_doc($soPhieuQuaHan)
+    : (count($lichSuThongBao) + ($coPhieuQuaHan ? 1 : 0));
 
 // Danh sách chức năng hệ thống theo phân quyền để tìm kiếm nhanh trên Topbar
 $danhSachChucNangTimKiem = [];
@@ -144,6 +146,9 @@ if ($nguoiDung !== null) {
                         title="Mở menu điều hướng" aria-label="Mở menu điều hướng" aria-expanded="false">
                         <?= icon('menu', 'bieu-tuong') ?>
                     </button>
+                    <a href="<?= url('tong-quan.php') ?>" class="logo-topbar-mobile d-inline-flex d-md-none flex-shrink-0" aria-label="Trang chủ">
+                        <img src="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/images/logo-he-thong.png')) ?>" alt="QLTS QR" width="28" height="28">
+                    </a>
                     <button type="button" id="btnThuGonSidebar" class="nut-thu-gon-sidebar d-none d-lg-inline-flex"
                         title="Thu gọn / Mở rộng menu" aria-label="Thu gọn hoặc mở rộng menu">
                         <?= icon('menu', 'bieu-tuong') ?>
@@ -209,11 +214,13 @@ if ($nguoiDung !== null) {
                                 id="nutChuongThongBao"
                                 data-bs-toggle="dropdown"
                                 data-bs-auto-close="outside"
+                                data-so-qua-han="<?= (int)$soPhieuQuaHan ?>"
+                                data-api-thong-bao="<?= e(url('api/thong-bao.php')) ?>"
                                 aria-expanded="false"
                                 aria-label="Thông báo gần đây"
                                 title="Thông báo gần đây">
                                 <?= icon('bell', 'bieu-tuong') ?>
-                                <span class="cham-do-thong-bao <?= $tongThongBaoChuong > 0 ? '' : 'd-none' ?>" id="chamDoThongBao"></span>
+                                <span class="cham-do-thong-bao <?= $soThongBaoChuaDoc > 0 ? '' : 'd-none' ?>" id="chamDoThongBao" data-so-chua-doc="<?= (int)$soThongBaoChuaDoc ?>"><?= $soThongBaoChuaDoc > 99 ? '99+' : ($soThongBaoChuaDoc > 0 ? (int)$soThongBaoChuaDoc : '') ?></span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0 mt-2 hop-dropdown-thong-bao" aria-labelledby="nutChuongThongBao">
                                 <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light rounded-top">

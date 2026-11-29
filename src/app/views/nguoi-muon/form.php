@@ -67,7 +67,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <div class="row g-3 mb-3">
                 <div class="col-12 col-md-6">
                     <label for="ma_so_truong" class="nhan-truong">
-                        Mã số (MSSV / MSGV) <span class="text-danger">*</span>
+                        Mã số (MSSV / MSGV)
                     </label>
                     <input type="text" class="o-nhap" id="ma_so_truong" name="ma_so_truong"
                         value="<?= e($nguoiMuon['ma_so_truong'] ?? '') ?>"
@@ -77,7 +77,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
                 <div class="col-12 col-md-6">
                     <label for="ho_ten" class="nhan-truong">
-                        Họ và tên đầy đủ <span class="text-danger">*</span>
+                        Họ và tên đầy đủ
                     </label>
                     <input type="text" class="o-nhap" id="ho_ten" name="ho_ten"
                         value="<?= e($nguoiMuon['ho_ten'] ?? '') ?>"
@@ -88,20 +88,20 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
             <div class="row g-3 mb-3">
                 <div class="col-12 col-md-6">
                     <label class="nhan-truong">
-                        Đối tượng người mượn <span class="text-danger">*</span>
+                        Đối tượng người mượn
                     </label>
-                    <div class="d-flex gap-4 pt-2">
+                    <div class="d-flex gap-4 pt-2 nhom-radio-doi-tuong">
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="loai_nguoi_muon" id="loai_sv" value="SINH_VIEN"
                                 <?= ($nguoiMuon['loai_nguoi_muon'] ?? 'SINH_VIEN') === 'SINH_VIEN' ? 'checked' : '' ?>>
-                            <label class="form-check-label fw-semibold text-primary" for="loai_sv">
+                            <label class="form-check-label fw-semibold" for="loai_sv">
                                 Sinh viên
                             </label>
                         </div>
                         <div class="form-check">
                             <input class="form-check-input" type="radio" name="loai_nguoi_muon" id="loai_gv" value="GIANG_VIEN"
                                 <?= ($nguoiMuon['loai_nguoi_muon'] ?? '') === 'GIANG_VIEN' ? 'checked' : '' ?>>
-                            <label class="form-check-label fw-semibold text-secondary" for="loai_gv">
+                            <label class="form-check-label fw-semibold" for="loai_gv">
                                 Giảng viên
                             </label>
                         </div>

@@ -37,7 +37,7 @@ const BANG_QUYEN = [
     'xem_lich_su_muon_tra' => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
 
     // 6. Nghiệp vụ Điều chuyển tài sản
-    'tao_dieu_chuyen'     => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
+    'tao_dieu_chuyen'     => [VAI_TRO_QUAN_TRI, VAI_TRO_NHAN_VIEN],
     'xem_dieu_chuyen'     => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
 
     // 7. Nghiệp vụ Kiểm kê tài sản
@@ -49,7 +49,7 @@ const BANG_QUYEN = [
     // 8. Báo cáo sự cố tài sản
     'xem_su_co'           => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
     'ghi_nhan_su_co'      => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
-    'xu_ly_su_co'         => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY],
+    'xu_ly_su_co'         => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],
 
     // 9. Báo cáo thống kê & Tra cứu dữ liệu
     'xem_thong_ke'        => [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY, VAI_TRO_NHAN_VIEN],

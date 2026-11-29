@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Controller: Danh sách các sự cố tài sản và quản lý bảo trì/sửa chữa (G9).
  */
@@ -15,17 +16,19 @@ yeu_cau_mot_trong_cac_quyen(['xem_su_co', 'ghi_nhan_su_co', 'xu_ly_su_co']);
 $nguoiDung = nguoi_dung_hien_tai();
 $phongTrucId = (int)($nguoiDung['phong_truc_id'] ?? 0);
 
+$laToanTruong = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
+
 $boLoc = [
     'tu_khoa'      => trim((string)($_GET['tu_khoa'] ?? '')),
-    'phong_truc_id'=> doc_so_nguyen('phong_truc_id', $phongTrucId, $_GET),
+    'phong_truc_id' => doc_so_nguyen('phong_truc_id', $laToanTruong ? 0 : $phongTrucId, $_GET),
     'loai_su_co'   => trim((string)($_GET['loai_su_co'] ?? '')),
     'trang_thai'   => trim((string)($_GET['trang_thai'] ?? '')),
     'tu_ngay'      => trim((string)($_GET['tu_ngay'] ?? '')),
     'den_ngay'     => trim((string)($_GET['den_ngay'] ?? '')),
 ];
 
-// Nếu không phải Quản trị viên và có gán phòng trực, cố định lọc theo phòng trực của mình
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) {
+// Nếu là Nhân viên phòng trực, cố định lọc theo phòng trực của mình
+if (!$laToanTruong && $phongTrucId > 0) {
     $boLoc['phong_truc_id'] = $phongTrucId;
 }
 
@@ -42,4 +45,3 @@ $danhSachPhongTruc = phong_truc_danh_sach(true);
 
 $tieuDeTrang = 'Quản lý sự cố tài sản & bảo trì';
 require dirname(__DIR__) . '/app/views/su-co/danh-sach.php';
-

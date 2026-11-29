@@ -30,10 +30,16 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
         
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-        <a href="<?= url('su-co/index.php') ?>" class="btn btn-phu">
+        <a href="<?= e(url_quay_lai('su-co/index.php')) ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Quay lại</span>
         </a>
+        <?php if ($coQuyenXuLy && $suCo['trang_thai_tai_san'] !== 'DANG_MUON'): ?>
+            <button type="button" class="btn btn-phu" data-bs-toggle="modal" data-bs-target="#modalDoiTrangThai">
+                <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
+                <span>Đổi trạng thái thiết bị</span>
+            </button>
+        <?php endif; ?>
         <?php if (!$daXuLy && $coQuyenXuLy): ?>
             <?php if ($chuaXuLy): ?>
                 <form action="<?= url('su-co/chi-tiet.php?id=' . $suCo['id']) ?>" method="POST" class="d-inline">
@@ -161,6 +167,48 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
                 </div>
             </div>
         <?php endif; ?>
+
+        <div class="the-noi-dung mb-3">
+            <div class="the-noi-dung-dau d-flex justify-content-between align-items-center">
+                <h3 class="tieu-de-khoi mb-0">Lịch sử thay đổi trạng thái thiết bị</h3>
+                <span class="badge bg-light text-secondary border"><?= count($lichSuTrangThai ?? []) ?></span>
+            </div>
+            <div class="the-noi-dung-than p-0">
+                <?php if (empty($lichSuTrangThai)): ?>
+                    <div class="p-4 text-center text-muted small">Chưa có thay đổi trạng thái nào.</div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="bang-du-lieu mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Trạng thái</th>
+                                    <th>Tình trạng</th>
+                                    <th>Lý do</th>
+                                    <th>Người thực hiện</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($lichSuTrangThai as $ls): ?>
+                                    <tr>
+                                        <td class="text-nowrap small"><?= dinh_dang_ngay_gio($ls['tao_luc']) ?></td>
+                                        <td class="small text-nowrap">
+                                            <?= e(nhan_trang_thai_tai_san($ls['trang_thai_cu'])) ?> → <strong><?= e(nhan_trang_thai_tai_san($ls['trang_thai_moi'])) ?></strong>
+                                        </td>
+                                        <td class="small text-nowrap">
+                                            <?php $nhanTt = ['TOT' => 'Tốt', 'HU_HONG' => 'Hư hỏng', 'MAT' => 'Mất']; ?>
+                                            <?= e($nhanTt[$ls['tinh_trang_cu']] ?? $ls['tinh_trang_cu']) ?> → <strong><?= e($nhanTt[$ls['tinh_trang_moi']] ?? $ls['tinh_trang_moi']) ?></strong>
+                                        </td>
+                                        <td class="small"><?= e($ls['ghi_chu']) ?></td>
+                                        <td class="small text-nowrap"><?= e($ls['ho_ten']) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 
     <div class="col-12 col-lg-5">
@@ -214,6 +262,57 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
     </div>
 </div>
 
+<?php if ($coQuyenXuLy && $suCo['trang_thai_tai_san'] !== 'DANG_MUON'): ?>
+<div class="modal fade" id="modalDoiTrangThai" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">Đổi trạng thái thiết bị</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="<?= url('su-co/chi-tiet.php?id=' . $suCo['id']) ?>" method="POST">
+                <input type="hidden" name="csrf_token" value="<?= e(tao_csrf_token()) ?>">
+                <input type="hidden" name="hanh_dong" value="doi_trang_thai">
+                <div class="modal-body p-4">
+                    <div class="mo-ta-phu mb-3">
+                        Hiện tại: <strong><?= e(nhan_trang_thai_tai_san($suCo['trang_thai_tai_san'])) ?></strong>
+                        / <?= $suCo['tinh_trang_tai_san'] === 'TOT' ? 'Tốt' : ($suCo['tinh_trang_tai_san'] === 'MAT' ? 'Mất' : 'Hư hỏng') ?>.
+                        Mọi thay đổi sẽ được lưu vào lịch sử.
+                    </div>
+                    <div class="mb-3">
+                        <label class="nhan-truong">Trạng thái mới</label>
+                        <select name="trang_thai_tai_san" class="o-nhap" required>
+                            <?php foreach (['SAN_SANG', 'BAO_TRI', 'NGUNG_SU_DUNG'] as $tt): ?>
+                                <option value="<?= $tt ?>" <?= $suCo['trang_thai_tai_san'] === $tt ? 'selected' : '' ?>><?= e(nhan_trang_thai_tai_san($tt)) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="nhan-truong">Tình trạng mới</label>
+                        <select name="tinh_trang_tai_san" class="o-nhap" required>
+                            <option value="TOT" <?= $suCo['tinh_trang_tai_san'] === 'TOT' ? 'selected' : '' ?>>Tốt</option>
+                            <option value="HU_HONG" <?= $suCo['tinh_trang_tai_san'] === 'HU_HONG' ? 'selected' : '' ?>>Hư hỏng</option>
+                            <option value="MAT" <?= $suCo['tinh_trang_tai_san'] === 'MAT' ? 'selected' : '' ?>>Mất</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="nhan-truong">Lý do thay đổi</label>
+                        <textarea name="ghi_chu" class="o-nhap" rows="3" required maxlength="500" placeholder="Vd: Gửi bảo hành ngày..., chờ linh kiện..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-phu" data-bs-dismiss="modal"><span>Đóng</span></button>
+                    <button type="submit" class="btn btn-chinh">
+                        <?= icon('save', 'bieu-tuong-sm') ?>
+                        <span>Lưu thay đổi</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?php if (!$daXuLy && $coQuyenXuLy): ?>
 <div class="modal fade" id="modalHoanTatXuLy" tabindex="-1" aria-labelledby="modalHoanTatXuLyLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -233,24 +332,75 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
                         Ghi nhận chi tiết kết quả sửa chữa, giải trình hoặc thay thế linh kiện cho thiết bị <strong><?= e($suCo['ten_tai_san']) ?></strong>.
                     </div>
 
+                    <?php
+                    $hinhThucTheoLoai = [
+                        'HU_HONG' => [
+                            'SUA_TAI_CHO'    => ['Sửa chữa tại chỗ', 'SAN_SANG', 'TOT'],
+                            'THAY_LINH_KIEN' => ['Thay thế linh kiện', 'SAN_SANG', 'TOT'],
+                            'BAO_HANH'       => ['Gửi bảo hành / sửa chữa bên ngoài (chờ nhận lại)', 'BAO_TRI', 'HU_HONG'],
+                            'DE_NGHI_THANH_LY' => ['Hỏng hoàn toàn - đề nghị thanh lý', 'NGUNG_SU_DUNG', 'HU_HONG'],
+                        ],
+                        'MAT' => [
+                            'TIM_THAY'       => ['Đã tìm thấy thiết bị', 'SAN_SANG', 'TOT'],
+                            'XAC_NHAN_MAT'   => ['Xác nhận mất vĩnh viễn (lập biên bản / đề nghị bồi thường)', 'NGUNG_SU_DUNG', 'HU_HONG'],
+                        ],
+                        'SAI_VI_TRI' => [
+                            'DIEU_CHUYEN_LAI' => ['Đã điều chuyển về đúng vị trí', 'SAN_SANG', 'TOT'],
+                            'CAP_NHAT_VI_TRI' => ['Xác nhận vị trí mới hợp lệ, cập nhật hồ sơ', 'SAN_SANG', 'TOT'],
+                        ],
+                    ];
+                    $dsHinhThuc = $hinhThucTheoLoai[$suCo['loai_su_co']] ?? $hinhThucTheoLoai['HU_HONG'];
+                    $laHuHong = ($suCo['loai_su_co'] === 'HU_HONG');
+                    ?>
+                    <div class="p-3 bg-light rounded border mb-3 small">
+                        <strong>Sự cố ban đầu:</strong> <?= e($suCo['mo_ta']) ?>
+                    </div>
+
                     <div class="mb-3">
-                        <label class="nhan-truong">Chi tiết kết quả xử lý / Khắc phục <span class="text-danger">*</span></label>
-                        <textarea name="ket_qua_xu_ly" class="o-nhap" rows="4" required maxlength="2000"
-                                  placeholder="Mô tả cụ thể: Đã thay bóng đèn máy chiếu mới, đã hàn lại cổng cáp HDMI, đã tìm thấy thiết bị tại phòng B201, hoặc đề nghị thanh lý do hỏng hoàn toàn..."></textarea>
+                        <label class="nhan-truong">Hình thức xử lý</label>
+                        <select name="hinh_thuc_xu_ly" id="hinhThucXuLy" class="o-nhap" required>
+                            <?php foreach ($dsHinhThuc as $ma => $h): ?>
+                                <option value="<?= e($ma) ?>" data-trang-thai="<?= e($h[1]) ?>" data-tinh-trang="<?= e($h[2]) ?>"><?= e($h[0]) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="nhan-truong">Đơn vị / Người thực hiện</label>
+                            <input type="text" name="don_vi_xu_ly" class="o-nhap" maxlength="150" placeholder="Vd: Tổ kỹ thuật, Công ty ABC...">
+                        </div>
+                        <?php if ($laHuHong): ?>
+                        <div class="col-md-6">
+                            <label class="nhan-truong">Chi phí (VNĐ)</label>
+                            <input type="number" name="chi_phi" class="o-nhap" min="0" step="1000" placeholder="0">
+                        </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="nhan-truong">Nguyên nhân <?= $laHuHong ? '(nếu xác định được)' : '' ?></label>
+                        <input type="text" name="nguyen_nhan" class="o-nhap" maxlength="300" placeholder="Vd: Hao mòn, va đập, quên trả lại, để nhầm phòng...">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="nhan-truong">Chi tiết kết quả xử lý / Khắc phục</label>
+                        <textarea name="ket_qua_xu_ly" class="o-nhap" rows="4" required maxlength="1200"
+                                  placeholder="Mô tả cụ thể các bước đã thực hiện và kết quả..."></textarea>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="nhan-truong">Tình trạng hoạt động sau xử lý <span class="text-danger">*</span></label>
-                            <select name="tinh_trang_tai_san" class="o-nhap">
+                            <label class="nhan-truong">Tình trạng hoạt động sau xử lý</label>
+                            <select name="tinh_trang_tai_san" id="tinhTrangSau" class="o-nhap">
                                 <option value="TOT" selected>Hoạt động tốt (Bình thường)</option>
                                 <option value="HU_HONG">Vẫn hư hỏng (Cần thanh lý/bãi bỏ)</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="nhan-truong">Trạng thái đưa vào sử dụng <span class="text-danger">*</span></label>
-                            <select name="trang_thai_tai_san" class="o-nhap">
+                            <label class="nhan-truong">Trạng thái đưa vào sử dụng</label>
+                            <select name="trang_thai_tai_san" id="trangThaiSau" class="o-nhap">
                                 <option value="SAN_SANG" selected>Sẵn sàng cho mượn (Hoạt động lại)</option>
                                 <option value="NGUNG_SU_DUNG">Ngừng sử dụng (Thanh lý / Bãi bỏ / Mất vĩnh viễn)</option>
                                 <option value="BAO_TRI">Tiếp tục bảo trì (Chờ linh kiện)</option>
@@ -285,6 +435,19 @@ $coQuyenXuLy = co_quyen('xu_ly_su_co');
         </div>
     </div>
 </div>
+<script>
+(function () {
+    var ht = document.getElementById('hinhThucXuLy');
+    if (!ht) return;
+    function dongBo() {
+        var o = ht.options[ht.selectedIndex];
+        document.getElementById('trangThaiSau').value = o.dataset.trangThai;
+        document.getElementById('tinhTrangSau').value = o.dataset.tinhTrang;
+    }
+    ht.addEventListener('change', dongBo);
+    dongBo();
+})();
+</script>
 <?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/chan-trang.php'; ?>

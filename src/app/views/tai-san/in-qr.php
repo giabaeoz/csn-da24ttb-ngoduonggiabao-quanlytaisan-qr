@@ -1,11 +1,10 @@
 <?php
 /**
  * Giao diện In tem Mã QR Thiết bị (Print Template).
- * Tối ưu hóa kích thước tem nhỏ gọn:
- * - Cỡ Nhỏ Gọn (Mặc định): 47mm x 26mm (Lưới 4 cột x 9 hàng = 36 tem/trang A4)
- * - Cỡ Siêu Nhỏ: 47mm x 22mm (Lưới 4 cột x 11 hàng = 44 tem/trang A4)
- * - Cỡ Vừa: 60mm x 31mm (Lưới 3 cột x 8 hàng = 24 tem/trang A4)
- * Chữ đậm đen nhất có thể, vị trí phòng làm to nổi bật, không dùng dấu ba chấm '...'.
+ * Bố cục tem chuẩn mới:
+ * - Trái: Mã QR vuông lớn dễ quét.
+ * - Phải: PHÒNG + Mã phòng (hoặc khung viền [DÙNG CHUNG]) -> Gạch ngang đen -> Mã TS -> Tên thiết bị -> Phòng trực · Hãng Model.
+ * - Toàn bộ chữ trong tem màu đen tuyệt đối (#000000) và in đậm rõ nét cả khi xem trước lẫn in giấy.
  */
 
 declare(strict_types=1);
@@ -22,7 +21,7 @@ if (!defined('APP_KHOI_DONG')) {
 
 require_once dirname(__DIR__) . '/partials/icon.php';
 
-// Mặc định khởi tạo: Cỡ Nhỏ Gọn (36 tem/trang A4)
+// Mặc định khởi tạo: Cỡ Vừa (24 tem/trang A4) hoặc Nhỏ gọn (36 tem/trang A4)
 $soTemMoiTrangMacDinh = 36;
 $cacTrangA4MacDinh = array_chunk($danhSachIn, $soTemMoiTrangMacDinh);
 $tongSoTem = count($danhSachIn);
@@ -35,7 +34,7 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($tieuDeTrang) ?> - QLTS QR</title>
     <link rel="stylesheet" href="<?= url('assets/vendor/bootstrap/bootstrap.min.css') ?>">
-    <link rel="stylesheet" href="<?= url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= url('assets/css/app.css?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/css/app.css')) ?>">
     <style>
         /* ==========================================================================
            1. CẤU HÌNH GIAO DIỆN CHUNG & XEM TRƯỚC (PREVIEW)
@@ -43,7 +42,7 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
         body {
             background-color: #E5E7EB;
             color: #000000;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-family: var(--bs-body-font-family);
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
@@ -88,14 +87,14 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
             letter-spacing: 0.05em;
         }
 
-        /* Khung tem chung */
+        /* Khung tem chung: mọi chữ trong tem đều đen tuyệt đối và in đậm */
         .khung-tem {
             box-sizing: border-box;
             background: #FFFFFF;
-            border: 1px dashed #4B5563;
-            border-radius: 2px;
+            border: 1px dashed #6B7280;
+            border-radius: 4px;
             display: flex;
-            align-items: stretch;
+            align-items: center;
             page-break-inside: avoid;
             break-inside: avoid;
             position: relative;
@@ -103,8 +102,104 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
             color: #000000 !important;
         }
 
+        .khung-tem * {
+            color: #000000 !important;
+        }
+
         .khung-tem.khong-vien-cat {
             border: 1px solid #E5E7EB;
+        }
+
+        .tem-cot-qr {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .khung-qr-hien-thi {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #FFFFFF;
+        }
+
+        .tem-cot-thong-tin {
+            flex-grow: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .tem-khoi-phong {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            border-bottom: 1.5px solid #000000;
+        }
+
+        .tem-nhan-phong {
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            line-height: 1;
+        }
+
+        .tem-so-phong {
+            font-family: var(--bs-body-font-family);
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+        }
+
+        .tem-huy-hieu-dung-chung {
+            display: inline-block;
+            border: 1.3px solid #000000;
+            border-radius: 3px;
+            background: #F3F4F6;
+            font-weight: 900;
+            line-height: 1.1;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        .tem-khoi-chi-tiet {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .tem-ma-thiet-bi {
+            font-family: var(--bs-body-font-family);
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            line-height: 1.12;
+            white-space: nowrap;
+        }
+
+        .tem-ten-thiet-bi {
+            font-weight: 800;
+            line-height: 1.12;
+            letter-spacing: -0.015em;
+            text-wrap: balance;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+
+        .tem-dong-phu {
+            font-weight: 700;
+            line-height: 1.1;
+            letter-spacing: -0.015em;
+            white-space: nowrap;
+            overflow: hidden;
         }
 
         /* ==========================================================================
@@ -122,100 +217,49 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
             width: 47mm;
             height: 26mm;
             max-height: 26mm;
-            padding: 1.6mm 1.8mm;
+            padding: 1.4mm 1.6mm;
             gap: 1.8mm;
         }
 
-        /* Cột QR trái */
-        .co-nho-gon .tem-cot-qr {
-            width: 19.5mm;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
+        .co-nho-gon .tem-cot-qr,
         .co-nho-gon .khung-qr-hien-thi {
-            width: 19mm;
-            height: 19mm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #FFFFFF;
+            width: 17.5mm;
+            height: 17.5mm;
         }
 
-        .co-nho-gon .tem-ma-duoi-qr {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 6.8pt;
-            font-weight: 900;
-            color: #000000;
-            line-height: 1;
-            margin-top: 0.5mm;
-            text-align: center;
-            white-space: nowrap;
-        }
-
-        /* Cột thông tin phải */
-        .co-nho-gon .tem-cot-thong-tin {
-            flex-grow: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
-        }
-
-        /* VỊ TRÍ PHÒNG TO ĐẬM ĐEN NHẤT */
-        .co-nho-gon .tem-dong-phong {
-            display: flex;
-            align-items: baseline;
-            gap: 1mm;
-            border-bottom: 1.2px solid #000000;
-            padding-bottom: 0.4mm;
-            margin-bottom: 0.4mm;
-            line-height: 1;
+        .co-nho-gon .tem-khoi-phong {
+            padding-bottom: 0.8mm;
+            margin-bottom: 0.8mm;
+            gap: 0.35mm;
         }
 
         .co-nho-gon .tem-nhan-phong {
-            font-size: 5.4pt;
-            font-weight: 900;
-            color: #000000;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
+            font-size: 4.5pt;
         }
 
         .co-nho-gon .tem-so-phong {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, sans-serif;
             font-size: 9.6pt;
-            font-weight: 900;
-            color: #000000;
-            letter-spacing: 0.02em;
-            white-space: nowrap;
+        }
+
+        .co-nho-gon .tem-huy-hieu-dung-chung {
+            font-size: 7pt;
+            padding: 0.4mm 1.2mm;
+        }
+
+        .co-nho-gon .tem-khoi-chi-tiet {
+            gap: 0.35mm;
+        }
+
+        .co-nho-gon .tem-ma-thiet-bi {
+            font-size: 7pt;
         }
 
         .co-nho-gon .tem-ten-thiet-bi {
-            font-size: 6.5pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1.15;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            word-break: break-word;
+            font-size: 5.5pt;
         }
 
         .co-nho-gon .tem-dong-phu {
-            font-size: 5.6pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1.1;
-            display: flex;
-            align-items: center;
-            gap: 0.8mm;
-            white-space: nowrap;
-            overflow: hidden;
+            font-size: 4.6pt;
         }
 
         /* ==========================================================================
@@ -233,94 +277,54 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
             width: 47mm;
             height: 22mm;
             max-height: 22mm;
-            padding: 1.2mm 1.5mm;
+            padding: 1.1mm 1.4mm;
             gap: 1.5mm;
         }
 
-        .co-sieu-nho .tem-cot-qr {
-            width: 17mm;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
+        .co-sieu-nho .tem-cot-qr,
         .co-sieu-nho .khung-qr-hien-thi {
-            width: 16.5mm;
-            height: 16.5mm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #FFFFFF;
+            width: 15.5mm;
+            height: 15.5mm;
         }
 
-        .co-sieu-nho .tem-ma-duoi-qr {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 6.2pt;
-            font-weight: 900;
-            color: #000000;
-            line-height: 1;
-            margin-top: 0.3mm;
-            white-space: nowrap;
-        }
-
-        .co-sieu-nho .tem-cot-thong-tin {
-            flex-grow: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
-        }
-
-        .co-sieu-nho .tem-dong-phong {
-            display: flex;
-            align-items: baseline;
-            gap: 0.8mm;
-            border-bottom: 1px solid #000000;
-            padding-bottom: 0.3mm;
-            margin-bottom: 0.3mm;
-            line-height: 1;
+        .co-sieu-nho .tem-khoi-phong {
+            padding-bottom: 0.55mm;
+            margin-bottom: 0.55mm;
+            gap: 0.25mm;
+            border-bottom-width: 1.2px;
         }
 
         .co-sieu-nho .tem-nhan-phong {
-            font-size: 5pt;
-            font-weight: 900;
-            color: #000000;
-            text-transform: uppercase;
+            font-size: 4.2pt;
         }
 
         .co-sieu-nho .tem-so-phong {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, sans-serif;
-            font-size: 8.8pt;
-            font-weight: 900;
-            color: #000000;
-            white-space: nowrap;
+            font-size: 8.6pt;
+        }
+
+        .co-sieu-nho .tem-huy-hieu-dung-chung {
+            font-size: 6.4pt;
+            padding: 0.3mm 1mm;
+            border-width: 1.1px;
+        }
+
+        .co-sieu-nho .tem-khoi-chi-tiet {
+            gap: 0.25mm;
+        }
+
+        .co-sieu-nho .tem-ma-thiet-bi {
+            font-size: 6.4pt;
         }
 
         .co-sieu-nho .tem-ten-thiet-bi {
-            font-size: 6.0pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1.1;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            word-break: break-word;
+            font-size: 5pt;
+            -webkit-line-clamp: 1;
+            white-space: nowrap;
+            display: block;
         }
 
         .co-sieu-nho .tem-dong-phu {
-            font-size: 5.2pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1;
-            display: flex;
-            align-items: center;
-            gap: 0.6mm;
-            white-space: nowrap;
-            overflow: hidden;
+            font-size: 4.3pt;
         }
 
         /* ==========================================================================
@@ -338,94 +342,49 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
             width: 60mm;
             height: 31mm;
             max-height: 31mm;
-            padding: 1.8mm 2.2mm;
-            gap: 2.2mm;
+            padding: 2mm 2.2mm;
+            gap: 2.4mm;
         }
 
-        .co-vua .tem-cot-qr {
-            width: 22mm;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-        }
-
+        .co-vua .tem-cot-qr,
         .co-vua .khung-qr-hien-thi {
-            width: 21mm;
-            height: 21mm;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #FFFFFF;
+            width: 22mm;
+            height: 22mm;
         }
 
-        .co-vua .tem-ma-duoi-qr {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 7.5pt;
-            font-weight: 900;
-            color: #000000;
-            line-height: 1;
-            margin-top: 0.6mm;
-            white-space: nowrap;
-        }
-
-        .co-vua .tem-cot-thong-tin {
-            flex-grow: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            overflow: hidden;
-        }
-
-        .co-vua .tem-dong-phong {
-            display: flex;
-            align-items: baseline;
-            gap: 1.2mm;
-            border-bottom: 1.5px solid #000000;
-            padding-bottom: 0.5mm;
-            margin-bottom: 0.5mm;
-            line-height: 1;
+        .co-vua .tem-khoi-phong {
+            padding-bottom: 1mm;
+            margin-bottom: 1mm;
+            gap: 0.45mm;
         }
 
         .co-vua .tem-nhan-phong {
-            font-size: 6pt;
-            font-weight: 900;
-            color: #000000;
-            text-transform: uppercase;
+            font-size: 5.2pt;
         }
 
         .co-vua .tem-so-phong {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, sans-serif;
-            font-size: 11pt;
-            font-weight: 900;
-            color: #000000;
-            white-space: nowrap;
+            font-size: 11.6pt;
+        }
+
+        .co-vua .tem-huy-hieu-dung-chung {
+            font-size: 8.4pt;
+            padding: 0.5mm 1.6mm;
+        }
+
+        .co-vua .tem-khoi-chi-tiet {
+            gap: 0.45mm;
+        }
+
+        .co-vua .tem-ma-thiet-bi {
+            font-size: 8.2pt;
         }
 
         .co-vua .tem-ten-thiet-bi {
-            font-size: 7.2pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1.2;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            word-break: break-word;
+            font-size: 6.3pt;
         }
 
         .co-vua .tem-dong-phu {
-            font-size: 6.2pt;
-            font-weight: 800;
-            color: #000000;
-            line-height: 1.15;
-            display: flex;
-            align-items: center;
-            gap: 1mm;
-            white-space: nowrap;
-            overflow: hidden;
+            font-size: 5.3pt;
         }
 
         /* SVG QR chung */
@@ -506,28 +465,13 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
                 border: 1px solid transparent !important;
             }
 
-            .tem-dong-phong {
+            .tem-khoi-phong {
                 border-bottom-color: #000000 !important;
             }
 
-            .tem-so-phong {
-                font-weight: 900 !important;
-                color: #000000 !important;
-            }
-
-            .tem-ten-thiet-bi {
-                font-weight: 800 !important;
-                color: #000000 !important;
-            }
-
-            .tem-ma-duoi-qr {
-                font-weight: 900 !important;
-                color: #000000 !important;
-            }
-
-            .tem-dong-phu {
-                font-weight: 800 !important;
-                color: #000000 !important;
+            .tem-huy-hieu-dung-chung {
+                border-color: #000000 !important;
+                background: #FFFFFF !important;
             }
         }
     </style>
@@ -592,7 +536,7 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
                 <span><strong>Lưu ý in:</strong> Chọn Khổ <strong>A4</strong> - Hướng <strong>Dọc (Portrait)</strong> - Tỷ lệ <strong>100% (Mặc định)</strong> - Lề <strong>Mặc định / Tối thiểu</strong>.</span>
             </div>
             <span class="d-none d-lg-inline fw-bold text-dark" id="txt_mo_ta_co_tem">
-                Cỡ Nhỏ gọn: 47mm × 26mm - Vị trí phòng to đậm đen - Quét cực nhanh
+                Cỡ Nhỏ gọn: 47mm × 26mm - Chữ đen đậm - Quét cực nhanh
             </span>
         </div>
     </div>
@@ -610,28 +554,27 @@ $tongSoTrangMacDinh = count($cacTrangA4MacDinh);
 // Dữ liệu danh sách tài sản
 const danhSachTaiSan = <?= json_encode($danhSachIn, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
-// Cấu hình các kích cỡ tem nhỏ gọn
+// Cấu hình các kích cỡ tem
 const CAU_HINH_CO_TEM = {
     'nho-gon': {
         soTemMoiTrang: 36,
-        qrSize: 76,
-        moTa: 'Cỡ Nhỏ gọn: 47mm × 26mm - Lưới 4x9 (36 tem/A4) - Dán vừa vặn remote, micro, chuột, phụ kiện - Phòng to đậm'
+        qrSize: 84,
+        moTa: 'Cỡ Nhỏ gọn: 47mm × 26mm - Lưới 4x9 (36 tem/A4) - Dán vừa vặn remote, micro, chuột, phụ kiện'
     },
     'sieu-nho': {
         soTemMoiTrang: 44,
-        qrSize: 66,
+        qrSize: 72,
         moTa: 'Cỡ Siêu nhỏ: 47mm × 22mm - Lưới 4x11 (44 tem/A4) - Dán nắp pin, cáp sạc, phụ kiện mini'
     },
     'vua': {
         soTemMoiTrang: 24,
-        qrSize: 88,
+        qrSize: 100,
         moTa: 'Cỡ Vừa: 60mm × 31mm - Lưới 3x8 (24 tem/A4) - Dán màn hình, máy chiếu, thân máy tính'
     }
 };
 
 let coTemHienTai = 'nho-gon';
 
-// Escape HTML helper
 function escapeHtml(str) {
     if (!str) return '';
     return String(str)
@@ -642,15 +585,25 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
-// Render toàn bộ các trang in theo kích cỡ được chọn
+function dinhDangPhongTruc(ts) {
+    const maPt = ts.ma_phong_truc ? String(ts.ma_phong_truc).trim() : '';
+    if (maPt) {
+        const rutGon = maPt.replace(/^PT[-_\s]*/i, '').trim();
+        return 'Phòng trực ' + (rutGon || maPt);
+    }
+    const tenPt = ts.ten_phong_truc ? String(ts.ten_phong_truc).trim() : '';
+    if (tenPt) {
+        return tenPt.replace(/Phòng trực thiết bị\s*/i, 'Phòng trực ');
+    }
+    return 'QLTS';
+}
+
 function renderTrangIn(coTem) {
     const khuVuc = document.getElementById('khu_vuc_in');
     const cfg = CAU_HINH_CO_TEM[coTem] || CAU_HINH_CO_TEM['nho-gon'];
-    
-    // Cập nhật class kích cỡ cho khu vực in
+
     khuVuc.className = 'khu-vuc-in co-' + coTem;
 
-    // Chia mảng thành các trang A4
     const soTemMoiTrang = cfg.soTemMoiTrang;
     const cacTrang = [];
     for (let i = 0; i < danhSachTaiSan.length; i += soTemMoiTrang) {
@@ -658,7 +611,6 @@ function renderTrangIn(coTem) {
     }
     const tongSoTrang = cacTrang.length;
 
-    // Cập nhật thông tin trên header
     const txtSoTrang = document.getElementById('txt_so_trang');
     if (txtSoTrang) {
         txtSoTrang.textContent = tongSoTrang;
@@ -668,7 +620,6 @@ function renderTrangIn(coTem) {
         txtMoTa.innerHTML = cfg.moTa;
     }
 
-    // Kiểm tra trạng thái viền cắt
     const chkVien = document.getElementById('chk_vien_cat');
     const classVien = (chkVien && !chkVien.checked) ? ' khong-vien-cat' : '';
 
@@ -684,78 +635,100 @@ function renderTrangIn(coTem) {
             chiSo++;
             const maHienThi = ts.ma_tai_san ? String(ts.ma_tai_san) : ('TS-' + ts.id);
             const maQuetQr = ts.ma_qr ? String(ts.ma_qr) : maHienThi;
+            const viTriPhong = ts.ma_phong_phu_hop ? String(ts.ma_phong_phu_hop).trim() : '';
 
-            // Thông tin phòng học / vị trí (in to đậm đen nhất)
-            let viTriPhong = ts.ma_phong_phu_hop ? String(ts.ma_phong_phu_hop).trim() : '';
-            if (!viTriPhong) {
-                viTriPhong = 'LINH HOẠT';
-            }
-
-            // Hãng / model
             let hangModel = ((ts.hang_san_xuat || '') + ' ' + (ts.model || '')).trim();
             if (!hangModel && ts.ten_loai) {
-                hangModel = ts.ten_loai;
+                hangModel = String(ts.ten_loai).trim();
             }
 
-            // Phòng trực
-            const phongTruc = ts.ma_phong_truc ? String(ts.ma_phong_truc).trim() : 'QLTS';
+            const phongTruc = dinhDangPhongTruc(ts);
+            const dongPhuText = hangModel ? (phongTruc + ' · ' + hangModel) : phongTruc;
 
             html += '    <article class="khung-tem' + classVien + '">';
-            
-            // Cột trái: Mã QR Code & Mã thiết bị
+
+            // Cột trái: Mã QR lớn, không kèm chữ dưới đáy
             html += '      <div class="tem-cot-qr">';
             html += '        <div id="qr_box_' + chiSo + '" class="khung-qr-hien-thi" data-qr="' + escapeHtml(maQuetQr) + '" data-qr-size="' + cfg.qrSize + '" title="Mã quét: ' + escapeHtml(maQuetQr) + '"></div>';
-            html += '        <div class="tem-ma-duoi-qr">' + escapeHtml(maHienThi) + '</div>';
             html += '      </div>';
 
-            // Cột phải: VỊ TRÍ PHÒNG TO ĐẬM ĐEN NHẤT & Tên thiết bị (không bị '...')
+            // Cột phải: PHÒNG + Mã phòng / [DÙNG CHUNG] -> Gạch ngang -> Mã TS -> Tên thiết bị -> Phòng trực · Hãng Model
             html += '      <div class="tem-cot-thong-tin">';
-            
-            // Dòng vị trí phòng: nổi bật nhất tem
-            html += '        <div class="tem-dong-phong">';
-            html += '          <span class="tem-nhan-phong">PHÒNG</span>';
-            html += '          <span class="tem-so-phong">' + escapeHtml(viTriPhong) + '</span>';
-            html += '        </div>';
 
-            // Tên thiết bị hiển thị đầy đủ, không cắt dấu ba chấm
-            html += '        <div class="tem-ten-thiet-bi" title="' + escapeHtml(ts.ten_tai_san || '') + '">' + escapeHtml(ts.ten_tai_san || '') + '</div>';
-            
-            // Dòng phụ trợ: Phòng trực & Model
-            html += '        <div class="tem-dong-phu">';
-            html += '          <span class="fw-bold">' + escapeHtml(phongTruc) + '</span>';
-            if (hangModel) {
-                html += '          <span>-</span>';
-                html += '          <span>' + escapeHtml(hangModel) + '</span>';
+            html += '        <div class="tem-khoi-phong">';
+            html += '          <div class="tem-nhan-phong">PHÒNG</div>';
+            if (viTriPhong) {
+                html += '          <div class="tem-so-phong">' + escapeHtml(viTriPhong) + '</div>';
+            } else {
+                html += '          <div class="tem-huy-hieu-dung-chung">DÙNG CHUNG</div>';
             }
             html += '        </div>';
 
-            html += '      </div>'; // end tem-cot-thong-tin
+            html += '        <div class="tem-khoi-chi-tiet">';
+            html += '          <div class="tem-ma-thiet-bi">' + escapeHtml(maHienThi) + '</div>';
+            html += '          <div class="tem-ten-thiet-bi" title="' + escapeHtml(ts.ten_tai_san || '') + '">' + escapeHtml(ts.ten_tai_san || '') + '</div>';
+            html += '          <div class="tem-dong-phu">' + escapeHtml(dongPhuText) + '</div>';
+            html += '        </div>';
+
+            html += '      </div>';
             html += '    </article>';
         });
 
-        html += '  </div>'; // end luoi-tem-a4
+        html += '  </div>';
         html += '</section>';
     });
 
     khuVuc.innerHTML = html;
 
-    // Sinh mã QR vector SVG độ tương phản cao, module rõ nét
     document.querySelectorAll('.khung-qr-hien-thi[data-qr]').forEach(function (el) {
         const text = el.getAttribute('data-qr') || '';
         const size = parseInt(el.getAttribute('data-qr-size') || String(cfg.qrSize), 10);
         if (typeof taoMaQr === 'function' && text.trim() !== '') {
-            // margin: 1 module để tối đa diện tích module QR, level: 'M' bắt góc quét siêu nhạy
             taoMaQr(el, text.trim(), { size: size, level: 'M', margin: 1 });
+        }
+    });
+
+    // Tự động co nhẹ cỡ chữ cho các dòng dài để không bị tràn hoặc rớt chữ xấu
+    coGianChuTrongTem();
+}
+
+function coGianMotDong(el, minPx) {
+    let size = parseFloat(window.getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > minPx) {
+        size -= 0.4;
+        el.style.fontSize = size.toFixed(2) + 'px';
+    }
+}
+
+function coGianChuTrongTem() {
+    document.querySelectorAll('.khung-tem').forEach(function (tem) {
+        const soPhong = tem.querySelector('.tem-so-phong');
+        if (soPhong) coGianMotDong(soPhong, 8);
+
+        const dungChung = tem.querySelector('.tem-huy-hieu-dung-chung');
+        if (dungChung) coGianMotDong(dungChung, 7);
+
+        const maTs = tem.querySelector('.tem-ma-thiet-bi');
+        if (maTs) coGianMotDong(maTs, 7);
+
+        const dongPhu = tem.querySelector('.tem-dong-phu');
+        if (dongPhu) coGianMotDong(dongPhu, 5.2);
+
+        const tenTs = tem.querySelector('.tem-ten-thiet-bi');
+        if (tenTs) {
+            let size = parseFloat(window.getComputedStyle(tenTs).fontSize);
+            while ((tenTs.scrollWidth > tenTs.clientWidth + 0.5 || tenTs.scrollHeight > tenTs.clientHeight + 0.5) && size > 5.8) {
+                size -= 0.35;
+                tenTs.style.fontSize = size.toFixed(2) + 'px';
+            }
         }
     });
 }
 
-// Bấm chọn kích cỡ tem
 function chonCoTem(coTem) {
     if (!CAU_HINH_CO_TEM[coTem]) return;
     coTemHienTai = coTem;
 
-    // Cập nhật trạng thái nút
     ['nho_gon', 'sieu_nho', 'vua'].forEach(k => {
         const btn = document.getElementById('btn_co_' + k);
         if (btn) {
@@ -769,7 +742,6 @@ function chonCoTem(coTem) {
         btnActive.classList.add('btn-dark', 'active');
     }
 
-    // Lưu vào localStorage
     try {
         localStorage.setItem('qlts_co_tem_qr_mini', coTem);
     } catch (e) {}
@@ -777,7 +749,6 @@ function chonCoTem(coTem) {
     renderTrangIn(coTem);
 }
 
-// Bật / tắt đường viền nét đứt cắt tem
 function toggleVienCat(batVien) {
     const cacTem = document.querySelectorAll('.khung-tem');
     cacTem.forEach(function (tem) {
@@ -790,7 +761,6 @@ function toggleVienCat(batVien) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Khôi phục kích cỡ tem người dùng đã chọn trước đó (mặc định 'nho-gon')
     let coTemDaLuu = 'nho-gon';
     try {
         const saved = localStorage.getItem('qlts_co_tem_qr_mini');
@@ -801,7 +771,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     chonCoTem(coTemDaLuu);
 
-    // Bắt phím tắt Ctrl+P / Cmd+P
     window.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
             e.preventDefault();

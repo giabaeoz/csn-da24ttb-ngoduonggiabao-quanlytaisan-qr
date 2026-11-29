@@ -503,8 +503,8 @@ function thong_ke_hoat_dong_gan_day(int $limit = 8, ?int $phongTrucId = null): a
  */
 function tong_quan_lay_phong_truc_id(mysqli $db, array $nguoiDung): ?int {
     $vaiTro = (string)($nguoiDung['vai_tro'] ?? '');
-    if ($vaiTro === 'QUAN_TRI') {
-        return null; // Chỉ Quản trị viên (QUAN_TRI) mới xem số liệu toàn hệ thống
+    if ($vaiTro === 'QUAN_TRI' || $vaiTro === 'QUAN_LY') {
+        return null; // Quản trị viên và Quản lý xem số liệu toàn hệ thống
     }
 
     $nvId = (int)($nguoiDung['id'] ?? 0);
@@ -584,9 +584,10 @@ function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array {
     $rowTsSc = $db->query($sqlTsSc)->fetch_assoc();
     $taiSanSuCo = (int)($rowTsSc['so_tai_san_su_co'] ?? 0);
 
-    // Số liệu dành cho phân quyền Quản trị viên (Admin)
-    $rowTk = $db->query("SELECT COUNT(*) AS tong_tai_khoan FROM nhan_vien")->fetch_assoc();
+    // Số liệu dành cho phân quyền Quản trị viên & Quản lý
+    $rowTk = $db->query("SELECT COUNT(*) AS tong_tai_khoan, SUM(CASE WHEN vai_tro = 'NHAN_VIEN' THEN 1 ELSE 0 END) AS tong_nhan_vien FROM nhan_vien")->fetch_assoc();
     $tongTaiKhoan = (int)($rowTk['tong_tai_khoan'] ?? 0);
+    $tongNhanVien = (int)($rowTk['tong_nhan_vien'] ?? 0);
 
     $rowPt = $db->query("SELECT COUNT(*) AS tong_phong_truc_hd FROM phong_truc WHERE dang_hoat_dong = 1")->fetch_assoc();
     $tongPhongTrucHd = (int)($rowPt['tong_phong_truc_hd'] ?? 0);
@@ -603,13 +604,14 @@ function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array {
         'nguoi_dang_muon'          => $nguoiDangMuon,
         'tai_san_su_co'            => $taiSanSuCo,
         'tong_tai_khoan'           => $tongTaiKhoan,
+        'tong_nhan_vien'           => $tongNhanVien,
         'tong_phong_truc_hoat_dong'=> $tongPhongTrucHd,
         'tong_nguoi_muon'          => $tongNguoiMuon,
     ];
 }
 
 /**
- * 2. Xu hướng mượn – trả trong tuần (T2 đến CN).
+ * 2. Xu hướng mượn - trả trong tuần (T2 đến CN).
  *
  * @param mysqli $db
  * @param array $nguoiDung
@@ -641,10 +643,9 @@ function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): a
     $tuNgayStr = $thuHai->format('Y-m-d 00:00:00');
     $denNgayStr = $chuNhat->format('Y-m-d 23:59:59');
 
-    // Lấy số lượt mượn (số dòng chi tiết mượn) theo ngày
-    $sqlMuon = "SELECT DATE(pm.thoi_gian_muon) AS ngay, COUNT(ctm.id) AS so_luot
-                FROM chi_tiet_muon ctm
-                JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
+    // Lấy số phiếu mượn theo ngày
+    $sqlMuon = "SELECT DATE(pm.thoi_gian_muon) AS ngay, COUNT(pm.id) AS so_luot
+                FROM phieu_muon pm
                 WHERE pm.thoi_gian_muon BETWEEN ? AND ?
                   AND $wherePm
                 GROUP BY DATE(pm.thoi_gian_muon)";
@@ -659,8 +660,8 @@ function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): a
         $mapMuon[$r['ngay']] = (int)$r['so_luot'];
     }
 
-    // Lấy số lượt trả (số dòng chi tiết có thoi_gian_tra) theo ngày
-    $sqlTra = "SELECT DATE(ctm.thoi_gian_tra) AS ngay, COUNT(ctm.id) AS so_luot
+    // Lấy số phiếu có ghi nhận trả theo ngày
+    $sqlTra = "SELECT DATE(ctm.thoi_gian_tra) AS ngay, COUNT(DISTINCT pm.id) AS so_luot
                FROM chi_tiet_muon ctm
                JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
                WHERE ctm.thoi_gian_tra IS NOT NULL
@@ -908,34 +909,48 @@ function tong_quan_co_qua_han(mysqli $db, array $nguoiDung): bool {
 
 /**
  * 6. Tổng hợp dữ liệu đa biểu đồ dành riêng cho phân quyền Quản trị viên (QUAN_TRI):
- *    Bao quát tình trạng mượn – trả của tất cả các phòng trực, nguồn lực nhân sự & thiết bị,
+ *    Bao quát tình trạng mượn - trả của tất cả các phòng trực, nguồn lực nhân sự & thiết bị,
  *    cơ cấu tài khoản cán bộ, cơ cấu người mượn và các chỉ số vận hành (sự cố, kiểm kê, điều chuyển).
  *
  * @param mysqli $db
  * @return array<string, mixed>
  */
-function tong_quan_bieu_do_admin(mysqli $db): array {
-    // 1. Tình trạng mượn – trả & Nguồn lực theo tất cả các phòng trực
+function tong_quan_bieu_do_admin(mysqli $db, int $tuan = 0): array {
+    // Tính mốc Thứ Hai và Chủ Nhật của tuần chọn (đồng bộ với bộ lọc tuần trên trang Biểu đồ)
+    $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+    $now = new DateTime('now', $tz);
+    $thuHienTai = (int)$now->format('N');
+    $thuHai = clone $now;
+    $thuHai->modify('-' . ($thuHienTai - 1) . ' days')->setTime(0, 0, 0);
+    if ($tuan > 0) {
+        $thuHai->modify('-' . ($tuan * 7) . ' days');
+    }
+    $chuNhat = clone $thuHai;
+    $chuNhat->modify('+6 days')->setTime(23, 59, 59);
+    $tuNgayStr = $thuHai->format('Y-m-d 00:00:00');
+    $denNgayStr = $chuNhat->format('Y-m-d 23:59:59');
+
+    // 1. Tình trạng mượn - trả (đếm theo phiếu mượn trong tuần chọn) & Nguồn lực theo tất cả các phòng trực
     $sqlPt = "SELECT pt.id, pt.ma_phong_truc, pt.ten_phong_truc, pt.dang_hoat_dong,
                      (SELECT COUNT(*)
-                      FROM chi_tiet_muon ctm
-                      JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
-                      WHERE pm.phong_truc_id = pt.id AND ctm.thoi_gian_tra IS NOT NULL
+                      FROM phieu_muon pm
+                      WHERE pm.phong_truc_id = pt.id
+                        AND pm.trang_thai = 'DA_TRA'
+                        AND pm.thoi_gian_muon BETWEEN ? AND ?
                      ) AS luot_da_tra,
                      (SELECT COUNT(*)
-                      FROM chi_tiet_muon ctm
-                      JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
+                      FROM phieu_muon pm
                       WHERE pm.phong_truc_id = pt.id
                         AND pm.trang_thai = 'DANG_MUON'
-                        AND ctm.thoi_gian_tra IS NULL
+                        AND pm.han_tra >= NOW()
+                        AND pm.thoi_gian_muon BETWEEN ? AND ?
                      ) AS luot_dang_muon,
                      (SELECT COUNT(*)
-                      FROM chi_tiet_muon ctm
-                      JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
+                      FROM phieu_muon pm
                       WHERE pm.phong_truc_id = pt.id
                         AND pm.trang_thai = 'DANG_MUON'
-                        AND ctm.thoi_gian_tra IS NULL
                         AND pm.han_tra < NOW()
+                        AND pm.thoi_gian_muon BETWEEN ? AND ?
                      ) AS luot_qua_han,
                      (SELECT COUNT(*) FROM tai_san ts WHERE ts.phong_truc_id = pt.id) AS tong_ts,
                      (SELECT COUNT(*) FROM tai_san ts WHERE ts.phong_truc_id = pt.id AND ts.trang_thai = 'SAN_SANG' AND ts.tinh_trang = 'TOT') AS ts_san_sang,
@@ -944,7 +959,11 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
               FROM phong_truc pt
               ORDER BY pt.dang_hoat_dong DESC, pt.ma_phong_truc ASC";
 
-    $rowsPt = $db->query($sqlPt)->fetch_all(MYSQLI_ASSOC);
+    $stmtPt = $db->prepare($sqlPt);
+    $stmtPt->bind_param('ssssss', $tuNgayStr, $denNgayStr, $tuNgayStr, $denNgayStr, $tuNgayStr, $denNgayStr);
+    $stmtPt->execute();
+    $rowsPt = $stmtPt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmtPt->close();
 
     $ptLabels = [];
     $ptTenDayDu = [];
@@ -978,6 +997,7 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
                 SUM(CASE WHEN vai_tro = 'QUAN_TRI' THEN 1 ELSE 0 END) AS quan_tri,
                 SUM(CASE WHEN vai_tro = 'QUAN_LY' THEN 1 ELSE 0 END) AS quan_ly,
                 SUM(CASE WHEN vai_tro = 'NHAN_VIEN' THEN 1 ELSE 0 END) AS nhan_vien,
+                SUM(CASE WHEN vai_tro = 'NHAN_VIEN' AND dang_hoat_dong = 1 THEN 1 ELSE 0 END) AS nv_hoat_dong,
                 SUM(CASE WHEN dang_hoat_dong = 1 THEN 1 ELSE 0 END) AS dang_hoat_dong,
                 SUM(CASE WHEN dang_hoat_dong = 0 THEN 1 ELSE 0 END) AS tam_khoa
               FROM nhan_vien";
@@ -986,6 +1006,7 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
     $tkQuanTri = (int)($rowTk['quan_tri'] ?? 0);
     $tkQuanLy = (int)($rowTk['quan_ly'] ?? 0);
     $tkNhanVien = (int)($rowTk['nhan_vien'] ?? 0);
+    $tkNvHoatDong = (int)($rowTk['nv_hoat_dong'] ?? 0);
     $tkHoatDong = (int)($rowTk['dang_hoat_dong'] ?? 0);
     $tkTamKhoa = (int)($rowTk['tam_khoa'] ?? 0);
 
@@ -1048,10 +1069,9 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
     $tuNgay14 = $ngayKeys[0] . ' 00:00:00';
     $denNgay14 = $ngayKeys[$soNgayChuoi - 1] . ' 23:59:59';
 
-    // Lượt mượn theo ngày và theo phòng trực trong 14 ngày
-    $sqlMuon14 = "SELECT DATE(pm.thoi_gian_muon) AS ngay, pm.phong_truc_id, COUNT(ctm.id) AS so_luot
-                  FROM chi_tiet_muon ctm
-                  JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
+    // Số phiếu mượn theo ngày và theo phòng trực trong 14 ngày
+    $sqlMuon14 = "SELECT DATE(pm.thoi_gian_muon) AS ngay, pm.phong_truc_id, COUNT(pm.id) AS so_luot
+                  FROM phieu_muon pm
                   WHERE pm.thoi_gian_muon BETWEEN ? AND ?
                   GROUP BY DATE(pm.thoi_gian_muon), pm.phong_truc_id";
     $stmtM14 = $db->prepare($sqlMuon14);
@@ -1060,8 +1080,8 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
     $rowsM14 = $stmtM14->get_result()->fetch_all(MYSQLI_ASSOC);
     $stmtM14->close();
 
-    // Lượt trả theo ngày toàn trường trong 14 ngày
-    $sqlTra14 = "SELECT DATE(ctm.thoi_gian_tra) AS ngay, COUNT(ctm.id) AS so_luot
+    // Số phiếu trả theo ngày toàn trường trong 14 ngày
+    $sqlTra14 = "SELECT DATE(ctm.thoi_gian_tra) AS ngay, COUNT(DISTINCT ctm.phieu_muon_id) AS so_luot
                  FROM chi_tiet_muon ctm
                  WHERE ctm.thoi_gian_tra IS NOT NULL
                    AND ctm.thoi_gian_tra BETWEEN ? AND ?
@@ -1100,7 +1120,7 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
         }
     }
 
-    $bangMauPt = ['#7A5AF8', '#F79009', '#12B76A', '#F04438', '#0BA5EC', '#EE46BC'];
+    $bangMauPt = ['#6366F1', '#14B8A6', '#0EA5E9', '#64748B', '#1E3A8A', '#EF4444'];
     $chuoiPhongTruc = [];
     $idxMau = 0;
     foreach ($rowsPt as $ptRow) {
@@ -1136,6 +1156,7 @@ function tong_quan_bieu_do_admin(mysqli $db): array {
             'quan_tri'       => $tkQuanTri,
             'quan_ly'        => $tkQuanLy,
             'nhan_vien'      => $tkNhanVien,
+            'nv_hoat_dong'   => $tkNvHoatDong,
             'dang_hoat_dong' => $tkHoatDong,
             'tam_khoa'       => $tkTamKhoa,
         ],

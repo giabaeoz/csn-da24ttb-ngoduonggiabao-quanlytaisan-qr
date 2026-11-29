@@ -66,9 +66,8 @@ $trang = doc_so_nguyen('trang', 1, $_GET);
 $nguoiDung = nguoi_dung_hien_tai();
 $phongTrucId = doc_so_nguyen('phong_truc_id', 0, $_GET);
 
-// Nếu không phải Quản trị viên (QUAN_TRI) và có gán phòng trực (QUAN_LY hoặc NHAN_VIEN),
-// cố định phạm vi theo phòng trực của mình
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) {
+// Nếu là Nhân viên phòng trực, cố định phạm vi theo phòng trực của mình; Quản trị & Quản lý xem toàn trường
+if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) {
     $phongTrucId = (int)$nguoiDung['phong_truc_id'];
 }
 
@@ -94,6 +93,8 @@ if ($phongTrucId > 0) {
 }
 
 $demTatCa = (int)($dbNm->query("SELECT COUNT(*) FROM nguoi_muon nm $wherePtNm")->fetch_row()[0] ?? 0);
+$wherePtSv = $wherePtNm !== '' ? ($wherePtNm . " AND nm.loai_nguoi_muon = 'SINH_VIEN'") : " WHERE nm.loai_nguoi_muon = 'SINH_VIEN'";
+$demSinhVien = (int)($dbNm->query("SELECT COUNT(*) FROM nguoi_muon nm $wherePtSv")->fetch_row()[0] ?? 0);
 $demDangMuon = (int)($dbNm->query("SELECT COUNT(DISTINCT pm.nguoi_muon_id) FROM phieu_muon pm JOIN chi_tiet_muon ctm ON pm.id = ctm.phieu_muon_id WHERE ctm.thoi_gian_tra IS NULL $wherePtPm")->fetch_row()[0] ?? 0);
 $demQuaHan = (int)($dbNm->query("SELECT COUNT(DISTINCT pm.nguoi_muon_id) FROM phieu_muon pm JOIN chi_tiet_muon ctm ON pm.id = ctm.phieu_muon_id WHERE ctm.thoi_gian_tra IS NULL AND pm.han_tra < NOW() $wherePtPm")->fetch_row()[0] ?? 0);
 

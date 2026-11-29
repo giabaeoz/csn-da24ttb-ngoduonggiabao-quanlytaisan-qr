@@ -27,7 +27,6 @@ $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
                 </div>
                 <div class="min-w-0">
                     <div class="ten-he-thong">HỆ THỐNG QUẢN LÝ BẰNG MÃ QR</div>
-                    <div class="ten-phong-truc"><?= e($tenPhong) ?></div>
                 </div>
             </div>
             <button type="button" id="btnDongMenuMobile" class="nut-dong-menu-mobile d-inline-flex d-lg-none" aria-label="Đóng menu">
@@ -91,7 +90,7 @@ $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
                 <div class="menu-tieu-de">NGHIỆP VỤ</div>
 
                 <?php if (co_quyen('nghiep_vu_muon_tra') || co_quyen('xem_lich_su_muon_tra')): ?>
-                    <a class="menu-item <?= (str_contains($duongDanHienTai, '/muon-tra/')) ? 'active' : '' ?>" href="<?= url('muon-tra/muon.php') ?>">
+                    <a class="menu-item <?= (str_contains($duongDanHienTai, '/muon-tra/')) ? 'active' : '' ?>" href="<?= url(co_quyen('nghiep_vu_muon_tra') ? 'muon-tra/muon.php' : 'muon-tra/index.php') ?>">
                         <?= icon('repeat') ?>
                         <span>Mượn - trả</span>
                     </a>
@@ -139,6 +138,14 @@ $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
                 <?php endif; ?>
             </div>
         <?php endif; ?>
+
+        <div class="menu-nhom">
+            <div class="menu-tieu-de">HỖ TRỢ</div>
+            <a class="menu-item <?= ($tepHienTai === 'huong-dan.php') ? 'active' : '' ?>" href="<?= url('huong-dan.php') ?>">
+                <?= icon('info') ?>
+                <span>Hướng dẫn</span>
+            </a>
+        </div>
     </nav>
 </aside>
 <div class="lop-phu-sidebar-mobile d-lg-none" id="lopPhuSidebarMobile" aria-hidden="true"></div>

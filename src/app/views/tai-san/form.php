@@ -144,7 +144,7 @@ try {
                         </label>
                         <?php
                         $nguoiDungForm = nguoi_dung_hien_tai();
-                        $khoaPhongTruc = ($nguoiDungForm && $nguoiDungForm['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDungForm['phong_truc_id']));
+                        $khoaPhongTruc = ($nguoiDungForm && !in_array($nguoiDungForm['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDungForm['phong_truc_id']));
                         ?>
                         <select class="o-nhap" id="phong_truc_id" name="phong_truc_id" required <?= $khoaPhongTruc ? 'disabled' : '' ?>>
                             <?php if (!$khoaPhongTruc): ?>

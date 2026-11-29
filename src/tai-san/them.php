@@ -12,7 +12,7 @@ require_once dirname(__DIR__) . '/app/services/danh-muc-service.php';
 yeu_cau_quyen('quan_ly_tai_san');
 
 $nguoiDung = nguoi_dung_hien_tai();
-$phongTrucMacDinh = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id']))
+$phongTrucMacDinh = (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id']))
     ? (int)$nguoiDung['phong_truc_id']
     : 0;
 
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Lấy danh mục phục vụ chọn lựa
 $danhSachLoai = loai_tai_san_danh_sach(true);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
-$phongTrucPhamVi = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) ? (int)$nguoiDung['phong_truc_id'] : null;
+$phongTrucPhamVi = (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) ? (int)$nguoiDung['phong_truc_id'] : null;
 $danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucPhamVi);
 
 $laThemMoi = true;

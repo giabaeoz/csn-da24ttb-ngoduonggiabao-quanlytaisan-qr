@@ -20,8 +20,8 @@ $ngayMuon = trim((string)($_GET['ngay_muon'] ?? ''));
 $phongTrucId = doc_so_nguyen('phong_truc_id', 0, $_GET);
 $trang = doc_so_nguyen('trang', 1, $_GET);
 
-// Nếu không phải QUAN_TRI và có phòng trực phân công (QUAN_LY hoặc NHAN_VIEN), cố định theo phòng trực của mình
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id'])) {
+// Nếu là Nhân viên phòng trực, cố định theo phòng trực của mình; Quản trị & Quản lý xem toàn trường
+if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id'])) {
     $phongTrucId = (int)$nguoiDung['phong_truc_id'];
 }
 

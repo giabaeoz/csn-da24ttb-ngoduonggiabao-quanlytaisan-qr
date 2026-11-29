@@ -21,17 +21,19 @@ if ($phongTrucId > 0) {
     $dotDangMo = kiem_ke_tim_dot_dang_mo($phongTrucId);
 }
 
+$laToanTruong = in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
+
 $boLoc = [
     'tu_khoa'      => trim((string)($_GET['tu_khoa'] ?? '')),
-    'phong_truc_id'=> doc_so_nguyen('phong_truc_id', $phongTrucId, $_GET),
+    'phong_truc_id'=> doc_so_nguyen('phong_truc_id', $laToanTruong ? 0 : $phongTrucId, $_GET),
     'trang_thai'   => trim((string)($_GET['trang_thai'] ?? '')),
     'loai_kiem_ke' => trim((string)($_GET['loai_kiem_ke'] ?? '')),
     'tu_ngay'      => trim((string)($_GET['tu_ngay'] ?? '')),
     'den_ngay'     => trim((string)($_GET['den_ngay'] ?? '')),
 ];
 
-// Nếu không phải Quản trị viên và có phòng trực, cố định phòng trực
-if ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && $phongTrucId > 0) {
+// Nếu là Nhân viên phòng trực (không thuộc phạm vi toàn trường), cố định phòng trực
+if (!$laToanTruong && $phongTrucId > 0) {
     $boLoc['phong_truc_id'] = $phongTrucId;
 }
 

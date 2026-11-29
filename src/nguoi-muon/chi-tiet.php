@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Bộ điều khiển Chi tiết Người mượn & Lịch sử Mượn trả (Borrower Detail Controller).
  */
@@ -18,7 +19,7 @@ if ($nguoiMuon === null) {
 }
 
 $nguoiDung = nguoi_dung_hien_tai();
-$phongTrucId = ($nguoiDung['vai_tro'] !== VAI_TRO_QUAN_TRI && !empty($nguoiDung['phong_truc_id']))
+$phongTrucId = (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) && !empty($nguoiDung['phong_truc_id']))
     ? (int)$nguoiDung['phong_truc_id']
     : null;
 
@@ -27,4 +28,3 @@ $lichSuMuon = nguoi_muon_lich_su_muon($id, $phongTrucId);
 
 $tieuDeTrang = 'Hồ sơ người mượn: ' . ($nguoiMuon['ho_ten'] ?? '');
 require dirname(__DIR__) . '/app/views/nguoi-muon/chi-tiet.php';
-
