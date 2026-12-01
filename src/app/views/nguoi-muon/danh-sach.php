@@ -149,7 +149,6 @@ foreach ($danhSachNguoiMuon as $nm) {
                 <tr>
                     <th>Mã số / Họ tên</th>
                     <th>Lớp / đơn vị</th>
-                    <th>Phòng học</th>
                     <th>Điện thoại</th>
                     <th>Chưa trả</th>
                     <th>Hạn trả</th>
@@ -159,7 +158,7 @@ foreach ($danhSachNguoiMuon as $nm) {
             <tbody>
                 <?php if (empty($danhSachNguoiMuon)): ?>
                     <tr>
-                        <td colspan="7" class="text-center py-5 text-phu">Không có người mượn nào phù hợp.</td>
+                        <td colspan="6" class="text-center py-5 text-phu">Không có người mượn nào phù hợp.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($danhSachNguoiMuon as $nm):
@@ -173,7 +172,6 @@ foreach ($danhSachNguoiMuon as $nm) {
                                 <div class="text-dark text-nowrap"><?= e($nm['ho_ten']) ?></div>
                             </td>
                             <td class="text-nowrap"><?= e($nm['lop_don_vi'] ?: '---') ?></td>
-                            <td class="text-nowrap"><?= e($nm['phong_hoc_gan_nhat'] ?: '---') ?></td>
                             <td class="text-nowrap"><?= e($nm['so_dien_thoai'] ?: '---') ?></td>
                             <td class="text-center text-nowrap"><span class="badge rounded-pill bg-light text-dark border px-2 py-1"><?= $soChuaTraNm ?></span></td>
                             <td class="text-nowrap">

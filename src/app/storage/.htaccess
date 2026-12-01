@@ -1,0 +1,2 @@
+# Chặn toàn bộ truy cập trực tiếp từ trình duyệt vào nhật ký SMS
+Require all denied

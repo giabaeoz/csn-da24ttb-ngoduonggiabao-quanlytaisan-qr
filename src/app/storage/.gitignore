@@ -1,0 +1,4 @@
+# Không đưa nhật ký SMS (chứa số điện thoại đã che) lên git
+*.jsonl
+!.htaccess
+!.gitignore

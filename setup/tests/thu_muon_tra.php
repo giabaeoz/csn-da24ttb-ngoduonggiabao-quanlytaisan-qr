@@ -19,6 +19,35 @@ echo "============================================================\n\n";
 
 $db = db();
 
+// Tự động dọn sạch toàn bộ dữ liệu test dù bài thử thành công hay lỗi giữa chừng
+register_shutdown_function(static function () use ($db, &$nguoiMuonId, &$tsAId, &$tsBId, &$tsCId, &$tsHongId, &$dotKkId): void {
+    try {
+        $dsTs = array_values(array_filter([
+            (int)($tsAId ?? 0), (int)($tsBId ?? 0), (int)($tsCId ?? 0), (int)($tsHongId ?? 0),
+        ], static fn($v) => $v > 0));
+        $nmId = (int)($nguoiMuonId ?? 0);
+        if (!empty($dsTs)) {
+            $inTs = implode(',', $dsTs);
+            $db->query("DELETE FROM su_co_tai_san WHERE tai_san_id IN ($inTs)");
+            $db->query("DELETE FROM chi_tiet_muon WHERE tai_san_id IN ($inTs)");
+        }
+        if ($nmId > 0) {
+            $db->query("DELETE FROM chi_tiet_muon WHERE phieu_muon_id IN (SELECT id FROM phieu_muon WHERE nguoi_muon_id = $nmId)");
+            $db->query("DELETE FROM phieu_muon WHERE nguoi_muon_id = $nmId");
+        }
+        if (!empty($dsTs)) {
+            $db->query("DELETE FROM tai_san WHERE id IN (" . implode(',', $dsTs) . ")");
+        }
+        if ($nmId > 0) {
+            $db->query("DELETE FROM nguoi_muon WHERE id = $nmId");
+        }
+        if ((int)($dotKkId ?? 0) > 0) {
+            $db->query("DELETE FROM dot_kiem_ke WHERE id = " . (int)$dotKkId);
+        }
+    } catch (Throwable $e) {
+    }
+});
+
 // 1. Kiểm tra khóa kiểm kê khi bàn trực bình thường
 $khoaKK = muon_kiem_tra_khoa_kiem_ke(1);
 kiem_thu('Bàn trực D6 không bị khóa kiểm kê khi hoạt động bình thường', $khoaKK === false);

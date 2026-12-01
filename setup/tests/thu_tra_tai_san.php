@@ -19,6 +19,38 @@ echo "============================================================\n\n";
 
 $db = db();
 
+// Tự động dọn sạch toàn bộ dữ liệu test dù bài thử thành công hay lỗi giữa chừng
+register_shutdown_function(static function () use ($db, &$nguoiMuonId, &$ts1Id, &$ts2Id, &$phieuId, &$dotKkId): void {
+    try {
+        $dsTs = array_values(array_filter([(int)($ts1Id ?? 0), (int)($ts2Id ?? 0)], static fn($v) => $v > 0));
+        $nmId = (int)($nguoiMuonId ?? 0);
+        $pId = (int)($phieuId ?? 0);
+        if (!empty($dsTs)) {
+            $inTs = implode(',', $dsTs);
+            $db->query("DELETE FROM su_co_tai_san WHERE tai_san_id IN ($inTs)");
+            $db->query("DELETE FROM chi_tiet_muon WHERE tai_san_id IN ($inTs)");
+        }
+        if ($pId > 0) {
+            $db->query("DELETE FROM chi_tiet_muon WHERE phieu_muon_id = $pId");
+            $db->query("DELETE FROM phieu_muon WHERE id = $pId");
+        }
+        if ($nmId > 0) {
+            $db->query("DELETE FROM chi_tiet_muon WHERE phieu_muon_id IN (SELECT id FROM phieu_muon WHERE nguoi_muon_id = $nmId)");
+            $db->query("DELETE FROM phieu_muon WHERE nguoi_muon_id = $nmId");
+        }
+        if (!empty($dsTs)) {
+            $db->query("DELETE FROM tai_san WHERE id IN (" . implode(',', $dsTs) . ")");
+        }
+        if ($nmId > 0) {
+            $db->query("DELETE FROM nguoi_muon WHERE id = $nmId");
+        }
+        if ((int)($dotKkId ?? 0) > 0) {
+            $db->query("DELETE FROM dot_kiem_ke WHERE id = " . (int)$dotKkId);
+        }
+    } catch (Throwable $e) {
+    }
+});
+
 // 1. Chuẩn bị dữ liệu kiểm thử độc lập
 $maSvTest = 'SV_TRA_' . rand(1000, 9999);
 $resNm = nguoi_muon_luu([

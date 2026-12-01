@@ -220,6 +220,43 @@ function nguoi_muon_tim_theo_ma_so_truong(string $maSoTruong): ?array {
 }
 
 /**
+ * Kiểm tra bảng nguoi_muon đã có cột email hay chưa (chỉ đọc, tránh lỗi khi CSDL cũ chưa chạy ALTER).
+ */
+function nguoi_muon_co_cot_email(): bool {
+    static $coCot = null;
+    if ($coCot !== null) {
+        return $coCot;
+    }
+    try {
+        $res = db()->query("SHOW COLUMNS FROM nguoi_muon LIKE 'email'");
+        $coCot = ($res instanceof mysqli_result && $res->num_rows > 0);
+    } catch (Throwable $e) {
+        $coCot = false;
+    }
+    return $coCot;
+}
+
+/**
+ * Kiểm tra và chuẩn hóa địa chỉ email người mượn phía máy chủ.
+ * Cho phép rỗng (trả về null), tối đa 100 ký tự, đúng định dạng FILTER_VALIDATE_EMAIL.
+ *
+ * @return array{hop_le: bool, email: string|null, loi: string}
+ */
+function nguoi_muon_chuan_hoa_email(?string $emailRaw): array {
+    $email = trim((string)$emailRaw);
+    if ($email === '') {
+        return ['hop_le' => true, 'email' => null, 'loi' => ''];
+    }
+    if (mb_strlen($email, 'UTF-8') > 100) {
+        return ['hop_le' => false, 'email' => null, 'loi' => 'Địa chỉ email không được vượt quá 100 ký tự.'];
+    }
+    if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        return ['hop_le' => false, 'email' => null, 'loi' => 'Địa chỉ email không đúng định dạng.'];
+    }
+    return ['hop_le' => true, 'email' => $email, 'loi' => ''];
+}
+
+/**
  * Tìm kiếm nhanh người mượn theo từ khóa để gợi ý tự động (Dùng cho API AJAX quét mượn).
  * Tìm theo mã số trường (MSSV/MSGV), số điện thoại hoặc họ tên.
  *
@@ -236,10 +273,11 @@ function nguoi_muon_tim_kiem_nhanh(string $tuKhoa, int $gioiHan = 10): array {
 
     $like = '%' . $tuKhoa . '%';
     $exact = $tuKhoa;
+    $cotEmail = nguoi_muon_co_cot_email() ? ', nm.email' : '';
 
     // Ưu tiên khớp chính xác mã trường hoặc SĐT lên trước
     $sql = "SELECT nm.id, nm.ma_nguoi_muon, nm.ma_so_truong, nm.ho_ten, 
-                   nm.loai_nguoi_muon, nm.lop_don_vi, nm.so_dien_thoai,
+                   nm.loai_nguoi_muon, nm.lop_don_vi, nm.so_dien_thoai{$cotEmail},
                    (SELECT COUNT(*) 
                     FROM phieu_muon pm 
                     JOIN chi_tiet_muon ctm ON pm.id = ctm.phieu_muon_id 
@@ -280,6 +318,12 @@ function nguoi_muon_luu(array $duLieu, ?int $id = null): array {
     $loai = (string)($duLieu['loai_nguoi_muon'] ?? 'SINH_VIEN');
     $lopDonVi = trim((string)($duLieu['lop_don_vi'] ?? ''));
     $sdt = trim((string)($duLieu['so_dien_thoai'] ?? ''));
+    $coEmailTrongDuLieu = array_key_exists('email', $duLieu);
+    $kqEmail = $coEmailTrongDuLieu ? nguoi_muon_chuan_hoa_email((string)($duLieu['email'] ?? '')) : ['hop_le' => true, 'email' => null, 'loi' => ''];
+    if (!$kqEmail['hop_le']) {
+        return ['thanh_cong' => false, 'loi' => $kqEmail['loi'], 'id' => 0];
+    }
+    $emailDb = $kqEmail['email'];
     $maNguoiMuon = trim((string)($duLieu['ma_nguoi_muon'] ?? ''));
 
     // Kiểm tra dữ liệu bắt buộc
@@ -346,17 +390,28 @@ function nguoi_muon_luu(array $duLieu, ?int $id = null): array {
     }
 
     $sdtDb = $sdt !== '' ? $sdt : null;
+    $coCotEmail = nguoi_muon_co_cot_email();
 
     if ($id === null) {
-        $stmt = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param('ssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb);
+        if ($coCotEmail) {
+            $stmt = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai, email) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param('sssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb, $emailDb);
+        } else {
+            $stmt = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param('ssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb);
+        }
         $stmt->execute();
         $moiId = (int)$db->insert_id;
         $stmt->close();
         return ['thanh_cong' => true, 'loi' => '', 'id' => $moiId];
     } else {
-        $stmt = $db->prepare("UPDATE nguoi_muon SET ma_nguoi_muon = ?, ma_so_truong = ?, ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ? WHERE id = ?");
-        $stmt->bind_param('ssssssi', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb, $id);
+        if ($coCotEmail && $coEmailTrongDuLieu) {
+            $stmt = $db->prepare("UPDATE nguoi_muon SET ma_nguoi_muon = ?, ma_so_truong = ?, ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ?, email = ? WHERE id = ?");
+            $stmt->bind_param('sssssssi', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb, $emailDb, $id);
+        } else {
+            $stmt = $db->prepare("UPDATE nguoi_muon SET ma_nguoi_muon = ?, ma_so_truong = ?, ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ? WHERE id = ?");
+            $stmt->bind_param('ssssssi', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb, $id);
+        }
         $stmt->execute();
         $stmt->close();
         return ['thanh_cong' => true, 'loi' => '', 'id' => $id];
@@ -367,7 +422,7 @@ function nguoi_muon_luu(array $duLieu, ?int $id = null): array {
  * Lưu hoặc cập nhật hồ sơ người mượn trực tiếp khi thực hiện giao dịch mượn:
  * Đảm bảo mọi thông tin người mượn khai báo tại quầy luôn được lưu vào bảng nguoi_muon.
  *
- * @param array $duLieu ['ma_so_truong', 'ho_ten', 'loai_nguoi_muon', 'lop_don_vi', 'so_dien_thoai']
+ * @param array $duLieu ['ma_so_truong', 'ho_ten', 'loai_nguoi_muon', 'lop_don_vi', 'so_dien_thoai', 'email']
  * @return array ['thanh_cong' => bool, 'loi' => string, 'id' => int]
  */
 function nguoi_muon_luu_khi_muon(array $duLieu): array {
@@ -379,6 +434,11 @@ function nguoi_muon_luu_khi_muon(array $duLieu): array {
         : 'SINH_VIEN';
     $lopDonVi = trim((string)($duLieu['lop_don_vi'] ?? ''));
     $sdt = trim((string)($duLieu['so_dien_thoai'] ?? ''));
+    $kqEmail = nguoi_muon_chuan_hoa_email((string)($duLieu['email'] ?? ''));
+    if (!$kqEmail['hop_le']) {
+        return ['thanh_cong' => false, 'loi' => $kqEmail['loi'], 'id' => 0];
+    }
+    $emailMoi = $kqEmail['email'];
 
     // Nếu nhân viên chỉ nhập mã số hoặc chỉ nhập họ tên, bổ sung giá trị hợp lệ để lưu hồ sơ
     if ($maSoTruong === '' && $hoTen === '') {
@@ -391,6 +451,8 @@ function nguoi_muon_luu_khi_muon(array $duLieu): array {
         $hoTen = 'Người mượn ' . $maSoTruong;
     }
 
+    $coCotEmail = nguoi_muon_co_cot_email();
+
     // 1. Kiểm tra xem mã số trường đã có trong bảng nguoi_muon chưa
     $nmTonTai = nguoi_muon_tim_theo_ma_so_truong($maSoTruong);
     if ($nmTonTai !== null) {
@@ -400,8 +462,15 @@ function nguoi_muon_luu_khi_muon(array $duLieu): array {
         $sdtCapNhat = $sdt !== '' ? $sdt : (string)($nmTonTai['so_dien_thoai'] ?? '');
         $sdtDb = $sdtCapNhat !== '' ? $sdtCapNhat : null;
 
-        $stmtUp = $db->prepare("UPDATE nguoi_muon SET ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ? WHERE id = ?");
-        $stmtUp->bind_param('ssssi', $hoTenCapNhat, $loai, $lopCapNhat, $sdtDb, $nmId);
+        if ($coCotEmail) {
+            $emailCu = trim((string)($nmTonTai['email'] ?? ''));
+            $emailDb = $emailMoi !== null ? $emailMoi : ($emailCu !== '' ? $emailCu : null);
+            $stmtUp = $db->prepare("UPDATE nguoi_muon SET ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ?, email = ? WHERE id = ?");
+            $stmtUp->bind_param('sssssi', $hoTenCapNhat, $loai, $lopCapNhat, $sdtDb, $emailDb, $nmId);
+        } else {
+            $stmtUp = $db->prepare("UPDATE nguoi_muon SET ho_ten = ?, loai_nguoi_muon = ?, lop_don_vi = ?, so_dien_thoai = ? WHERE id = ?");
+            $stmtUp->bind_param('ssssi', $hoTenCapNhat, $loai, $lopCapNhat, $sdtDb, $nmId);
+        }
         $stmtUp->execute();
         $stmtUp->close();
 
@@ -419,8 +488,13 @@ function nguoi_muon_luu_khi_muon(array $duLieu): array {
     $checkMa->close();
 
     $sdtDb = $sdt !== '' ? $sdt : null;
-    $stmtIns = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmtIns->bind_param('ssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb);
+    if ($coCotEmail) {
+        $stmtIns = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai, email) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmtIns->bind_param('sssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb, $emailMoi);
+    } else {
+        $stmtIns = $db->prepare("INSERT INTO nguoi_muon (ma_nguoi_muon, ma_so_truong, ho_ten, loai_nguoi_muon, lop_don_vi, so_dien_thoai) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmtIns->bind_param('ssssss', $maNguoiMuon, $maSoTruong, $hoTen, $loai, $lopDonVi, $sdtDb);
+    }
     $stmtIns->execute();
     $moiId = (int)$db->insert_id;
     $stmtIns->close();

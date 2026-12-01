@@ -120,6 +120,17 @@ kiem_thu(
 );
 
 // 10. Xóa an toàn tài sản thử nghiệm khi chưa có giao dịch
+register_shutdown_function(static function () use (&$idTsTest, &$resThemAnh): void {
+    try {
+        if (!empty($idTsTest)) {
+            tai_san_xoa_hoac_ngung_su_dung((int)$idTsTest);
+        }
+        if (!empty($resThemAnh['id'])) {
+            tai_san_xoa_hoac_ngung_su_dung((int)$resThemAnh['id']);
+        }
+    } catch (Throwable $e) {
+    }
+});
 $resXoa = tai_san_xoa_hoac_ngung_su_dung($idTsTest);
 kiem_thu('Xóa tài sản an toàn khi chưa phát sinh giao dịch mượn/chuyển/kiểm kê', $resXoa['thanh_cong'] === true && $resXoa['da_xoa_cung'] === true);
 

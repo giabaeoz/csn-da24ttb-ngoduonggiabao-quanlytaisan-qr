@@ -198,12 +198,28 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         </form>
     </div>
 
+    <?php
+    require_once dirname(__DIR__, 2) . '/services/sms-service.php';
+    $ndTkNhac = nguoi_dung_hien_tai();
+    $phongTrucNhacTk = (int)($ndTkNhac['phong_truc_id'] ?? 0);
+    $hienNutNhacTk = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $phongTrucNhacTk > 0;
+    ?>
+    <div id="ketQuaNhacTk" class="d-none mb-3"></div>
     <div class="the-noi-dung mb-4">
         <div class="the-noi-dung-dau d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h3 class="tieu-de-khoi mb-0">Danh sách kết quả mượn - trả</h3>
             </div>
-            <div>
+            <div class="d-flex align-items-center gap-2">
+                <?php if ($hienNutNhacTk): ?>
+                    <div id="cauHinhNhacTk" class="d-none"
+                         data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
+                         data-csrf="<?= e(csrf_token()) ?>"></div>
+                    <button type="button" class="btn btn-sm btn-phu" data-nhac-tk="tat-ca">
+                        <?= icon('bell', 'bieu-tuong-sm') ?>
+                        <span>Nhắc tất cả quá hạn</span>
+                    </button>
+                <?php endif; ?>
                 <span class="badge bg-light text-secondary border px-2 py-1 fw-semibold">
                     <?= (int)$tongSo ?> phiếu
                 </span>
@@ -270,9 +286,20 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end text-nowrap">
-                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$row['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=muon-tra')))) ?>" class="btn-vien-thuoc">
-                                            <span>Chi tiết</span>
-                                        </a>
+                                        <div class="d-inline-flex gap-2 align-items-center text-nowrap">
+                                            <?php if ($isOverdue && $hienNutNhacTk && (!isset($row['phong_truc_id']) || (int)$row['phong_truc_id'] === $phongTrucNhacTk)): ?>
+                                                <button type="button" class="btn-vien-thuoc" data-nhac-tk="phieu"
+                                                        data-phieu-id="<?= (int)$row['id'] ?>"
+                                                        data-ma-phieu="<?= e($row['ma_phieu_muon']) ?>"
+                                                        title="Gửi nhắc trả thiết bị quá hạn (SMS / Email)">
+                                                    <?= icon('bell', 'bieu-tuong-sm') ?>
+                                                    <span>Nhắc trả</span>
+                                                </button>
+                                            <?php endif; ?>
+                                            <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$row['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=muon-tra')))) ?>" class="btn-vien-thuoc">
+                                                <span>Chi tiết</span>
+                                            </a>
+                                        </div>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -1950,5 +1977,70 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     </script>
 
 <?php endif; ?>
+
+<script>
+    (function () {
+        if (window.__daGanNhacTk) return;
+        window.__daGanNhacTk = true;
+        document.addEventListener('click', async function (e) {
+            const nut = e.target.closest('[data-nhac-tk]');
+            if (!nut || nut.disabled) return;
+            e.preventDefault();
+
+            const cauHinh = document.getElementById('cauHinhNhacTk');
+            if (!cauHinh) return;
+
+            const laTatCa = nut.dataset.nhacTk === 'tat-ca';
+            const thongDiep = laTatCa
+                ? 'Gửi nhắc trả (SMS / Email đang bật) cho tất cả phiếu quá hạn của phòng trực? Mỗi lượt tối đa 20 phiếu.'
+                : 'Gửi nhắc trả (SMS / Email đang bật) cho phiếu quá hạn ' + (nut.dataset.maPhieu || '') + '?';
+            if (!window.confirm(thongDiep)) return;
+
+            const nhan = nut.querySelector('span');
+            const nhanCu = nhan ? nhan.textContent : '';
+            nut.disabled = true;
+            if (nhan) nhan.textContent = 'Đang gửi...';
+
+            const duLieu = new FormData();
+            duLieu.append('csrf_token', cauHinh.dataset.csrf || '');
+            if (laTatCa) {
+                duLieu.append('tat_ca', '1');
+            } else {
+                duLieu.append('phieu_id', nut.dataset.phieuId || '');
+            }
+
+            const hopKq = document.getElementById('ketQuaNhacTk');
+            const hienKq = function (noiDung, thanhCong) {
+                if (!hopKq) {
+                    window.alert(noiDung);
+                    return;
+                }
+                hopKq.className = 'alert ' + (thanhCong ? 'alert-success' : 'alert-danger') + ' mb-3';
+                hopKq.textContent = noiDung;
+                hopKq.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            };
+
+            try {
+                const res = await fetch(cauHinh.dataset.api, {
+                    method: 'POST',
+                    body: duLieu,
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                let kq = null;
+                try { kq = await res.json(); } catch (err) { kq = null; }
+                hienKq(
+                    kq && kq.thong_bao ? kq.thong_bao : 'Không gửi được yêu cầu nhắc (mã ' + res.status + ').',
+                    !!(kq && kq.thanh_cong)
+                );
+            } catch (err) {
+                hienKq('Không kết nối được máy chủ. Vui lòng thử lại.', false);
+            } finally {
+                nut.disabled = false;
+                if (nhan) nhan.textContent = nhanCu;
+            }
+        });
+    })();
+</script>
 
 <?php require dirname(__DIR__) . '/layout/chan-trang.php'; ?>

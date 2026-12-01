@@ -176,6 +176,7 @@ CREATE TABLE `nguoi_muon` (
     `loai_nguoi_muon` ENUM('SINH_VIEN', 'GIANG_VIEN') NOT NULL,
     `lop_don_vi` VARCHAR(100) NULL,
     `so_dien_thoai` VARCHAR(20) NULL,
+    `email` VARCHAR(100) NULL,
     `tao_luc` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `cap_nhat_luc` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 

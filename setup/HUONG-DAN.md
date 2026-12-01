@@ -1,6 +1,6 @@
 # HƯỚNG DẪN CÀI ĐẶT & VẬN HÀNH HỆ THỐNG (HUONG-DAN.md)
 
-**Dự án:** Quản lý mượn – trả và kiểm kê tài sản bằng mã QR  
+**Dự án:** Quản lý mượn - trả và kiểm kê tài sản bằng mã QR  
 **Công nghệ:** PHP 8.2+ thuần (MySQLi prepared statements, `$db->execute_query()`), MySQL 8.0+, Bootstrap 5, jsQR, qrcode.js, Chart.js (100% offline vendor).
 
 ---
@@ -236,6 +236,48 @@ Mở trình duyệt truy cập:
 
 ---
 
+### 5.7. Nhắc trả thiết bị quá hạn qua SMS & Email
+- **Phạm vi duy nhất:** chỉ nhắc phiếu `DANG_MUON` có `han_tra < NOW()`. Không gửi SMS/Email khi lập phiếu, trả, điều chuyển, kiểm kê.
+- **Bật tính năng:** sao chép mục `'sms'` và/hoặc `'email'` từ `src/app/config/config.example.php` sang `config.local.php`. Thiếu mục nào thì kênh đó mặc định **tắt**. Mặc định SMS dùng `nha_cung_cap = 'mo_phong'` (không gửi thật, chỉ ghi nhật ký); Email dùng PHPMailer qua SMTP (mặc định tắt, mật khẩu ứng dụng Gmail chỉ điền trong `config.local.php`).
+- **Thao tác:** Nhân viên phòng trực bấm **Nhắc** ở dòng phiếu quá hạn hoặc **Nhắc tất cả quá hạn** trong trang Lịch sử mượn - trả. Lịch sử nhắc theo từng kênh xem ở trang chi tiết phiếu.
+- **Giới hạn chung:** mỗi phiếu tối đa 3 lượt nhắc, cách nhau 24 giờ, chỉ gửi 07:00 - 21:00, tối đa 20 phiếu mỗi lô. Một lượt nhắc (có ít nhất 1 kênh gửi thành công) được tính là 1 lần cho cả hai kênh.
+- **Nhật ký:** `src/app/storage/sms-nhat-ky.jsonl` (không ghi CSDL; mỗi kênh ghi 1 dòng có trường `kenh`: `sms` hoặc `email`; số điện thoại đã che, không lưu mật khẩu). Không ghi được tệp nhật ký thì hệ thống không gửi.
+- **Chạy định kỳ (tùy chọn):** `C:\xampp\php\php.exe setup/nhac_qua_han_cli.php`. Tạo tác vụ Windows Task Scheduler chạy mỗi giờ:
+  1. Mở **Task Scheduler** ➔ **Create Basic Task...**, đặt tên `QLTS - Nhac qua han`.
+  2. Trigger: **Daily**, giờ bắt đầu `07:00`.
+  3. Action: **Start a program** ➔ Program: `C:\xampp\php\php.exe`, Arguments: `setup\nhac_qua_han_cli.php`, Start in: thư mục gốc dự án (ví dụ `D:\Duancosonganh\quanlytaisan-qr`).
+  4. Mở **Properties** của tác vụ ➔ tab **Triggers** ➔ **Edit** ➔ tick **Repeat task every: 1 hour**, **for a duration of: 1 day**.
+  5. Bấm **Run** để thử, kiểm tra kết quả trong `src/app/storage/sms-nhat-ky.jsonl`.
+- **Khi chạy Docker:** thư mục `src/app/storage` phải được giữ lại giữa các lần dựng lại container (volume) để không mất nhật ký - nếu mất nhật ký, hệ thống không còn biết phiếu nào đã nhắc và có thể nhắc lại. Cấu hình `docker-compose.yml` hiện tại gắn cả thư mục dự án (`../:/var/www/html`) nên nhật ký nằm trên máy host và được giữ nguyên; nếu đổi sang cách đóng gói không gắn thư mục dự án, cần thêm volume riêng cho `/var/www/html/src/app/storage` và cấp quyền ghi cho `www-data`. Chạy tác vụ định kỳ trong Docker: `docker exec qlts-web php setup/nhac_qua_han_cli.php`.
+
+### 5.8. Bổ sung cột `email` cho CSDL đang chạy (không cần cài lại từ đầu)
+Nếu bạn đã khởi tạo CSDL trước khi có tính năng Email, cần bổ sung cột `email` vào bảng `nguoi_muon` (giữ nguyên 13 bảng). **Kiểm tra cột chưa tồn tại trước khi chạy:**
+
+```sql
+SHOW COLUMNS FROM nguoi_muon LIKE 'email';
+```
+
+Nếu kết quả rỗng (chưa có cột `email`), chạy câu lệnh sau:
+
+```sql
+ALTER TABLE nguoi_muon ADD COLUMN email VARCHAR(100) NULL AFTER so_dien_thoai;
+```
+
+- **Cách chạy trên XAMPP (phpMyAdmin):**
+  1. Mở `http://localhost/phpmyadmin`, chọn cơ sở dữ liệu `dacsn_qlts_qr`.
+  2. Mở tab **SQL**, chạy lệnh `SHOW COLUMNS FROM nguoi_muon LIKE 'email';` để kiểm tra.
+  3. Nếu chưa có cột, dán và chạy lệnh `ALTER TABLE nguoi_muon ADD COLUMN email VARCHAR(100) NULL AFTER so_dien_thoai;`.
+- **Cách chạy trên Docker (`docker compose exec`):**
+  ```bash
+  cd docker
+  # 1. Kiểm tra cột đã tồn tại chưa (trống nghĩa là chưa có)
+  docker compose exec db mysql -uroot -proot_password dacsn_qlts_qr -e "SHOW COLUMNS FROM nguoi_muon LIKE 'email';"
+  # 2. Thêm cột email nếu bước 1 trả về rỗng
+  docker compose exec db mysql -uroot -proot_password dacsn_qlts_qr -e "ALTER TABLE nguoi_muon ADD COLUMN email VARCHAR(100) NULL AFTER so_dien_thoai;"
+  ```
+
+---
+
 ## 6. HƯỚNG DẪN DÀNH CHO SINH VIÊN BẢO VỆ ĐỒ ÁN
 
 Khi bảo vệ trước Hội đồng chấm Đồ án Cơ sở ngành, giảng viên thường tập trung vào các câu hỏi kỹ thuật và kiến trúc:
@@ -264,7 +306,7 @@ Hệ thống giao diện được thiết kế theo phong cách **phần mềm q
 
 ### 7.1. Bảng màu chính thức (`:root` trong `src/assets/css/app.css`)
 
-Tuân thủ nguyên tắc tỷ lệ màu **60–30–10** (60% trung tính, 30% họ xanh dương, tối đa 10% màu nhấn và màu ngữ nghĩa):
+Tuân thủ nguyên tắc tỷ lệ màu **60-30-10** (60% trung tính, 30% họ xanh dương, tối đa 10% màu nhấn và màu ngữ nghĩa):
 
 | Biến CSS | Mã màu | Ý nghĩa & Phạm vi sử dụng |
 | :--- | :--- | :--- |
@@ -344,7 +386,7 @@ Tuân thủ nguyên tắc tỷ lệ màu **60–30–10** (60% trung tính, 30% 
    - Hình viên thuốc 999px, chiều cao 26px, `padding: 3px 12px`, `font-size: 12.5px`, `font-weight: 600`.
    - Màu sắc ngữ nghĩa tương phản cao: Đỏ (Quá hạn/Hư hỏng), Vàng (Đến hạn hôm nay/Bảo trì), Xanh dương (Đang mượn), Xanh lá (Sẵn sàng/Đã trả đủ/Hoàn tất). Không đặt biểu tượng bên trong huy hiệu.
 5. **Hệ thống 3 biểu đồ Chart.js (Ngoại tuyến 100%):**
-   - **Xu hướng mượn – trả trong tuần:** Biểu đồ vùng/đường 2 chuỗi (*Mượn* màu xanh dương, *Trả* màu xanh ngọc), trục T2..CN.
+   - **Xu hướng mượn - trả trong tuần:** Biểu đồ vùng/đường 2 chuỗi (*Mượn* màu xanh dương, *Trả* màu xanh ngọc), trục T2..CN.
    - **Lượt mượn theo nhóm tài sản:** Biểu đồ cột xanh dương, số liệu hiển thị trực tiếp trên đầu cột, tổng số khớp 100% chuỗi Mượn của biểu đồ xu hướng.
    - **Tình trạng tài sản:** Biểu đồ vành khuyên (donut) độ rộng 70%, chính giữa hiển thị tổng số tài sản, chú giải bên phải có chấm tròn, tên, số lượng và phần trăm.
 

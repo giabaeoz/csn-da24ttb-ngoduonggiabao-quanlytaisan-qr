@@ -56,6 +56,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $loaiNhap = trim((string)($_POST['moi_loai_nguoi_muon'] ?? 'SINH_VIEN'));
         $lopNhap = trim((string)($_POST['moi_lop_don_vi'] ?? ''));
         $sdtNhap = trim((string)($_POST['moi_so_dien_thoai'] ?? ''));
+        $emailNhap = trim((string)($_POST['moi_email'] ?? ''));
 
         if ($maSoNhap === '' && $hoTenNhap === '' && $tuKhoaNmNhap !== '') {
             if (preg_match('/^[A-Za-z0-9_-]+$/', $tuKhoaNmNhap)) {
@@ -73,59 +74,56 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 'loai_nguoi_muon' => $loaiNhap,
                 'lop_don_vi'      => $lopNhap,
                 'so_dien_thoai'   => $sdtNhap,
+                'email'           => $emailNhap,
             ]);
             if ($resLuuNm['thanh_cong'] && $resLuuNm['id'] > 0) {
                 $nguoiMuonId = (int)$resLuuNm['id'];
             } else {
-                $dangKyNhanh = [
-                    'ma_so_truong'    => $maSoNhap,
-                    'ho_ten'          => $hoTenNhap,
-                    'loai_nguoi_muon' => in_array($loaiNhap, ['SINH_VIEN', 'GIANG_VIEN'], true) ? $loaiNhap : 'SINH_VIEN',
-                    'lop_don_vi'      => $lopNhap,
-                    'so_dien_thoai'   => $sdtNhap,
-                ];
+                $thongBaoLoi = (string)($resLuuNm['loi'] ?? 'Không thể lưu thông tin người mượn.');
             }
         }
 
-        $dsTsIds = is_array($dsTsRaw) ? $dsTsRaw : explode(',', (string)$dsTsRaw);
-        $gopVaoPhieuId = doc_so_nguyen('gop_vao_phieu_id', 0, $_POST);
+        if ($thongBaoLoi === '') {
+            $dsTsIds = is_array($dsTsRaw) ? $dsTsRaw : explode(',', (string)$dsTsRaw);
+            $gopVaoPhieuId = doc_so_nguyen('gop_vao_phieu_id', 0, $_POST);
 
-        if ($gopVaoPhieuId > 0) {
-            // Xác thực lại ở tầng server: chỉ cho phép gộp khi trùng toàn bộ thông tin cá nhân với phiếu đang mở
-            $phieuTrungKhop = muon_tim_phieu_dang_muon_trung_nguoi([
-                'ma_so_truong'    => $maSoNhap,
-                'ho_ten'          => $hoTenNhap,
-                'loai_nguoi_muon' => $loaiNhap,
-                'lop_don_vi'      => $lopNhap,
-                'so_dien_thoai'   => $sdtNhap,
-            ], $phongTrucId);
+            if ($gopVaoPhieuId > 0) {
+                // Xác thực lại ở tầng server: chỉ cho phép gộp khi trùng toàn bộ thông tin cá nhân với phiếu đang mở
+                $phieuTrungKhop = muon_tim_phieu_dang_muon_trung_nguoi([
+                    'ma_so_truong'    => $maSoNhap,
+                    'ho_ten'          => $hoTenNhap,
+                    'loai_nguoi_muon' => $loaiNhap,
+                    'lop_don_vi'      => $lopNhap,
+                    'so_dien_thoai'   => $sdtNhap,
+                ], $phongTrucId);
 
-            if ($phieuTrungKhop !== null && (int)$phieuTrungKhop['id'] === $gopVaoPhieuId) {
-                $ketQua = muon_gop_vao_phieu($gopVaoPhieuId, $dsTsIds, $phongTrucId, $phongHocId, $hanTra);
+                if ($phieuTrungKhop !== null && (int)$phieuTrungKhop['id'] === $gopVaoPhieuId) {
+                    $ketQua = muon_gop_vao_phieu($gopVaoPhieuId, $dsTsIds, $phongTrucId, $phongHocId, $hanTra);
+                    if ($ketQua['thanh_cong']) {
+                        dat_thong_bao('thanh_cong', "Đã gộp thêm thiết bị vào phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
+                        chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+                    } else {
+                        $thongBaoLoi = $ketQua['loi'];
+                    }
+                } else {
+                    $thongBaoLoi = 'Thông tin cá nhân không còn trùng khớp với phiếu mượn cần gộp hoặc phiếu đã hoàn tất trả. Vui lòng kiểm tra lại.';
+                }
+            } else {
+                $ketQua = muon_tao_phieu([
+                    'nguoi_muon_id'       => $nguoiMuonId,
+                    'dang_ky_nhanh'       => $dangKyNhanh,
+                    'phong_hoc_id'        => $phongHocId,
+                    'danh_sach_tai_san_id'=> $dsTsIds,
+                    'han_tra'             => $hanTra,
+                    'muc_dich_su_dung'    => $mucDich,
+                ], (int)$nguoiDung['id'], $phongTrucId);
+
                 if ($ketQua['thanh_cong']) {
-                    dat_thong_bao('thanh_cong', "Đã gộp thêm thiết bị vào phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
+                    dat_thong_bao('thanh_cong', "Lập phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
                     chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
                 } else {
                     $thongBaoLoi = $ketQua['loi'];
                 }
-            } else {
-                $thongBaoLoi = 'Thông tin cá nhân không còn trùng khớp với phiếu mượn cần gộp hoặc phiếu đã hoàn tất trả. Vui lòng kiểm tra lại.';
-            }
-        } else {
-            $ketQua = muon_tao_phieu([
-                'nguoi_muon_id'       => $nguoiMuonId,
-                'dang_ky_nhanh'       => $dangKyNhanh,
-                'phong_hoc_id'        => $phongHocId,
-                'danh_sach_tai_san_id'=> $dsTsIds,
-                'han_tra'             => $hanTra,
-                'muc_dich_su_dung'    => $mucDich,
-            ], (int)$nguoiDung['id'], $phongTrucId);
-
-            if ($ketQua['thanh_cong']) {
-                dat_thong_bao('thanh_cong', "Lập phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
-                chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
-            } else {
-                $thongBaoLoi = $ketQua['loi'];
             }
         }
     }

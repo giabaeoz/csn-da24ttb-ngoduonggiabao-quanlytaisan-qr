@@ -23,6 +23,10 @@ $hoTenForm = trim((string)($_POST['moi_ho_ten'] ?? ($nguoiMuonMacDinh['ho_ten'] 
 $loaiNmForm = trim((string)($_POST['moi_loai_nguoi_muon'] ?? ($nguoiMuonMacDinh['loai_nguoi_muon'] ?? 'SINH_VIEN')));
 $lopForm = trim((string)($_POST['moi_lop_don_vi'] ?? ($nguoiMuonMacDinh['lop_don_vi'] ?? '')));
 $sdtForm = trim((string)($_POST['moi_so_dien_thoai'] ?? ($nguoiMuonMacDinh['so_dien_thoai'] ?? '')));
+$emailForm = trim((string)($_POST['moi_email'] ?? ($nguoiMuonMacDinh['email'] ?? '')));
+$tenMienMssvJs = trim((string)cau_hinh('email.ten_mien_mssv', 'st.tvu.edu.vn')) ?: 'st.tvu.edu.vn';
+$mssvRegexRaw = trim((string)cau_hinh('email.mssv_regex', '/^\d{9}$/'));
+$mssvRegexJs = preg_replace('/^\/|\/[a-zA-Z]*$/', '', $mssvRegexRaw) ?: '^\d{9}$';
 $phongHocForm = (int)($_POST['phong_hoc_id'] ?? 0);
 $phongHocNhapForm = trim((string)($_POST['phong_hoc_nhap'] ?? ''));
 if ($phongHocNhapForm === '' && $phongHocForm > 0) {
@@ -216,17 +220,24 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                     </div>
 
                     <div class="row g-3 mb-3">
-                        <div class="col-12 col-sm-6">
+                        <div class="col-12 col-sm-4">
                             <label class="form-label" for="inputLop">Lớp / Đơn vị</label>
                             <input type="text" class="form-control" id="inputLop" name="moi_lop_don_vi"
                                 placeholder="Nhập lớp/đơn vị"
                                 value="<?= e($lopForm) ?>" oninput="capNhatPreview()">
                         </div>
-                        <div class="col-12 col-sm-6">
+                        <div class="col-12 col-sm-4">
                             <label class="form-label" for="inputSdt">Số điện thoại</label>
                             <input type="text" class="form-control" id="inputSdt" name="moi_so_dien_thoai"
                                 placeholder="Nhập số điện thoại liên hệ"
                                 value="<?= e($sdtForm) ?>" oninput="capNhatPreview()">
+                        </div>
+                        <div class="col-12 col-sm-4">
+                            <label class="form-label" for="inputEmail">Email</label>
+                            <input type="email" class="form-control" id="inputEmail" name="moi_email"
+                                maxlength="100"
+                                placeholder="Tự điền theo MSSV hoặc nhập tay"
+                                value="<?= e($emailForm) ?>" oninput="xuLySuaEmail()">
                         </div>
                     </div>
 
@@ -436,6 +447,42 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     }
 
     let henGioKiemTraMaSo = null;
+    const TEN_MIEN_MSSV = <?= json_encode($tenMienMssvJs, JSON_UNESCAPED_UNICODE) ?>;
+    const MSSV_REGEX = (function () {
+        try {
+            return new RegExp(<?= json_encode($mssvRegexJs, JSON_UNESCAPED_UNICODE) ?>);
+        } catch (e) {
+            return /^\d{9}$/;
+        }
+    })();
+    let emailDaSuaTay = (function () {
+        const elEmail = document.getElementById('inputEmail');
+        const elMa = document.getElementById('inputMaSo');
+        if (!elEmail || !elEmail.value.trim()) return false;
+        const ma = (elMa ? elMa.value : '').trim();
+        const goiY = MSSV_REGEX.test(ma) ? (ma + '@' + TEN_MIEN_MSSV) : '';
+        return elEmail.value.trim() !== goiY;
+    })();
+
+    function taoEmailTuMssv(maSo) {
+        const ma = (maSo || '').trim();
+        return MSSV_REGEX.test(ma) ? (ma + '@' + TEN_MIEN_MSSV) : '';
+    }
+
+    function tuDongDienEmailTheoMaSo() {
+        const inputEmail = document.getElementById('inputEmail');
+        const inputMaSo = document.getElementById('inputMaSo');
+        if (!inputEmail || !inputMaSo) return;
+        // Nếu người dùng đã tự sửa email (và ô đang có giá trị) thì không ghi đè
+        if (emailDaSuaTay && inputEmail.value.trim() !== '') return;
+        inputEmail.value = taoEmailTuMssv(inputMaSo.value);
+    }
+
+    function xuLySuaEmail() {
+        const inputEmail = document.getElementById('inputEmail');
+        emailDaSuaTay = !!(inputEmail && inputEmail.value.trim() !== '');
+        capNhatPreview();
+    }
 
     function xuLyNhapMaSo() {
         const maSoMoi = document.getElementById('inputMaSo').value.trim();
@@ -447,6 +494,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         } else if (maSoDaChon === '') {
             document.getElementById('tao_nguoi_muon_moi').value = '1';
         }
+        tuDongDienEmailTheoMaSo();
         capNhatTrangThaiNguoiMuon();
         capNhatPreview();
 
@@ -466,6 +514,7 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 
     async function tuDongKiemTraMaSo() {
         const maSo = document.getElementById('inputMaSo').value.trim();
+        tuDongDienEmailTheoMaSo();
         if (!maSo) return;
         try {
             const res = await fetch('<?= url("api/nguoi-muon.php") ?>?ma_so_truong=' + encodeURIComponent(maSo));
@@ -487,10 +536,16 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                 if (!document.getElementById('inputSdt').value.trim() && nm.so_dien_thoai) {
                     document.getElementById('inputSdt').value = nm.so_dien_thoai;
                 }
+                const elEmail = document.getElementById('inputEmail');
+                if (elEmail && nm.email && (!emailDaSuaTay || !elEmail.value.trim())) {
+                    elEmail.value = nm.email;
+                    emailDaSuaTay = true;
+                }
             } else {
                 document.getElementById('nguoi_muon_id').value = '0';
                 document.getElementById('tao_nguoi_muon_moi').value = '1';
                 maSoDaChon = '';
+                tuDongDienEmailTheoMaSo();
             }
         } catch (e) {}
         capNhatTrangThaiNguoiMuon();
@@ -506,6 +561,9 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         document.getElementById('inputLoaiNm').value = 'SINH_VIEN';
         document.getElementById('inputLop').value = '';
         document.getElementById('inputSdt').value = '';
+        const elEmail = document.getElementById('inputEmail');
+        if (elEmail) elEmail.value = '';
+        emailDaSuaTay = false;
         if (inputTuKhoa) inputTuKhoa.value = '';
         goiYBox.classList.add('d-none');
         capNhatTrangThaiNguoiMuon();
@@ -590,6 +648,17 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         }
         document.getElementById('inputSdt').value = nm.so_dien_thoai || '';
         document.getElementById('inputLop').value = nm.lop_don_vi || '';
+        const elEmail = document.getElementById('inputEmail');
+        if (elEmail) {
+            if (nm.email) {
+                elEmail.value = nm.email;
+                emailDaSuaTay = true;
+            } else {
+                elEmail.value = '';
+                emailDaSuaTay = false;
+                tuDongDienEmailTheoMaSo();
+            }
+        }
         goiYBox.classList.add('d-none');
         capNhatTrangThaiNguoiMuon();
         capNhatPreview();

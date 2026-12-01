@@ -71,13 +71,13 @@ INSERT INTO `loai_tai_san` (`id`, `ma_loai`, `ten_loai`, `mo_ta`, `dang_hoat_don
 -- ---------------------------------------------------------------------
 -- 4. DỮ LIỆU HỒ SƠ NGƯỜI MƯỢN (Sinh viên & Giảng viên)
 -- ---------------------------------------------------------------------
-INSERT INTO `nguoi_muon` (`id`, `ma_nguoi_muon`, `ma_so_truong`, `ho_ten`, `loai_nguoi_muon`, `lop_don_vi`, `so_dien_thoai`) VALUES
-(1, 'NM-110124001', '110124008', 'Ngô Dương Gia Bảo',          'SINH_VIEN',  'DA24TTB',    '0788919073'),
-(2, 'NM-110124002', '117624033', 'Võ Minh Nhựt',              'SINH_VIEN',  'DA24TTB',    '0763872409'),
-(3, 'NM-110124003', '110124239', 'Nguyễn Thanh Liêm',           'SINH_VIEN',  'DA24TTB',    '0369082407'),
-(4, 'NM-110124004', '110124039', 'Sơn Thị Ngọc Dung',          'SINH_VIEN',  'DA24TTA',    '0912345678'),
-(5, 'NM-GV001',     'GV001',     'ThS. Nguyễn Ngọc Đan Thanh', 'GIANG_VIEN', 'Khoa CNTT',  '0988112233'),
-(6, 'NM-GV002',     'GV002',     'ThS. Lê Hoàng Nam',          'GIANG_VIEN', 'Khoa Kỹ thuật', '0988445566');
+INSERT INTO `nguoi_muon` (`id`, `ma_nguoi_muon`, `ma_so_truong`, `ho_ten`, `loai_nguoi_muon`, `lop_don_vi`, `so_dien_thoai`, `email`) VALUES
+(1, 'NM-110124001', '110124008', 'Ngô Dương Gia Bảo',          'SINH_VIEN',  'DA24TTB',       '0788919073', '110124008@st.tvu.edu.vn'),
+(2, 'NM-110124002', '117624033', 'Võ Minh Nhựt',               'SINH_VIEN',  'DA24TTB',       '0763872409', '117624033@st.tvu.edu.vn'),
+(3, 'NM-110124003', '110124239', 'Nguyễn Thanh Liêm',          'SINH_VIEN',  'DA24TTB',       '0369082407', '110124239@st.tvu.edu.vn'),
+(4, 'NM-110124004', '110124039', 'Sơn Thị Ngọc Dung',          'SINH_VIEN',  'DA24TTA',       '0912345678', '110124039@st.tvu.edu.vn'),
+(5, 'NM-GV001',     'GV001',     'ThS. Nguyễn Ngọc Đan Thanh', 'GIANG_VIEN', 'Khoa CNTT',     '0988112233', NULL),
+(6, 'NM-GV002',     'GV002',     'ThS. Lê Hoàng Nam',          'GIANG_VIEN', 'Khoa Kỹ thuật', '0988445566', NULL);
 
 -- ---------------------------------------------------------------------
 -- 5. DỮ LIỆU TÀI SẢN MẪU (Mã viết tắt ngắn gọn dễ nhớ, Mã QR = Mã tài sản)

@@ -24,6 +24,11 @@ if (!defined('APP_KHOI_DONG')) {
 
 $tieuDeTrang = 'Lịch sử mượn - trả';
 require dirname(__DIR__) . '/layout/dau-trang.php';
+
+// Nhắc quá hạn (SMS / Email): chỉ hiện khi ít nhất một kênh bật và người dùng là nhân viên có phòng trực
+require_once dirname(__DIR__, 2) . '/services/sms-service.php';
+$phongTrucSmsId = (int)($nguoiDung['phong_truc_id'] ?? 0);
+$hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $phongTrucSmsId > 0;
 ?>
 
 <div class="thanh-cong-cu-trang">
@@ -102,9 +107,20 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
 <div class="the-noi-dung mb-4">
     <div class="the-noi-dung-dau d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h3 class="tieu-de-khoi mb-0">Danh sách kết quả mượn - trả</h3>
-        <span class="badge bg-light text-secondary border px-2 py-1 fw-semibold">
-            <?= (int)$tongSo ?> phiếu
-        </span>
+        <div class="d-flex align-items-center gap-2">
+            <?php if ($hienNutNhacSms): ?>
+                <div id="cauHinhNhacSms" class="d-none"
+                     data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
+                     data-csrf="<?= e(csrf_token()) ?>"></div>
+                <button type="button" class="btn btn-sm btn-phu" data-nhac-sms="tat-ca">
+                    <?= icon('bell', 'bieu-tuong-sm') ?>
+                    <span>Nhắc tất cả quá hạn</span>
+                </button>
+            <?php endif; ?>
+            <span class="badge bg-light text-secondary border px-2 py-1 fw-semibold">
+                <?= (int)$tongSo ?> phiếu
+            </span>
+        </div>
     </div>
 
     <div class="the-noi-dung-than p-0">
@@ -171,6 +187,15 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                 </td>
                                 <td class="text-end text-nowrap">
                                     <div class="d-inline-flex gap-2 align-items-center text-nowrap">
+                                        <?php if ($quaHan && $hienNutNhacSms && (int)$pm['phong_truc_id'] === $phongTrucSmsId): ?>
+                                            <button type="button" class="btn-vien-thuoc" data-nhac-sms="phieu"
+                                                    data-phieu-id="<?= (int)$pm['id'] ?>"
+                                                    data-ma-phieu="<?= e($pm['ma_phieu']) ?>"
+                                                    title="Gửi nhắc trả thiết bị quá hạn (SMS / Email)">
+                                                <?= icon('bell', 'bieu-tuong-sm') ?>
+                                                <span>Nhắc trả</span>
+                                            </button>
+                                        <?php endif; ?>
                                         <?php if ($pm['trang_thai'] === 'DANG_MUON' && co_quyen('nghiep_vu_muon_tra')): ?>
                                             <a href="<?= url('muon-tra/tra.php?ma_phieu=' . urlencode($pm['ma_phieu_muon'])) ?>" class="btn-vien-thuoc">
                                                 <span>Nhận trả</span>
@@ -218,5 +243,131 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
         </div>
     <?php endif; ?>
 </div>
+
+<?php if ($hienNutNhacSms): ?>
+<script>
+    // Nhắc SMS phiếu quá hạn: xác nhận qua #modalXacNhan, gọi api/gui-sms-qua-han.php, hiện kết quả bằng thông báo nổi của hệ thống
+    (function () {
+        if (window.__daGanNhacSms) return;
+        window.__daGanNhacSms = true;
+
+        let hanhDongChoXacNhan = null;
+
+        function hienThongBaoNhacSms(noiDung, laThanhCong) {
+            const spriteHref = (document.querySelector('svg.bieu-tuong use')?.getAttribute('href') || '').split('#')[0];
+            const el = document.createElement('div');
+            el.className = 'alert ' + (laThanhCong ? 'alert-success thong-bao-xanh' : 'alert-danger thong-bao-do') + ' thong-bao-tha-xuong alert-dismissible fade show mb-3';
+            el.setAttribute('role', 'alert');
+            el.innerHTML = `
+                <div class="tb-icon-vong" aria-hidden="true">
+                    <svg class="bieu-tuong" aria-hidden="true" focusable="false"><use href="${spriteHref}#${laThanhCong ? 'check-circle-2' : 'alert-circle'}"/></svg>
+                </div>
+                <div class="tb-than flex-grow-1 min-w-0">
+                    <div class="tb-tieu-de"></div>
+                    <div class="tb-noi-dung"></div>
+                </div>
+                <button type="button" class="btn-close tb-nut-dong" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                <span class="tb-tien-trinh" aria-hidden="true"></span>`;
+            el.querySelector('.tb-tieu-de').textContent = laThanhCong ? 'Thành công' : 'Thông báo';
+            el.querySelector('.tb-noi-dung').textContent = noiDung;
+            document.querySelectorAll('.thong-bao-tha-xuong[data-nhac-sms-tb]').forEach(function (cu) { cu.remove(); });
+            el.setAttribute('data-nhac-sms-tb', '1');
+            (document.querySelector('main.noi-dung-chinh') || document.body).prepend(el);
+            setTimeout(function () {
+                if (!document.body.contains(el)) return;
+                if (typeof bootstrap !== 'undefined') {
+                    bootstrap.Alert.getOrCreateInstance(el).close();
+                } else {
+                    el.remove();
+                }
+            }, 6000);
+        }
+
+        function xacNhanNhacSms(thongDiep, hanhDong) {
+            const modalEl = document.getElementById('modalXacNhan');
+            const noiDungEl = document.getElementById('modalXacNhanNoiDung');
+            const btnDongY = document.getElementById('btnDongYXacNhan');
+            if (!modalEl || !noiDungEl || !btnDongY || typeof bootstrap === 'undefined') {
+                if (window.confirm(thongDiep)) hanhDong();
+                return;
+            }
+            noiDungEl.textContent = thongDiep;
+            btnDongY.className = 'btn btn-chinh';
+            hanhDongChoXacNhan = hanhDong;
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        async function guiNhacSms(nut, phieuId) {
+            const cauHinh = document.getElementById('cauHinhNhacSms');
+            if (!cauHinh) return;
+            const nhan = nut.querySelector('span');
+            const nhanCu = nhan ? nhan.textContent : '';
+            nut.disabled = true;
+            if (nhan) nhan.textContent = 'Đang gửi...';
+
+            const duLieu = new FormData();
+            duLieu.append('csrf_token', cauHinh.dataset.csrf || '');
+            if (phieuId) {
+                duLieu.append('phieu_id', phieuId);
+            } else {
+                duLieu.append('tat_ca', '1');
+            }
+
+            try {
+                const res = await fetch(cauHinh.dataset.api, {
+                    method: 'POST',
+                    body: duLieu,
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                });
+                let kq = null;
+                try { kq = await res.json(); } catch (e) { kq = null; }
+                hienThongBaoNhacSms(
+                    kq && kq.thong_bao ? kq.thong_bao : 'Không gửi được yêu cầu nhắc SMS (mã ' + res.status + ').',
+                    !!(kq && kq.thanh_cong)
+                );
+            } catch (e) {
+                hienThongBaoNhacSms('Không kết nối được máy chủ. Vui lòng thử lại.', false);
+            } finally {
+                nut.disabled = false;
+                if (nhan) nhan.textContent = nhanCu;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnDongY = document.getElementById('btnDongYXacNhan');
+            const modalEl = document.getElementById('modalXacNhan');
+            if (btnDongY) {
+                btnDongY.addEventListener('click', function () {
+                    if (!hanhDongChoXacNhan) return;
+                    const hanhDong = hanhDongChoXacNhan;
+                    hanhDongChoXacNhan = null;
+                    hanhDong();
+                });
+            }
+            if (modalEl) {
+                modalEl.addEventListener('hidden.bs.modal', function () { hanhDongChoXacNhan = null; });
+            }
+        });
+
+        // Ủy quyền sự kiện để nút vẫn hoạt động sau khi bảng được làm mới bằng bộ lọc tự động
+        document.addEventListener('click', function (e) {
+            const nut = e.target.closest('[data-nhac-sms]');
+            if (!nut || nut.disabled) return;
+            e.preventDefault();
+
+            if (nut.dataset.nhacSms === 'tat-ca') {
+                xacNhanNhacSms('Gửi nhắc trả (SMS / Email đang bật) cho tất cả phiếu quá hạn của phòng trực? Mỗi lượt tối đa 20 phiếu; phiếu vừa nhắc gần đây hoặc đã nhắc đủ số lần sẽ được bỏ qua.', function () {
+                    guiNhacSms(nut, '');
+                });
+            } else {
+                xacNhanNhacSms('Gửi nhắc người mượn trả thiết bị quá hạn cho phiếu ' + (nut.dataset.maPhieu || '') + '?', function () {
+                    guiNhacSms(nut, nut.dataset.phieuId || '');
+                });
+            }
+        });
+    })();
+</script>
+<?php endif; ?>
 
 <?php require dirname(__DIR__) . '/layout/chan-trang.php'; ?>

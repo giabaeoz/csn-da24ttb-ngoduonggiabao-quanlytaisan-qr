@@ -44,6 +44,26 @@ if (count($cacTuTen) >= 2) {
 } else {
     $chuVietTat = 'NM';
 }
+
+// Lịch sử nhắc SMS quá hạn (đọc từ tệp nhật ký, không truy vấn CSDL)
+require_once dirname(__DIR__, 2) . '/services/sms-service.php';
+$lichSuSms = [];
+try {
+    $lichSuSms = array_slice(array_reverse(sms_doc_nhat_ky((int)($phieu['id'] ?? 0))), 0, 20);
+} catch (Throwable $e) {
+    error_log('[SMS] Không đọc được nhật ký SMS: ' . $e->getMessage());
+}
+$hienLichSuSms = !empty($lichSuSms) || nhac_qua_han_dang_bat();
+$nguoiDungCt = nguoi_dung_hien_tai();
+$phongTrucCtId = (int)($nguoiDungCt['phong_truc_id'] ?? 0);
+$coTheNhacCt = $quaHan
+    && nhac_qua_han_dang_bat()
+    && co_quyen('nghiep_vu_muon_tra')
+    && $phongTrucCtId > 0
+    && (int)($phieu['phong_truc_id'] ?? 0) === $phongTrucCtId;
+$emailLuuDb = trim((string)($phieu['email'] ?? ''));
+$emailHienThi = sms_email_nguoi_nhan($phieu);
+$emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
 ?>
 
 <!-- Thanh công cụ đầu trang (hiển thị khi mở trang riêng) -->
@@ -67,12 +87,25 @@ if (count($cacTuTen) >= 2) {
 
 <!-- Cảnh báo nếu phiếu mượn quá hạn -->
 <?php if ($quaHan): ?>
-    <div class="alert alert-danger d-flex align-items-center gap-3 mb-3 no-print" role="alert">
-        <?= icon('alert-triangle', 'bieu-tuong-md') ?>
-        <div>
-            Quá hạn trả từ <strong><?= dinh_dang_ngay_gio($phieu['han_tra']) ?></strong>, còn <strong><?= $chuaTraCount ?></strong> thiết bị chưa trả.
+    <div class="alert alert-danger d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3 no-print" role="alert">
+        <div class="d-flex align-items-center gap-3">
+            <?= icon('alert-triangle', 'bieu-tuong-md') ?>
+            <div>
+                Quá hạn trả từ <strong><?= dinh_dang_ngay_gio($phieu['han_tra']) ?></strong>, còn <strong><?= $chuaTraCount ?></strong> thiết bị chưa trả.
+            </div>
         </div>
+        <?php if ($coTheNhacCt): ?>
+            <button type="button" class="btn btn-sm btn-danger" data-nhac-chi-tiet="1"
+                    data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
+                    data-csrf="<?= e(csrf_token()) ?>"
+                    data-phieu-id="<?= (int)$phieu['id'] ?>"
+                    data-ma-phieu="<?= e((string)$phieu['ma_phieu']) ?>">
+                <?= icon('bell', 'bieu-tuong-sm') ?>
+                <span>Nhắc quá hạn</span>
+            </button>
+        <?php endif; ?>
     </div>
+    <div id="ketQuaNhacChiTiet" class="d-none mb-3 no-print"></div>
 <?php endif; ?>
 
 <!-- Khối tiêu đề biên bản (chỉ xuất hiện khi in ra giấy) -->
@@ -131,14 +164,14 @@ if (count($cacTuTen) >= 2) {
             <?php if (!empty($dsChiTiet)): ?>
                 <a href="<?= url('tai-san/in-qr.php?ids=' . implode(',', array_column($dsChiTiet, 'tai_san_id'))) ?>" class="btn btn-phu" target="_blank">
                     <?= icon('qr-code', 'bieu-tuong-sm') ?>
-                    <span>In tem QR thiết bị</span>
+                    <span>In tem QR</span>
                 </a>
             <?php endif; ?>
 
             <?php if ($chuaTraCount > 0 && co_quyen('nghiep_vu_muon_tra')): ?>
                 <button type="button" class="btn btn-phu" onclick="window.print();">
                     <?= icon('printer', 'bieu-tuong-sm') ?>
-                    <span>In phiếu mượn</span>
+                    <span>In phiếu</span>
                 </button>
                 <a href="<?= url('muon-tra/tra.php?ma_phieu=' . urlencode((string)$phieu['ma_phieu'])) ?>" class="btn btn-chinh">
                     <?= icon('rotate-ccw', 'bieu-tuong-sm') ?>
@@ -147,7 +180,7 @@ if (count($cacTuTen) >= 2) {
             <?php else: ?>
                 <button type="button" class="btn btn-chinh" onclick="window.print();">
                     <?= icon('printer', 'bieu-tuong-sm') ?>
-                    <span>In phiếu mượn</span>
+                    <span>In phiếu</span>
                 </button>
             <?php endif; ?>
         </div>
@@ -157,15 +190,14 @@ if (count($cacTuTen) >= 2) {
     <div class="ct-luoi-chinh ct-luoi-chinh-can-bang">
         <div class="ct-cot-trai">
             <!-- Thẻ nổi bật Người mượn & Phòng học -->
-            <div class="ct-nguoi-muon-box">
-                <div class="d-flex align-items-center gap-3 min-w-0">
-                    <div class="ct-avatar-tron"><?= e($chuVietTat) ?></div>
-                    <div class="min-w-0">
-                        <div class="text-muted" style="font-size: 12px;">Người mượn</div>
-                        <div class="fw-bold text-dark" style="font-size: 18px; line-height: 1.3;">
-                            <?= e($phieu['ten_nguoi_muon'] ?? '') ?>
-                        </div>
-                        <div class="d-flex align-items-center gap-2 flex-wrap mt-1">
+            <div class="ct-nguoi-muon-box align-items-start">
+                <div class="d-flex align-items-start gap-3 min-w-0 flex-grow-1">
+                    <div class="ct-avatar-tron flex-shrink-0"><?= e($chuVietTat) ?></div>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-bold text-dark" style="font-size: 18px; line-height: 1.3;">
+                                <?= e($phieu['ten_nguoi_muon'] ?? '') ?>
+                            </span>
                             <?php
                             $loaiNm = $phieu['loai_nguoi_muon'] ?? '';
                             if ($loaiNm === 'SINH_VIEN') {
@@ -176,17 +208,44 @@ if (count($cacTuTen) >= 2) {
                                 echo '<span class="huy-hieu huy-hieu-xam">Cán bộ / NV</span>';
                             }
                             ?>
-                            <span class="text-secondary small">
-                                <?= e($phieu['ma_so_truong'] ?? '-') ?>
-                                <?php if (!empty($phieu['lop_don_vi'])): ?>
-                                    &middot; <?= e($phieu['lop_don_vi']) ?>
+                        </div>
+                        <div class="fw-bold text-dark small mt-1">
+                            Mã số: <?= e($phieu['ma_so_truong'] ?? '-') ?>
+                            <?php if (!empty($phieu['lop_don_vi'])): ?>
+                                &nbsp;&middot;&nbsp; Lớp/Đơn vị: <?= e($phieu['lop_don_vi']) ?>
+                            <?php endif; ?>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 mt-2 pt-2 border-top small fw-bold text-dark">
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <?= icon('phone', 'bieu-tuong-sm text-dark') ?>
+                                <span>SĐT:</span>
+                                <?php if (!empty($phieu['so_dien_thoai'])): ?>
+                                    <a href="tel:<?= e($phieu['so_dien_thoai']) ?>" class="fw-bold text-dark text-decoration-none">
+                                        <?= e($phieu['so_dien_thoai']) ?>
+                                    </a>
+                                <?php else: ?>
+                                    <span>Chưa có</span>
                                 <?php endif; ?>
-                            </span>
+                            </div>
+                            <div class="d-inline-flex align-items-center gap-1 min-w-0">
+                                <svg class="bieu-tuong bieu-tuong-sm text-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <span>Email:</span>
+                                <?php if ($emailHienThi !== null): ?>
+                                    <a href="mailto:<?= e($emailHienThi) ?>" class="fw-bold text-dark text-decoration-none text-truncate">
+                                        <?= e($emailHienThi) ?>
+                                    </a>
+                                    <?php if ($emailSuyRaTuMssv): ?>
+                                        <span>(theo MSSV)</span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span>Chưa có</span>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="ct-phong-hoc-box">
+                <div class="ct-phong-hoc-box flex-shrink-0">
                     <div class="text-primary fw-medium d-inline-flex align-items-center gap-1" style="font-size: 12px;">
                         <?= icon('map-pin', 'bieu-tuong-sm') ?>
                         <span>Phòng học</span>
@@ -204,7 +263,7 @@ if (count($cacTuTen) >= 2) {
                 </div>
             </div>
 
-            <!-- Lưới 6 ô thông tin (3 cột × 2 hàng) -->
+            <!-- Lưới thông tin phiếu (gọn 5 ô, Ghi chú trải 2 cột) -->
             <div class="ct-luoi-thong-so-3">
                 <div class="ct-o-thong-tin">
                     <div class="ct-o-thong-tin-nhan">
@@ -228,22 +287,6 @@ if (count($cacTuTen) >= 2) {
 
                 <div class="ct-o-thong-tin">
                     <div class="ct-o-thong-tin-nhan">
-                        <?= icon('phone', 'bieu-tuong-sm text-primary') ?>
-                        <span>Điện thoại</span>
-                    </div>
-                    <div class="ct-o-thong-tin-gia-tri">
-                        <?php if (!empty($phieu['so_dien_thoai'])): ?>
-                            <a href="tel:<?= e($phieu['so_dien_thoai']) ?>" class="text-primary text-decoration-none">
-                                <?= e($phieu['so_dien_thoai']) ?>
-                            </a>
-                        <?php else: ?>
-                            <span class="text-muted fw-normal">Không có</span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="ct-o-thong-tin">
-                    <div class="ct-o-thong-tin-nhan">
                         <?= icon('home', 'bieu-tuong-sm text-primary') ?>
                         <span>Phòng trực</span>
                     </div>
@@ -262,7 +305,7 @@ if (count($cacTuTen) >= 2) {
                     </div>
                 </div>
 
-                <div class="ct-o-thong-tin">
+                <div class="ct-o-thong-tin" style="grid-column: span 2;">
                     <div class="ct-o-thong-tin-nhan">
                         <?= icon('info', 'bieu-tuong-sm text-primary') ?>
                         <span>Ghi chú</span>
@@ -424,6 +467,69 @@ if (count($cacTuTen) >= 2) {
             </div>
         </div>
     </div>
+
+    <?php if ($hienLichSuSms): ?>
+        <!-- Lịch sử nhắc quá hạn SMS / Email (đọc từ src/app/storage/sms-nhat-ky.jsonl) -->
+        <div class="mt-4 pt-2 no-print">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <?= icon('bell', 'bieu-tuong text-primary') ?>
+                <h3 class="h6 fw-bold text-dark mb-0">Lịch sử nhắc quá hạn (<?= count($lichSuSms) ?>)</h3>
+            </div>
+            <div class="ct-bang-khung">
+                <div class="table-responsive">
+                    <table class="ct-bang-gan-day mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 170px;">Thời gian</th>
+                                <th style="width: 90px;">Kênh</th>
+                                <th style="width: 130px;">Trạng thái</th>
+                                <th style="width: 170px;">Nhà cung cấp</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($lichSuSms)): ?>
+                                <tr>
+                                    <td colspan="5" class="text-center py-3 text-muted">Chưa có lần nhắc quá hạn nào cho phiếu này.</td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($lichSuSms as $banGhiSms): ?>
+                                    <?php
+                                    $kenhNhac = (string)($banGhiSms['kenh'] ?? KENH_SMS);
+                                    $nhanKenh = $kenhNhac === KENH_EMAIL ? 'Email' : 'SMS';
+                                    $ttSms = (string)($banGhiSms['trang_thai'] ?? '');
+                                    [$lopTtSms, $nhanTtSms] = match ($ttSms) {
+                                        SMS_DA_GUI => ['huy-hieu-thanh-cong', 'Đã gửi'],
+                                        SMS_LOI    => ['huy-hieu-nguy-hiem', 'Lỗi'],
+                                        default    => ['huy-hieu-canh-bao', 'Bỏ qua'],
+                                    };
+                                    $nccSms = (string)($banGhiSms['nha_cung_cap'] ?? '');
+                                    $nhanNccSms = match ($nccSms) {
+                                        'mo_phong'        => 'Mô phỏng (không gửi thật)',
+                                        'android_gateway' => 'Android SMS Gateway',
+                                        'esms'            => 'eSMS',
+                                        'phpmailer'       => 'PHPMailer (SMTP)',
+                                        default           => $nccSms !== '' ? $nccSms : '-',
+                                    };
+                                    $maLoiSms = (string)($banGhiSms['ma_loi'] ?? '');
+                                    ?>
+                                    <tr>
+                                        <td class="text-nowrap"><?= dinh_dang_ngay_gio((string)($banGhiSms['gui_luc'] ?? '')) ?></td>
+                                        <td class="text-nowrap"><span class="badge bg-light text-dark border"><?= e($nhanKenh) ?></span></td>
+                                        <td class="text-nowrap"><span class="huy-hieu <?= $lopTtSms ?>"><?= e($nhanTtSms) ?></span></td>
+                                        <td class="text-nowrap"><?= e($nhanNccSms) ?></td>
+                                        <td class="text-muted small">
+                                            <?= $ttSms === SMS_DA_GUI ? '&mdash;' : e(sms_mo_ta_ma_loi($maLoiSms)) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>
 
 <!-- Chữ ký biên bản (chỉ xuất hiện khi in ra giấy) -->
@@ -461,6 +567,59 @@ if (count($cacTuTen) >= 2) {
             document.addEventListener('DOMContentLoaded', veQrPhieuMuon);
         } else {
             veQrPhieuMuon();
+        }
+
+        if (!window.__daGanNhacChiTiet) {
+            window.__daGanNhacChiTiet = true;
+            document.addEventListener('click', async function (e) {
+                const nut = e.target.closest('[data-nhac-chi-tiet]');
+                if (!nut || nut.disabled) return;
+                e.preventDefault();
+
+                const maPhieu = nut.dataset.maPhieu || '';
+                if (!window.confirm('Gửi nhắc trả (SMS / Email đang bật) cho phiếu quá hạn ' + maPhieu + '?')) {
+                    return;
+                }
+
+                const nhan = nut.querySelector('span');
+                const nhanCu = nhan ? nhan.textContent : '';
+                nut.disabled = true;
+                if (nhan) nhan.textContent = 'Đang gửi...';
+
+                const duLieu = new FormData();
+                duLieu.append('csrf_token', nut.dataset.csrf || '');
+                duLieu.append('phieu_id', nut.dataset.phieuId || '');
+
+                const hopKq = document.getElementById('ketQuaNhacChiTiet');
+                const hienKq = function (noiDung, thanhCong) {
+                    if (!hopKq) {
+                        window.alert(noiDung);
+                        return;
+                    }
+                    hopKq.className = 'alert ' + (thanhCong ? 'alert-success' : 'alert-danger') + ' mb-3 no-print';
+                    hopKq.textContent = noiDung;
+                };
+
+                try {
+                    const res = await fetch(nut.dataset.api, {
+                        method: 'POST',
+                        body: duLieu,
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                    });
+                    let kq = null;
+                    try { kq = await res.json(); } catch (err) { kq = null; }
+                    hienKq(
+                        kq && kq.thong_bao ? kq.thong_bao : 'Không gửi được yêu cầu nhắc (mã ' + res.status + ').',
+                        !!(kq && kq.thanh_cong)
+                    );
+                } catch (err) {
+                    hienKq('Không kết nối được máy chủ. Vui lòng thử lại.', false);
+                } finally {
+                    nut.disabled = false;
+                    if (nhan) nhan.textContent = nhanCu;
+                }
+            });
         }
     })();
 </script>

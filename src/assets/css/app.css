@@ -1485,11 +1485,10 @@ textarea.o-nhap {
   color: var(--bieu-tuong-tim);
 }
 
-/* Thẻ thống kê có vạch trái và hộp biểu tượng phải theo bản thiết kế */
+/* Thẻ thống kê có hộp biểu tượng phải theo bản thiết kế */
 .the-so-lieu {
   background-color: var(--nen-the);
   border: 1px solid var(--vien);
-  border-left: 4px solid var(--mau-chinh);
   border-radius: var(--bo-the);
   padding: 18px 20px;
   box-shadow: var(--bong-the);
@@ -1499,18 +1498,6 @@ textarea.o-nhap {
   position: relative;
   height: 100%;
   min-height: 92px;
-}
-
-.the-so-lieu.thanh-cong {
-  border-left-color: #12B76A;
-}
-
-.the-so-lieu.canh-bao {
-  border-left-color: #F79009;
-}
-
-.the-so-lieu.nguy-hiem {
-  border-left-color: #F04438;
 }
 
 .the-so-lieu .so-lieu {
@@ -1929,7 +1916,6 @@ textarea.o-nhap {
 .alert {
   border-radius: 12px;
   border: 1px solid #E2E8F0;
-  border-left-width: 3.5px;
   padding: 12px 16px;
   font-size: 13.5px;
   font-weight: 500;
@@ -1958,7 +1944,6 @@ textarea.o-nhap {
 .thong-bao-xanh {
   background: #F0FDF4 !important;
   border-color: #BBF7D0 !important;
-  border-left-color: #16A34A !important;
   color: #166534 !important;
 }
 
@@ -1966,14 +1951,12 @@ textarea.o-nhap {
 .thong-bao-do {
   background: #FEF2F2 !important;
   border-color: #FECACA !important;
-  border-left-color: #DC2626 !important;
   color: #991B1B !important;
 }
 
 .alert-warning {
   background: #FFF7ED !important;
   border-color: #FED7AA !important;
-  border-left-color: #EA580C !important;
   color: #9A3412 !important;
 }
 
@@ -1981,7 +1964,6 @@ textarea.o-nhap {
 .alert-info {
   background: #EFF6FF !important;
   border-color: #BFDBFE !important;
-  border-left-color: var(--mau-chinh) !important;
   color: #1E40AF !important;
 }
 
@@ -2627,7 +2609,6 @@ textarea.o-nhap {
   pointer-events: auto;
   background-color: var(--nen-the);
   border: 1px solid var(--vien);
-  border-left: 4px solid var(--thanh-cong);
   border-radius: var(--bo-the);
   padding: 10px 14px 10px 12px;
   box-shadow: 0 8px 24px rgba(16, 62, 140, 0.14), 0 2px 6px rgba(16, 62, 140, 0.06);
@@ -2646,16 +2627,16 @@ textarea.o-nhap {
 }
 
 .popup-quet-mini.popup-quet-thanh-cong {
-  border-left-color: #12B76A;
+  border-color: #BBF7D0;
 }
 
 .popup-quet-mini.popup-quet-khong-tuong-thich,
 .popup-quet-mini.popup-quet-loi {
-  border-left-color: #F04438;
+  border-color: #FECACA;
 }
 
 .popup-quet-mini.popup-quet-canh-bao {
-  border-left-color: #F79009;
+  border-color: #FED7AA;
 }
 
 .popup-quet-icon {
