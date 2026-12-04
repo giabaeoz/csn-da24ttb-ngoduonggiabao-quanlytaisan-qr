@@ -45,7 +45,7 @@ $tenThuVn = [
 $ngayHienTaiStr = $tenThuVn . ', ngày ' . $nowVn->format('d/m/Y');
 ?>
 
-<div class="thanh-cong-cu-trang align-items-center mb-4">
+<div class="thanh-cong-cu-trang align-items-center mb-3">
     <div>
         <h1 class="tieu-de-trang">Tổng quan</h1>
     </div>
@@ -60,12 +60,38 @@ $ngayHienTaiStr = $tenThuVn . ', ngày ' . $nowVn->format('d/m/Y');
     </div>
 </div>
 
+<?php if ($coQuyenThaoTacNhanh): ?>
+    <div class="card py-2 px-3 mb-3">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span class="fw-bold text-dark small me-1">Thao tác nhanh</span>
+            <div class="d-flex align-items-center gap-2 gap-xl-3 flex-grow-1 flex-wrap">
+                <a href="<?= url('muon-tra/muon.php') ?>" class="btn-nhanh btn-nhanh-xanh">
+                    <?= icon('file-plus', 'bieu-tuong-sm') ?>
+                    <span>Lập phiếu mượn</span>
+                </a>
+                <a href="<?= url('muon-tra/tra.php') ?>" class="btn-nhanh btn-nhanh-la">
+                    <?= icon('repeat', 'bieu-tuong-sm') ?>
+                    <span>Nhận trả tài sản</span>
+                </a>
+                <a href="<?= url('su-co/bao-cao.php') ?>" class="btn-nhanh btn-nhanh-cam">
+                    <?= icon('alert-triangle', 'bieu-tuong-sm') ?>
+                    <span>Báo cáo sự cố</span>
+                </a>
+                <a href="<?= url('tai-san/index.php') ?>" class="btn-nhanh btn-nhanh-tim">
+                    <?= icon('package', 'bieu-tuong-sm') ?>
+                    <span>Xem tài sản</span>
+                </a>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 <?php
 $duongDanVideoBn = dirname(__DIR__, 2) . '/assets/images/banner-he-thong-loop.mp4';
 $duongDanPosterBn = dirname(__DIR__, 2) . '/assets/images/banner-he-thong.png';
 ?>
-<div class="banner-tong-quan mb-4">
-    <video class="w-100 d-block rounded-3"
+<div class="banner-tong-quan mb-3">
+    <video class="d-block"
         autoplay
         muted
         loop
@@ -74,7 +100,7 @@ $duongDanPosterBn = dirname(__DIR__, 2) . '/assets/images/banner-he-thong.png';
         poster="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime($duongDanPosterBn)) ?>"
         aria-label="Banner hệ thống quản lý tài sản bằng mã QR">
         <source src="<?= url('assets/images/banner-he-thong-loop.mp4?v=' . @filemtime($duongDanVideoBn)) ?>" type="video/mp4">
-        <img src="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime($duongDanPosterBn)) ?>" alt="Hệ thống quản lý tài sản bằng mã QR" class="img-fluid w-100 d-block">
+        <img src="<?= url('assets/images/banner-he-thong.png?v=' . @filemtime($duongDanPosterBn)) ?>" alt="Hệ thống quản lý tài sản bằng mã QR" class="img-fluid d-block">
     </video>
 </div>
 
@@ -83,7 +109,7 @@ $laAdmin = in_array(($nguoiDung['vai_tro'] ?? ''), ['QUAN_TRI', 'QUAN_LY'], true
 $laQuanLy = (($nguoiDung['vai_tro'] ?? '') === 'QUAN_LY');
 $laNhanVien = (($nguoiDung['vai_tro'] ?? '') === 'NHAN_VIEN');
 ?>
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-5">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="the-kpi-pha-mau the-kpi-xanh">
             <div class="bieu-tuong-chinh">
@@ -236,28 +262,6 @@ $laNhanVien = (($nguoiDung['vai_tro'] ?? '') === 'NHAN_VIEN');
         </div>
     <?php endif; ?>
 </div>
-
-<?php if ($coQuyenThaoTacNhanh): ?>
-    <div class="card p-3 mb-4">
-        <div class="d-flex align-items-center gap-3 flex-wrap">
-            <span class="fw-bold text-dark small me-1">Thao tác nhanh</span>
-            <div class="d-flex align-items-center gap-3 flex-grow-1 flex-wrap">
-                <a href="<?= url('muon-tra/muon.php') ?>" class="btn-nhanh btn-nhanh-xanh">
-                    <?= icon('file-plus', 'bieu-tuong-sm') ?>
-                    <span>Lập phiếu mượn</span>
-                </a>
-                <a href="<?= url('muon-tra/tra.php') ?>" class="btn-nhanh btn-nhanh-la">
-                    <?= icon('repeat', 'bieu-tuong-sm') ?>
-                    <span>Nhận trả tài sản</span>
-                </a>
-                <a href="<?= url('tai-san/index.php') ?>" class="btn-nhanh btn-nhanh-tim">
-                    <?= icon('package', 'bieu-tuong-sm') ?>
-                    <span>Xem tài sản</span>
-                </a>
-            </div>
-        </div>
-    </div>
-<?php endif; ?>
 
 <div class="card mb-2">
     <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">

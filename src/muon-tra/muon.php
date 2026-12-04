@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/app/core/khoi-dong.php';
 require_once dirname(__DIR__) . '/app/services/muon-tra-service.php';
 require_once dirname(__DIR__) . '/app/services/danh-muc-service.php';
 require_once dirname(__DIR__) . '/app/services/nguoi-muon-service.php';
+require_once dirname(__DIR__) . '/app/services/sms-service.php';
 
 // Yêu cầu quyền trực tiếp thực hiện nghiệp vụ mượn - trả (QUAN_TRI hoặc NHAN_VIEN)
 yeu_cau_quyen('nghiep_vu_muon_tra');
@@ -100,8 +101,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($phieuTrungKhop !== null && (int)$phieuTrungKhop['id'] === $gopVaoPhieuId) {
                     $ketQua = muon_gop_vao_phieu($gopVaoPhieuId, $dsTsIds, $phongTrucId, $phongHocId, $hanTra);
                     if ($ketQua['thanh_cong']) {
-                        dat_thong_bao('thanh_cong', "Đã gộp thêm thiết bị vào phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
-                        chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+                        if (email_dang_bat()) {
+                            $_SESSION['__mail_xac_nhan_muon_ngam'][] = [
+                                'id'       => (int)$ketQua['id'],
+                                'ma_phieu' => (string)$ketQua['ma_phieu'],
+                                'la_gop'   => 1,
+                            ];
+                        }
+                        dat_thong_bao('thanh_cong', "Đã gộp thêm thiết bị vào phiếu mượn {$ketQua['ma_phieu']} thành công!");
+                        chuyen_huong('muon-tra/muon.php');
                     } else {
                         $thongBaoLoi = $ketQua['loi'];
                     }
@@ -119,8 +127,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 ], (int)$nguoiDung['id'], $phongTrucId);
 
                 if ($ketQua['thanh_cong']) {
-                    dat_thong_bao('thanh_cong', "Lập phiếu mượn <strong>{$ketQua['ma_phieu']}</strong> thành công!");
-                    chuyen_huong('muon-tra/chi-tiet.php?id=' . $ketQua['id']);
+                    if (email_dang_bat()) {
+                        $_SESSION['__mail_xac_nhan_muon_ngam'][] = [
+                            'id'       => (int)$ketQua['id'],
+                            'ma_phieu' => (string)$ketQua['ma_phieu'],
+                            'la_gop'   => 0,
+                        ];
+                    }
+                    dat_thong_bao('thanh_cong', "Lập phiếu mượn {$ketQua['ma_phieu']} thành công!");
+                    chuyen_huong('muon-tra/muon.php');
                 } else {
                     $thongBaoLoi = $ketQua['loi'];
                 }
@@ -141,6 +156,12 @@ $nguoiMuonMacDinh = null;
 $maSoSan = trim((string)($_GET['ma_so'] ?? ''));
 if ($maSoSan !== '') {
     $nguoiMuonMacDinh = nguoi_muon_tim_theo_ma_so_truong($maSoSan);
+}
+
+$dsMailXacNhanNgam = [];
+if (!empty($_SESSION['__mail_xac_nhan_muon_ngam']) && is_array($_SESSION['__mail_xac_nhan_muon_ngam'])) {
+    $dsMailXacNhanNgam = $_SESSION['__mail_xac_nhan_muon_ngam'];
+    unset($_SESSION['__mail_xac_nhan_muon_ngam']);
 }
 
 $tieuDeTrang = 'Lập phiếu Mượn thiết bị bằng mã QR';

@@ -148,6 +148,42 @@
         });
     }
 
+    /**
+     * Hiển thị hộp thoại thông báo nổi chuẩn của hệ thống (tự thêm vào chuông thông báo và thu về sau 5 giây).
+     */
+    window.hienThongBaoHeThong = function (noiDung, laThanhCong = true) {
+        if (!noiDung) return;
+        const spriteHref = (document.querySelector('svg.bieu-tuong use')?.getAttribute('href') || '').split('#')[0];
+        const iconSym = laThanhCong ? 'check-circle-2' : 'alert-circle';
+        const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' - ' + new Date().toLocaleDateString('vi-VN');
+
+        document.querySelectorAll('.thong-bao-tha-xuong[data-tb-dong="1"]').forEach(function (cu) {
+            cu.remove();
+        });
+
+        const el = document.createElement('div');
+        el.className = 'alert ' + (laThanhCong ? 'alert-success thong-bao-xanh' : 'alert-danger thong-bao-do') + ' thong-bao-tha-xuong alert-dismissible fade show mb-3';
+        el.setAttribute('role', 'alert');
+        el.setAttribute('data-tb-dong', '1');
+        el.setAttribute('data-loai', laThanhCong ? 'thanh_cong' : 'loi');
+        el.setAttribute('data-thoi-gian', nowStr);
+        el.innerHTML = `
+            <div class="tb-icon-vong" aria-hidden="true">
+                <svg class="bieu-tuong" aria-hidden="true" focusable="false"><use href="${spriteHref}#${iconSym}"/></svg>
+            </div>
+            <div class="tb-than flex-grow-1 min-w-0">
+                <div class="tb-tieu-de"></div>
+                <div class="tb-noi-dung"></div>
+            </div>
+            <button type="button" class="btn-close tb-nut-dong" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            <span class="tb-tien-trinh" aria-hidden="true"></span>`;
+        el.querySelector('.tb-tieu-de').textContent = laThanhCong ? 'Thành công' : 'Thông báo lỗi';
+        el.querySelector('.tb-noi-dung').textContent = noiDung;
+
+        (document.querySelector('main.noi-dung-chinh') || document.body).prepend(el);
+        khoiTaoThongBaoFlash(el.parentElement || document);
+    };
+
     window.xoaLichSuThongBao = function () {
         const dsEl = document.getElementById('danhSachThongBaoGanDay');
         if (!dsEl) return;

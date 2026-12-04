@@ -1450,4 +1450,85 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
     capNhatPreview();
 </script>
 
+<?php if (!empty($dsMailXacNhanNgam)): ?>
+<script id="dsMailXacNhanNgamData" type="application/json"><?= json_encode([
+    'api'   => url('api/gui-mail-xac-nhan-muon.php'),
+    'csrf'  => csrf_token(),
+    'items' => $dsMailXacNhanNgam,
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<script src="<?= url('assets/vendor/qrcode/qrcode.js') ?>"></script>
+<script src="<?= url('assets/vendor/qrcode/qrcode_UTF8.js') ?>"></script>
+<script>
+    (function() {
+        const elCfg = document.getElementById('dsMailXacNhanNgamData');
+        if (!elCfg) return;
+        let cfg = null;
+        try {
+            cfg = JSON.parse(elCfg.textContent || '{}');
+        } catch (e) {
+            return;
+        }
+        if (!cfg || !cfg.api || !Array.isArray(cfg.items) || cfg.items.length === 0) return;
+
+        function taoQrPngDataUrl(text) {
+            if (typeof qrcode !== 'function' || !text) return '';
+            try {
+                const qr = qrcode(0, 'M');
+                qr.addData(String(text), 'Byte');
+                qr.make();
+                const count = qr.getModuleCount();
+                const quiet = 2;
+                const scale = Math.max(4, Math.floor(200 / (count + quiet * 2)));
+                const size = (count + quiet * 2) * scale;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return '';
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, size, size);
+                ctx.fillStyle = '#0F2747';
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr.isDark(r, c)) {
+                            ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+                        }
+                    }
+                }
+                return canvas.toDataURL('image/png');
+            } catch (e) {
+                return '';
+            }
+        }
+
+        cfg.items.forEach(function(item) {
+            const fd = new FormData();
+            fd.append('csrf_token', cfg.csrf || '');
+            fd.append('phieu_id', String(item.id || 0));
+            fd.append('la_gop', String(item.la_gop || 0));
+            const qrDataUrl = taoQrPngDataUrl(item.ma_phieu || '');
+            if (qrDataUrl) {
+                fd.append('qr_png', qrDataUrl);
+            }
+            fetch(cfg.api, {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                keepalive: true,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            }).then(function(res) {
+                return res.json().catch(function() { return null; });
+            }).then(function(kq) {
+                if (kq && !kq.bo_qua && kq.thong_bao && typeof window.hienThongBaoHeThong === 'function') {
+                    window.hienThongBaoHeThong(kq.thong_bao, !!kq.thanh_cong);
+                }
+            }).catch(function() {});
+        });
+    })();
+</script>
+<?php endif; ?>
+
 <?php require dirname(__DIR__) . '/layout/chan-trang.php'; ?>

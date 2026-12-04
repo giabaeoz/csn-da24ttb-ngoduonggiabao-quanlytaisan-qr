@@ -858,15 +858,15 @@ h3,
 /* Nút thao tác nhanh trang tổng quan (Pha màu nhạt) */
 .btn-nhanh {
   flex: 1 1 0;
-  min-height: 52px;
-  padding: 12px 20px;
+  min-height: 48px;
+  padding: 10px 18px;
   border-radius: var(--bo-nut);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 9px;
   text-decoration: none;
   border: 1px solid transparent;
   transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
@@ -909,6 +909,18 @@ h3,
 
 .btn-nhanh-tim .bieu-tuong {
   color: var(--bieu-tuong-tim);
+  width: 22px;
+  height: 22px;
+}
+
+.btn-nhanh-cam {
+  background-color: var(--the-cam);
+  border-color: #F7D4A3;
+  color: #9A5B04;
+}
+
+.btn-nhanh-cam .bieu-tuong {
+  color: var(--bieu-tuong-cam);
   width: 22px;
   height: 22px;
 }
@@ -1380,20 +1392,20 @@ textarea.o-nhap {
 /* Thẻ thống kê pha màu theo thiết kế ảnh mẫu */
 .the-kpi-pha-mau {
   border-radius: var(--bo-the);
-  padding: 18px 20px;
+  padding: 16px 20px;
   position: relative;
   overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 15px;
   box-shadow: var(--bong-the);
   border: 1px solid transparent;
-  min-height: 104px;
+  min-height: 100px;
 }
 
 .the-kpi-pha-mau .bieu-tuong-chinh {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1401,12 +1413,12 @@ textarea.o-nhap {
 }
 
 .the-kpi-pha-mau .bieu-tuong-chinh .bieu-tuong {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
 }
 
 .the-kpi-pha-mau .so-lieu {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 700;
   color: var(--mau-navy);
   line-height: 1.1;
@@ -1712,9 +1724,19 @@ textarea.o-nhap {
 .banner-tong-quan img,
 .banner-tong-quan video {
   width: 100%;
-  height: auto;
+  height: clamp(240px, calc(100vh - 345px), 440px);
   display: block;
   object-fit: cover;
+  object-position: center;
+}
+
+@media (max-width: 767.98px) {
+
+  .banner-tong-quan img,
+  .banner-tong-quan video {
+    width: 100%;
+    height: auto;
+  }
 }
 
 .banner-tong-quan .carousel-item {
@@ -5325,4 +5347,29 @@ body:not(.sidebar-thu-gon) .sidebar-menu .menu-item:hover {
   .bo-loc-sheet-overlay {
     display: none !important;
   }
+}
+
+/* Bảng màu đồng bộ cho 3 biểu đồ tab Mượn - trả (Tra cứu, thống kê) */
+:root {
+  --bd-xanh-chinh: #1768D8;
+  --bd-xanh-sang: #3E92EC;
+  --bd-navy: #0F2747;
+  --bd-slate: #94A3B8;
+  --bd-luoi: #E4EEFC;
+  --bd-chu-truc: #5B6676;
+}
+.tk-bd-trong {
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--bd-chu-truc);
+  font-size: 13px;
+}
+.tk-bd-ty-le-giua {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bd-navy);
+  line-height: 1.2;
 }

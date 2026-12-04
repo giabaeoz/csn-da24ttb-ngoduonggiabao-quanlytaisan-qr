@@ -577,7 +577,7 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                 e.preventDefault();
 
                 const maPhieu = nut.dataset.maPhieu || '';
-                if (!window.confirm('Gửi nhắc trả (SMS / Email đang bật) cho phiếu quá hạn ' + maPhieu + '?')) {
+                if (!window.confirm('Gửi email nhắc trả cho phiếu quá hạn ' + maPhieu + '?')) {
                     return;
                 }
 
@@ -592,6 +592,11 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
 
                 const hopKq = document.getElementById('ketQuaNhacChiTiet');
                 const hienKq = function (noiDung, thanhCong) {
+                    if (typeof window.hienThongBaoHeThong === 'function') {
+                        if (hopKq) hopKq.className = 'd-none mb-3 no-print';
+                        window.hienThongBaoHeThong(noiDung, thanhCong);
+                        return;
+                    }
                     if (!hopKq) {
                         window.alert(noiDung);
                         return;

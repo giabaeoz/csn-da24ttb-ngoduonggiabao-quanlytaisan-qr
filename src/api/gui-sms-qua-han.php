@@ -1,4 +1,5 @@
 <?php
+
 /**
  * API JSON: Nhắc trả thiết bị QUÁ HẠN qua SMS.
  * - POST phieu_id=<id>  : nhắc một phiếu.
@@ -67,6 +68,34 @@ if (!$tatCa) {
 // Giải phóng khóa phiên để thao tác gửi (có thể vài giây) không chặn các trang khác của người dùng
 session_write_close();
 
+$luuLichSuChuong = static function (bool $laThanhCong, string $noiDung): void {
+    if ($noiDung === '') {
+        return;
+    }
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_start();
+    }
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        return;
+    }
+    if (!isset($_SESSION['__lich_su_thong_bao']) || !is_array($_SESSION['__lich_su_thong_bao'])) {
+        $_SESSION['__lich_su_thong_bao'] = [];
+    }
+    array_unshift($_SESSION['__lich_su_thong_bao'], [
+        'loai'      => $laThanhCong ? 'thanh_cong' : 'loi',
+        'noi_dung'  => $noiDung,
+        'thoi_gian' => date('H:i - d/m/Y'),
+    ]);
+    if (count($_SESSION['__lich_su_thong_bao']) > 15) {
+        $_SESSION['__lich_su_thong_bao'] = array_slice($_SESSION['__lich_su_thong_bao'], 0, 15);
+    }
+    $_SESSION['__so_thong_bao_chua_doc'] = min(
+        count($_SESSION['__lich_su_thong_bao']),
+        (int)($_SESSION['__so_thong_bao_chua_doc'] ?? 0) + 1
+    );
+    session_write_close();
+};
+
 if ($tatCa) {
     $kq = sms_nhac_tat_ca($phongTrucId, $nhanVienId);
     $tong = $kq['da_gui'] + $kq['loi'] + $kq['bo_qua'];
@@ -74,7 +103,7 @@ if ($tatCa) {
     if ($kq['ma_loi'] !== '') {
         $thongBao = sms_mo_ta_ma_loi($kq['ma_loi']);
     } elseif ($tong === 0) {
-        $thongBao = 'Không có phiếu quá hạn nào cần nhắc lúc này (đã nhắc gần đây, đã đủ số lần hoặc thiếu SĐT/email hợp lệ).';
+        $thongBao = 'Không có phiếu quá hạn nào cần nhắc lúc này (đã nhắc gần đây, đã đủ số lần hoặc thiếu email hợp lệ).';
     } else {
         $phanKenh = [];
         if (sms_dang_bat()) {
@@ -90,12 +119,15 @@ if ($tatCa) {
             $kq['da_gui'],
             $kq['loi'],
             $kq['bo_qua'],
-            !empty($phanKenh) ? ' — ' . implode(' | ', $phanKenh) : ''
+            !empty($phanKenh) ? ' - ' . implode(' | ', $phanKenh) : ''
         );
     }
 
+    $thanhCongTatCa = $kq['ma_loi'] === '' && $kq['loi'] === 0;
+    $luuLichSuChuong($thanhCongTatCa, $thongBao);
+
     phan_hoi_json([
-        'thanh_cong' => $kq['ma_loi'] === '' && $kq['loi'] === 0,
+        'thanh_cong' => $thanhCongTatCa,
         'da_gui'     => $kq['da_gui'],
         'loi'        => $kq['loi'],
         'bo_qua'     => $kq['bo_qua'],
@@ -108,6 +140,11 @@ $kq = sms_nhac_mot_phieu($phieuId, $nhanVienId, $phongTrucId);
 $daGui = $kq['trang_thai'] === SMS_DA_GUI;
 $maPhieuHienThi = (string)($phieu['ma_phieu_muon'] ?? '');
 $coChiTietKenh = !empty($kq['chi_tiet_kenh']);
+$thongBaoMotPhieu = $coChiTietKenh
+    ? 'Phiếu ' . $maPhieuHienThi . ' - ' . $kq['thong_bao']
+    : $kq['thong_bao'];
+
+$luuLichSuChuong($daGui, $thongBaoMotPhieu);
 
 phan_hoi_json([
     'thanh_cong'    => $daGui,
@@ -115,7 +152,5 @@ phan_hoi_json([
     'loi'           => $kq['trang_thai'] === SMS_LOI ? 1 : 0,
     'bo_qua'        => $kq['trang_thai'] === SMS_BO_QUA ? 1 : 0,
     'chi_tiet_kenh' => $kq['chi_tiet_kenh'] ?? [],
-    'thong_bao'     => $coChiTietKenh
-        ? 'Phiếu ' . $maPhieuHienThi . ' — ' . $kq['thong_bao']
-        : $kq['thong_bao'],
+    'thong_bao'     => $thongBaoMotPhieu,
 ]);

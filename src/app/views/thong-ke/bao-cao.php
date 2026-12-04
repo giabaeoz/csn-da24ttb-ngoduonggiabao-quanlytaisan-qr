@@ -20,6 +20,7 @@ if (!defined('APP_KHOI_DONG')) {
  * @var int|null $phongTrucId
  * @var string $kyBaoCao
  * @var string $giaTriTuan
+ * @var int $thangChon
  * @var int $quyChon
  * @var int $namChon
  * @var int $namHienTai
@@ -49,7 +50,7 @@ $tenTtSuCo = [
 
 $taoNoiDungVanBan = static function () use ($baoCao, $ht, $mt, $dc, $kk, $sc, $tongDaTra, $tyLeDungHan, $soSuCoTon, $tenLoaiSuCo, $tenTtSuCo): string {
     ob_start();
-    ?>
+?>
     <div class="bien-ban-hanh-chinh" id="khungBienBanIn">
         <div class="bb-quoc-hieu">
             <div class="bb-cot-trai">
@@ -67,7 +68,7 @@ $taoNoiDungVanBan = static function () use ($baoCao, $ht, $mt, $dc, $kk, $sc, $t
         </div>
 
         <div class="bb-tieu-de-van-ban">
-            <h2>BÁO CÁO THỐNG KÊ TÌNH HÌNH QUẢN LÝ, MƯỢN – TRẢ VÀ KIỂM KÊ TÀI SẢN</h2>
+            <h2>BÁO CÁO THỐNG KÊ TÌNH HÌNH QUẢN LÝ, MƯỢN - TRẢ VÀ KIỂM KÊ TÀI SẢN</h2>
             <div class="bb-phu-de">Kỳ báo cáo: <?= e($baoCao['ten_ky']) ?> (Từ ngày <?= e($baoCao['tu_ngay']) ?> đến ngày <?= e($baoCao['den_ngay']) ?>)</div>
         </div>
 
@@ -139,7 +140,7 @@ $taoNoiDungVanBan = static function () use ($baoCao, $ht, $mt, $dc, $kk, $sc, $t
             </div>
         <?php endif; ?>
 
-        <div class="bb-muc">II. TÌNH HÌNH MƯỢN – TRẢ THIẾT BỊ TRONG KỲ</div>
+        <div class="bb-muc">II. TÌNH HÌNH MƯỢN - TRẢ THIẾT BỊ TRONG KỲ</div>
         <div class="bb-khung-bang">
             <table class="bb-bang bb-bang-tong-hop">
                 <thead>
@@ -254,7 +255,7 @@ $taoNoiDungVanBan = static function () use ($baoCao, $ht, $mt, $dc, $kk, $sc, $t
                                 <td>
                                     <strong><?= e($item['ten_tai_san']) ?></strong>
                                     <?php if (!empty($item['mo_ta'])): ?>
-                                        – <?= e($item['mo_ta']) ?>
+                                        - <?= e($item['mo_ta']) ?>
                                     <?php endif; ?>
                                 </td>
                                 <td class="bb-can-giua"><?= e($tenLoaiSuCo[$item['loai_su_co']] ?? $item['loai_su_co']) ?></td>
@@ -299,60 +300,207 @@ $taoNoiDungVanBan = static function () use ($baoCao, $ht, $mt, $dc, $kk, $sc, $t
             </div>
         </div>
     </div>
-    <?php
+<?php
     return (string)ob_get_clean();
 };
 
 // Chế độ xuất tệp Microsoft Word (.doc)
 if ($cheDoXuatWord):
 ?>
-<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
-<head>
-<meta charset="UTF-8">
-<title>Báo cáo thống kê <?= e($baoCao['ten_ky']) ?></title>
-<style>
-  @page { size: A4 portrait; margin: 18mm 18mm 18mm 22mm; }
-  body { font-family: "Times New Roman", Times, serif; font-size: 13pt; line-height: 1.45; color: #000; }
-  .bb-quoc-hieu { width: 100%; display: table; margin-bottom: 16px; }
-  .bb-cot-trai, .bb-cot-phai { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
-  .bb-co-quan { font-size: 12pt; text-transform: uppercase; }
-  .bb-don-vi { font-size: 12.5pt; font-weight: bold; text-transform: uppercase; }
-  .bb-gach-ngan { width: 90px; border-bottom: 1px solid #000; margin: 4px auto 6px; }
-  .bb-so-hieu { font-size: 12pt; }
-  .bb-quoc-hieu-chinh { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
-  .bb-tieu-ngu { font-size: 12.5pt; font-weight: bold; }
-  .bb-gach-tieu-ngu { width: 165px; border-bottom: 1px solid #000; margin: 4px auto 6px; }
-  .bb-ngay-thang { font-size: 12pt; font-style: italic; }
-  .bb-tieu-de-van-ban { text-align: center; margin: 14px 0 16px; }
-  .bb-tieu-de-van-ban h2 { font-size: 15pt; font-weight: bold; margin: 0 0 4px; }
-  .bb-phu-de { font-size: 12.5pt; font-weight: bold; }
-  .bb-thong-tin-chung { margin-bottom: 12px; }
-  .bb-dong-thong-tin { margin-bottom: 3px; }
-  .bb-nhan { font-weight: bold; }
-  .bb-muc { font-size: 13pt; font-weight: bold; text-transform: uppercase; margin: 14px 0 6px; }
-  .bb-khung-bang { margin-bottom: 12px; }
-  .bb-bang { width: 100%; border-collapse: collapse; font-size: 12pt; }
-  .bb-bang th, .bb-bang td { border: 1px solid #000; padding: 5px 6px; vertical-align: middle; }
-  .bb-bang th { font-weight: bold; text-align: center; }
-  .bb-bang-tong-hop td { text-align: center; }
-  .bb-can-giua { text-align: center; }
-  .bb-ma { font-weight: bold; white-space: nowrap; }
-  .bb-ket-luan { text-indent: 24px; text-align: justify; margin: 8px 0 18px; }
-  .bb-chu-ky { width: 100%; display: table; margin-top: 20px; }
-  .bb-chu-ky > div { display: table-cell; width: 33.33%; text-align: center; vertical-align: top; }
-  .bb-chuc-danh { font-size: 12pt; font-weight: bold; text-transform: uppercase; }
-  .bb-huong-dan-ky { font-size: 11.5pt; font-style: italic; }
-  .bb-khoang-ky { height: 65px; }
-  .bb-ten-nguoi-ky { font-size: 12.5pt; font-weight: bold; }
-</style>
-</head>
-<body>
-<?= $taoNoiDungVanBan() ?>
-</body>
-</html>
+    <!DOCTYPE html>
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="vi">
+
+    <head>
+        <meta charset="UTF-8">
+        <title>Báo cáo thống kê <?= e($baoCao['ten_ky']) ?></title>
+        <style>
+            @page {
+                size: A4 portrait;
+                margin: 18mm 18mm 18mm 22mm;
+            }
+
+            body {
+                font-family: "Times New Roman", Times, serif;
+                font-size: 13pt;
+                line-height: 1.45;
+                color: #000;
+            }
+
+            .bb-quoc-hieu {
+                width: 100%;
+                display: table;
+                margin-bottom: 16px;
+            }
+
+            .bb-cot-trai,
+            .bb-cot-phai {
+                display: table-cell;
+                width: 50%;
+                text-align: center;
+                vertical-align: top;
+            }
+
+            .bb-co-quan {
+                font-size: 12pt;
+                text-transform: uppercase;
+            }
+
+            .bb-don-vi {
+                font-size: 12.5pt;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .bb-gach-ngan {
+                width: 90px;
+                border-bottom: 1px solid #000;
+                margin: 4px auto 6px;
+            }
+
+            .bb-so-hieu {
+                font-size: 12pt;
+            }
+
+            .bb-quoc-hieu-chinh {
+                font-size: 12pt;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .bb-tieu-ngu {
+                font-size: 12.5pt;
+                font-weight: bold;
+            }
+
+            .bb-gach-tieu-ngu {
+                width: 165px;
+                border-bottom: 1px solid #000;
+                margin: 4px auto 6px;
+            }
+
+            .bb-ngay-thang {
+                font-size: 12pt;
+                font-style: italic;
+            }
+
+            .bb-tieu-de-van-ban {
+                text-align: center;
+                margin: 14px 0 16px;
+            }
+
+            .bb-tieu-de-van-ban h2 {
+                font-size: 15pt;
+                font-weight: bold;
+                margin: 0 0 4px;
+            }
+
+            .bb-phu-de {
+                font-size: 12.5pt;
+                font-weight: bold;
+            }
+
+            .bb-thong-tin-chung {
+                margin-bottom: 12px;
+            }
+
+            .bb-dong-thong-tin {
+                margin-bottom: 3px;
+            }
+
+            .bb-nhan {
+                font-weight: bold;
+            }
+
+            .bb-muc {
+                font-size: 13pt;
+                font-weight: bold;
+                text-transform: uppercase;
+                margin: 14px 0 6px;
+            }
+
+            .bb-khung-bang {
+                margin-bottom: 12px;
+            }
+
+            .bb-bang {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12pt;
+            }
+
+            .bb-bang th,
+            .bb-bang td {
+                border: 1px solid #000;
+                padding: 5px 6px;
+                vertical-align: middle;
+            }
+
+            .bb-bang th {
+                font-weight: bold;
+                text-align: center;
+            }
+
+            .bb-bang-tong-hop td {
+                text-align: center;
+            }
+
+            .bb-can-giua {
+                text-align: center;
+            }
+
+            .bb-ma {
+                font-weight: bold;
+                white-space: nowrap;
+            }
+
+            .bb-ket-luan {
+                text-indent: 24px;
+                text-align: justify;
+                margin: 8px 0 18px;
+            }
+
+            .bb-chu-ky {
+                width: 100%;
+                display: table;
+                margin-top: 20px;
+            }
+
+            .bb-chu-ky>div {
+                display: table-cell;
+                width: 33.33%;
+                text-align: center;
+                vertical-align: top;
+            }
+
+            .bb-chuc-danh {
+                font-size: 12pt;
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+
+            .bb-huong-dan-ky {
+                font-size: 11.5pt;
+                font-style: italic;
+            }
+
+            .bb-khoang-ky {
+                height: 65px;
+            }
+
+            .bb-ten-nguoi-ky {
+                font-size: 12.5pt;
+                font-weight: bold;
+            }
+        </style>
+    </head>
+
+    <body>
+        <?= $taoNoiDungVanBan() ?>
+    </body>
+
+    </html>
 <?php
-return;
+    return;
 endif;
 
 // Chế độ xem trực tiếp trên hệ thống
@@ -459,7 +607,7 @@ $urlWord = url('thong-ke/bao-cao.php?' . http_build_query(array_merge($_GET, ['x
 </div>
 
 <script>
-    (function () {
+    (function() {
         const selKy = document.getElementById('chonKyBaoCao');
         const nhomTuan = document.getElementById('nhomChonTuan');
         const nhomThang = document.getElementById('nhomChonThang');

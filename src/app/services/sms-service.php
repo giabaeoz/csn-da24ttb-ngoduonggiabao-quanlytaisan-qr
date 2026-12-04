@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Dịch vụ nhắc trả thiết bị QUÁ HẠN qua SMS (Overdue SMS Reminder Service).
  *
@@ -49,7 +50,8 @@ const NHAC_KHOANG_GOM_LUOT_GIAY = 300;
  * @param array<string, mixed>|null $cauHinhEmail Mảng cấu hình 'email' thay thế
  * @param callable|null $hamGuiEmailGia Hàm mock gửi email (nhận $den, $tieuDe, $html, $text, $ch)
  */
-function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $cauHinhEmail = null, ?callable $hamGuiEmailGia = null): void {
+function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $cauHinhEmail = null, ?callable $hamGuiEmailGia = null): void
+{
     if ($cauHinh === null && $tepNhatKy === null && $cauHinhEmail === null && $hamGuiEmailGia === null) {
         unset($GLOBALS['__sms_thu_nghiem']);
         return;
@@ -68,7 +70,8 @@ function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $c
  *
  * @return array<string, mixed>
  */
-function sms_cau_hinh(): array {
+function sms_cau_hinh(): array
+{
     $macDinh = [
         'nha_cung_cap'    => 'mo_phong',
         'bat'             => false,
@@ -102,7 +105,8 @@ function sms_cau_hinh(): array {
 /**
  * Kiểm tra nhanh kênh SMS có đang bật hay không.
  */
-function sms_dang_bat(): bool {
+function sms_dang_bat(): bool
+{
     return sms_cau_hinh()['bat'] === true;
 }
 
@@ -112,7 +116,8 @@ function sms_dang_bat(): bool {
  *
  * @return array<string, mixed>
  */
-function email_cau_hinh(): array {
+function email_cau_hinh(): array
+{
     $macDinh = [
         'bat'           => false,
         'smtp_host'     => 'smtp.gmail.com',
@@ -150,14 +155,16 @@ function email_cau_hinh(): array {
 /**
  * Kiểm tra nhanh kênh Email nhắc quá hạn có đang bật hay không.
  */
-function email_dang_bat(): bool {
+function email_dang_bat(): bool
+{
     return email_cau_hinh()['bat'] === true;
 }
 
 /**
  * Kiểm tra có ít nhất một kênh nhắc quá hạn (SMS hoặc Email) đang bật hay không.
  */
-function nhac_qua_han_dang_bat(): bool {
+function nhac_qua_han_dang_bat(): bool
+{
     return sms_dang_bat() || email_dang_bat();
 }
 
@@ -173,7 +180,8 @@ function nhac_qua_han_dang_bat(): bool {
  * @param string $sdt Số điện thoại thô
  * @return string|null Số chuẩn hóa hoặc null nếu không hợp lệ
  */
-function sms_chuan_hoa_so_dien_thoai(string $sdt): ?string {
+function sms_chuan_hoa_so_dien_thoai(string $sdt): ?string
+{
     $s = preg_replace('/[\s.\-()]/', '', trim($sdt)) ?? '';
     if ($s === '') {
         return null;
@@ -204,7 +212,8 @@ function sms_chuan_hoa_so_dien_thoai(string $sdt): ?string {
  * @param string|null $sdtChuan Số đã chuẩn hóa +84...
  * @return string|null
  */
-function sms_che_so_dien_thoai(?string $sdtChuan): ?string {
+function sms_che_so_dien_thoai(?string $sdtChuan): ?string
+{
     if ($sdtChuan === null || !str_starts_with($sdtChuan, '+84') || strlen($sdtChuan) < 8) {
         return null;
     }
@@ -215,7 +224,8 @@ function sms_che_so_dien_thoai(?string $sdtChuan): ?string {
 /**
  * Che địa chỉ email để ghi nhật ký (vd 110124008@st.tvu.edu.vn -> 110***@st.tvu.edu.vn).
  */
-function sms_che_email(?string $email): ?string {
+function sms_che_email(?string $email): ?string
+{
     if ($email === null || !str_contains($email, '@')) {
         return null;
     }
@@ -237,7 +247,8 @@ function sms_che_email(?string $email): ?string {
  * @param array<string, mixed>|null $cauHinhEmail
  * @return string|null
  */
-function sms_email_nguoi_nhan(array $phieu, ?array $cauHinhEmail = null): ?string {
+function sms_email_nguoi_nhan(array $phieu, ?array $cauHinhEmail = null): ?string
+{
     $emailDb = trim((string)($phieu['email'] ?? ''));
     if ($emailDb !== '' && mb_strlen($emailDb, 'UTF-8') <= 100 && filter_var($emailDb, FILTER_VALIDATE_EMAIL) !== false) {
         return $emailDb;
@@ -264,7 +275,8 @@ function sms_email_nguoi_nhan(array $phieu, ?array $cauHinhEmail = null): ?strin
  * @param string $chuoi Chuỗi tiếng Việt có dấu
  * @return string Chuỗi không dấu, đã làm sạch
  */
-function sms_bo_dau(string $chuoi): string {
+function sms_bo_dau(string $chuoi): string
+{
     $bangChuyen = [
         'a' => 'à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ',
         'e' => 'è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ',
@@ -296,7 +308,8 @@ function sms_bo_dau(string $chuoi): string {
 /**
  * Tính độ dài tin theo bảng mã GSM 7-bit (ký tự mở rộng như [ ] { } ~ ^ | \ chiếm 2 vị trí).
  */
-function sms_do_dai_gsm7(string $noiDung): int {
+function sms_do_dai_gsm7(string $noiDung): int
+{
     $soKyTuMoRong = preg_match_all('/[\[\]{}~^|\\\\]/', $noiDung);
     return strlen($noiDung) + (int)$soKyTuMoRong;
 }
@@ -309,7 +322,8 @@ function sms_do_dai_gsm7(string $noiDung): int {
  * @param array<string, mixed> $phieu Phải có: ho_ten (hoặc ten_nguoi_muon), ma_phieu_muon (hoặc ma_phieu), han_tra, ten_phong_truc
  * @return string Nội dung tin nhắn
  */
-function sms_tao_noi_dung_qua_han(array $phieu): string {
+function sms_tao_noi_dung_qua_han(array $phieu): string
+{
     $hoTen = sms_bo_dau((string)($phieu['ho_ten'] ?? $phieu['ten_nguoi_muon'] ?? ''));
     $maPhieu = preg_replace('/[^A-Za-z0-9\-]/', '', (string)($phieu['ma_phieu_muon'] ?? $phieu['ma_phieu'] ?? '')) ?? '';
     $tsHanTra = strtotime((string)($phieu['han_tra'] ?? ''));
@@ -351,7 +365,8 @@ function sms_tao_noi_dung_qua_han(array $phieu): string {
  * @param int|null $bayGio
  * @return array{tieu_de: string, html: string, text: string}
  */
-function email_tao_noi_dung_qua_han(array $phieu, ?int $bayGio = null): array {
+function email_tao_noi_dung_qua_han(array $phieu, ?int $bayGio = null): array
+{
     $bayGio = $bayGio ?? time();
     $hoTen = trim((string)($phieu['ho_ten'] ?? $phieu['ten_nguoi_muon'] ?? 'Anh/Chị'));
     $maPhieu = trim((string)($phieu['ma_phieu_muon'] ?? $phieu['ma_phieu'] ?? ''));
@@ -442,7 +457,8 @@ function email_tao_noi_dung_qua_han(array $phieu, ?int $bayGio = null): array {
 /**
  * Đường dẫn tệp nhật ký SMS (src/app/storage/sms-nhat-ky.jsonl hoặc tệp tạm khi kiểm thử).
  */
-function sms_duong_dan_nhat_ky(): string {
+function sms_duong_dan_nhat_ky(): string
+{
     $tepThu = $GLOBALS['__sms_thu_nghiem']['tep_nhat_ky'] ?? null;
     if (is_string($tepThu) && $tepThu !== '') {
         return $tepThu;
@@ -454,7 +470,8 @@ function sms_duong_dan_nhat_ky(): string {
  * Kiểm tra tệp nhật ký có ghi được hay không TRƯỚC khi gửi tin.
  * Mở tệp ở chế độ nối thêm (tạo tệp rỗng nếu chưa có) rồi đóng ngay, không ghi dữ liệu.
  */
-function sms_kiem_tra_ghi_duoc_nhat_ky(): bool {
+function sms_kiem_tra_ghi_duoc_nhat_ky(): bool
+{
     $tep = sms_duong_dan_nhat_ky();
     $thuMuc = dirname($tep);
     if (!is_dir($thuMuc) && !@mkdir($thuMuc, 0775, true) && !is_dir($thuMuc)) {
@@ -475,7 +492,8 @@ function sms_kiem_tra_ghi_duoc_nhat_ky(): bool {
  * @param array<string, mixed> $banGhi
  * @return bool True nếu ghi thành công
  */
-function sms_ghi_nhat_ky(array $banGhi): bool {
+function sms_ghi_nhat_ky(array $banGhi): bool
+{
     $kenh = strtolower(trim((string)($banGhi['kenh'] ?? KENH_SMS)));
     if (!in_array($kenh, [KENH_SMS, KENH_EMAIL], true)) {
         $kenh = KENH_SMS;
@@ -513,7 +531,8 @@ function sms_ghi_nhat_ky(array $banGhi): bool {
  * @param int|null $phieuId ID phiếu mượn (null = toàn bộ)
  * @return list<array<string, mixed>> Danh sách bản ghi theo thứ tự thời gian ghi
  */
-function sms_doc_nhat_ky(?int $phieuId): array {
+function sms_doc_nhat_ky(?int $phieuId): array
+{
     $tep = sms_duong_dan_nhat_ky();
     if (!is_file($tep)) {
         return [];
@@ -554,7 +573,8 @@ function sms_doc_nhat_ky(?int $phieuId): array {
  * @param list<array<string, mixed>> $nhatKyPhieu
  * @return array{so_luot: int, lan_gui_cuoi: int}
  */
-function sms_dem_luot_da_gui(array $nhatKyPhieu): array {
+function sms_dem_luot_da_gui(array $nhatKyPhieu): array
+{
     $cacMoc = [];
     foreach ($nhatKyPhieu as $banGhi) {
         if (($banGhi['trang_thai'] ?? '') !== SMS_DA_GUI) {
@@ -590,7 +610,8 @@ function sms_dem_luot_da_gui(array $nhatKyPhieu): array {
  * @param int|null $bayGio
  * @return array{hop_le: bool, ma_loi: string}
  */
-function sms_danh_gia_dieu_kien_chung(array $phieu, array $nhatKyPhieu, array $cauHinh, ?int $bayGio = null): array {
+function sms_danh_gia_dieu_kien_chung(array $phieu, array $nhatKyPhieu, array $cauHinh, ?int $bayGio = null): array
+{
     $bayGio = $bayGio ?? time();
 
     if (($phieu['trang_thai'] ?? '') !== PHIEU_MUON_DANG_MUON) {
@@ -635,7 +656,8 @@ function sms_danh_gia_dieu_kien_chung(array $phieu, array $nhatKyPhieu, array $c
  * @param int|null $bayGio Mốc thời gian đánh giá (mặc định time())
  * @return array{hop_le: bool, ma_loi: string, so_dien_thoai: string|null}
  */
-function sms_danh_gia_dieu_kien(array $phieu, array $nhatKyPhieu, array $cauHinh, ?int $bayGio = null): array {
+function sms_danh_gia_dieu_kien(array $phieu, array $nhatKyPhieu, array $cauHinh, ?int $bayGio = null): array
+{
     $bayGio = $bayGio ?? time();
     $sdt = sms_chuan_hoa_so_dien_thoai((string)($phieu['so_dien_thoai'] ?? ''));
     $tuChoi = static fn(string $maLoi): array => ['hop_le' => false, 'ma_loi' => $maLoi, 'so_dien_thoai' => $sdt];
@@ -669,7 +691,8 @@ function sms_danh_gia_dieu_kien(array $phieu, array $nhatKyPhieu, array $cauHinh
 /**
  * Kiểm tra thời điểm có nằm trong khung giờ được phép gửi [gio_gui_tu, gio_gui_den).
  */
-function sms_trong_khung_gio(array $cauHinh, ?int $bayGio = null): bool {
+function sms_trong_khung_gio(array $cauHinh, ?int $bayGio = null): bool
+{
     $gio = (int)date('G', $bayGio ?? time());
     return $gio >= (int)$cauHinh['gio_gui_tu'] && $gio < (int)$cauHinh['gio_gui_den'];
 }
@@ -677,7 +700,8 @@ function sms_trong_khung_gio(array $cauHinh, ?int $bayGio = null): bool {
 /**
  * Diễn giải mã lỗi / mã bỏ qua sang câu tiếng Việt hiển thị cho cán bộ.
  */
-function sms_mo_ta_ma_loi(string $maLoi): string {
+function sms_mo_ta_ma_loi(string $maLoi): string
+{
     if (str_starts_with($maLoi, 'http_')) {
         return 'Cổng SMS trả về mã lỗi HTTP ' . substr($maLoi, 5) . '.';
     }
@@ -693,7 +717,7 @@ function sms_mo_ta_ma_loi(string $maLoi): string {
         'chua_qua_han'              => 'Phiếu chưa quá hạn trả, chưa được nhắc.',
         'khong_co_so_dien_thoai'    => 'Người mượn không có số điện thoại di động hợp lệ.',
         'khong_co_email'            => 'Người mượn không có địa chỉ email hợp lệ.',
-        'khong_co_thong_tin_lien_he'=> 'Người mượn thiếu cả số điện thoại và email hợp lệ cho các kênh đang bật.',
+        'khong_co_thong_tin_lien_he' => 'Người mượn thiếu cả số điện thoại và email hợp lệ cho các kênh đang bật.',
         'da_du_so_lan'              => 'Phiếu đã được nhắc đủ số lần tối đa.',
         'chua_du_khoang_cach'       => 'Phiếu vừa được nhắc gần đây, chưa đủ khoảng cách giữa hai lần nhắc.',
         'ngoai_khung_gio'           => 'Ngoài khung giờ được phép gửi nhắc.',
@@ -720,7 +744,8 @@ function sms_mo_ta_ma_loi(string $maLoi): string {
  *
  * @return array{thanh_cong: bool, ma_loi: string}
  */
-function sms_gui_qua_nha_cung_cap(string $sdtChuan, string $noiDung, array $cauHinh): array {
+function sms_gui_qua_nha_cung_cap(string $sdtChuan, string $noiDung, array $cauHinh): array
+{
     return match ($cauHinh['nha_cung_cap']) {
         'mo_phong'        => sms_gui_mo_phong($sdtChuan, $noiDung),
         'android_gateway' => sms_gui_android_gateway($sdtChuan, $noiDung, (array)$cauHinh['android_gateway']),
@@ -734,7 +759,8 @@ function sms_gui_qua_nha_cung_cap(string $sdtChuan, string $noiDung, array $cauH
  *
  * @return array{thanh_cong: bool, ma_loi: string}
  */
-function sms_gui_mo_phong(string $sdtChuan, string $noiDung): array {
+function sms_gui_mo_phong(string $sdtChuan, string $noiDung): array
+{
     return ['thanh_cong' => true, 'ma_loi' => ''];
 }
 
@@ -746,7 +772,8 @@ function sms_gui_mo_phong(string $sdtChuan, string $noiDung): array {
  * @param array{url?: string, tai_khoan?: string, mat_khau?: string} $ch
  * @return array{thanh_cong: bool, ma_loi: string}
  */
-function sms_gui_android_gateway(string $sdtChuan, string $noiDung, array $ch): array {
+function sms_gui_android_gateway(string $sdtChuan, string $noiDung, array $ch): array
+{
     $url = trim((string)($ch['url'] ?? ''));
     if ($url === '' || !preg_match('~^https?://~i', $url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
         return ['thanh_cong' => false, 'ma_loi' => 'cau_hinh_url_khong_hop_le'];
@@ -801,7 +828,8 @@ function sms_gui_android_gateway(string $sdtChuan, string $noiDung, array $ch): 
  * @param array{api_key?: string, secret_key?: string, brandname?: string} $ch
  * @return array{thanh_cong: bool, ma_loi: string}
  */
-function sms_gui_esms(string $sdtChuan, string $noiDung, array $ch): array {
+function sms_gui_esms(string $sdtChuan, string $noiDung, array $ch): array
+{
     return ['thanh_cong' => false, 'ma_loi' => 'chua_trien_khai'];
 }
 
@@ -811,7 +839,8 @@ function sms_gui_esms(string $sdtChuan, string $noiDung, array $ch): array {
  *
  * @return array{thanh_cong: bool, ma_loi: string}
  */
-function email_gui_phpmailer(string $den, string $tieuDe, string $noiDungHtml, string $noiDungText): array {
+function email_gui_phpmailer(string $den, string $tieuDe, string $noiDungHtml, string $noiDungText, array $anhNhung = []): array
+{
     $den = trim($den);
     if ($den === '' || filter_var($den, FILTER_VALIDATE_EMAIL) === false) {
         return ['thanh_cong' => false, 'ma_loi' => 'email_khong_hop_le'];
@@ -880,6 +909,18 @@ function email_gui_phpmailer(string $den, string $tieuDe, string $noiDungHtml, s
         $mail->Body = $noiDungHtml;
         $mail->AltBody = $noiDungText;
 
+        foreach ($anhNhung as $anh) {
+            if (!empty($anh['noi_dung']) && !empty($anh['cid'])) {
+                $mail->addStringEmbeddedImage(
+                    (string)$anh['noi_dung'],
+                    (string)$anh['cid'],
+                    (string)($anh['ten'] ?? 'qr.png'),
+                    'base64',
+                    (string)($anh['mime'] ?? 'image/png')
+                );
+            }
+        }
+
         $mail->send();
         return ['thanh_cong' => true, 'ma_loi' => ''];
     } catch (Throwable $e) {
@@ -900,7 +941,8 @@ function email_gui_phpmailer(string $den, string $tieuDe, string $noiDungHtml, s
 /**
  * Kiểm tra bảng nguoi_muon có cột email hay chưa (chỉ đọc, để không lỗi nếu CSDL chưa chạy ALTER).
  */
-function sms_bang_nguoi_muon_co_email(): bool {
+function sms_bang_nguoi_muon_co_email(): bool
+{
     static $coCot = null;
     if ($coCot !== null) {
         return $coCot;
@@ -919,7 +961,8 @@ function sms_bang_nguoi_muon_co_email(): bool {
  *
  * @return list<array{ma_tai_san: string, ten_tai_san: string}>
  */
-function sms_tai_thiet_bi_chua_tra(int $phieuId): array {
+function sms_tai_thiet_bi_chua_tra(int $phieuId): array
+{
     if ($phieuId <= 0) {
         return [];
     }
@@ -942,7 +985,8 @@ function sms_tai_thiet_bi_chua_tra(int $phieuId): array {
  *
  * @return array<string, mixed>|null
  */
-function sms_tai_phieu(int $phieuId): ?array {
+function sms_tai_phieu(int $phieuId): ?array
+{
     if ($phieuId <= 0) {
         return null;
     }
@@ -976,7 +1020,8 @@ function sms_tai_phieu(int $phieuId): ?array {
  * @param int|null $phongTrucId Giới hạn theo phòng trực (null = toàn trường, dùng cho tác vụ định kỳ)
  * @return list<array<string, mixed>>
  */
-function sms_danh_sach_phieu_can_nhac(?int $phongTrucId): array {
+function sms_danh_sach_phieu_can_nhac(?int $phongTrucId): array
+{
     $chSms = sms_cau_hinh();
     $chEmail = email_cau_hinh();
     if ((!$chSms['bat'] && !$chEmail['bat']) || !sms_trong_khung_gio($chSms)) {
@@ -1037,7 +1082,8 @@ function sms_danh_sach_phieu_can_nhac(?int $phongTrucId): array {
  * Khóa tư vấn (advisory lock) của MySQL theo phiếu để 2 yêu cầu đồng thời không nhắc trùng.
  * GET_LOCK / RELEASE_LOCK chỉ là câu lệnh SELECT, không ghi dữ liệu vào bảng nào.
  */
-function sms_khoa_phieu(int $phieuId): bool {
+function sms_khoa_phieu(int $phieuId): bool
+{
     $tenKhoa = 'qlts_sms_phieu_' . $phieuId;
     $stmt = db()->prepare("SELECT GET_LOCK(?, 5)");
     $stmt->bind_param('s', $tenKhoa);
@@ -1047,7 +1093,8 @@ function sms_khoa_phieu(int $phieuId): bool {
     return (int)($kq[0] ?? 0) === 1;
 }
 
-function sms_mo_khoa_phieu(int $phieuId): void {
+function sms_mo_khoa_phieu(int $phieuId): void
+{
     $tenKhoa = 'qlts_sms_phieu_' . $phieuId;
     $stmt = db()->prepare("SELECT RELEASE_LOCK(?)");
     $stmt->bind_param('s', $tenKhoa);
@@ -1065,7 +1112,8 @@ function sms_mo_khoa_phieu(int $phieuId): void {
  *
  * @param array<string, array{trang_thai: string, ma_loi: string}> $chiTietKenh
  */
-function sms_tom_tat_ket_qua_kenh(array $chiTietKenh): string {
+function sms_tom_tat_ket_qua_kenh(array $chiTietKenh): string
+{
     $cacPhan = [];
     foreach ($chiTietKenh as $kenh => $tt) {
         $nhanKenh = $kenh === KENH_EMAIL ? 'Email' : 'SMS';
@@ -1097,7 +1145,8 @@ function sms_tom_tat_ket_qua_kenh(array $chiTietKenh): string {
  * @param int|null $phongTrucGioiHan Chỉ cho phép phiếu thuộc phòng trực này (null = không giới hạn)
  * @return array{trang_thai: string, ma_loi: string, thong_bao: string, chi_tiet_kenh: array<string, array{trang_thai: string, ma_loi: string}>}
  */
-function sms_xu_ly_phieu(array $phieu, ?int $nhanVienId, ?int $phongTrucGioiHan = null): array {
+function sms_xu_ly_phieu(array $phieu, ?int $nhanVienId, ?int $phongTrucGioiHan = null): array
+{
     $chSms = sms_cau_hinh();
     $chEmail = email_cau_hinh();
     $ketThuc = static fn(string $trangThai, string $maLoi, array $chiTietKenh = [], ?string $thongBaoRieng = null): array => [
@@ -1244,7 +1293,8 @@ function sms_xu_ly_phieu(array $phieu, ?int $nhanVienId, ?int $phongTrucGioiHan 
  * @param int|null $phongTrucGioiHan Phòng trực của nhân viên gửi (null = không giới hạn)
  * @return array{trang_thai: string, ma_loi: string, thong_bao: string, chi_tiet_kenh: array<string, array{trang_thai: string, ma_loi: string}>}
  */
-function sms_nhac_mot_phieu(int $phieuId, ?int $nhanVienId, ?int $phongTrucGioiHan = null): array {
+function sms_nhac_mot_phieu(int $phieuId, ?int $nhanVienId, ?int $phongTrucGioiHan = null): array
+{
     if (!nhac_qua_han_dang_bat()) {
         return ['trang_thai' => SMS_BO_QUA, 'ma_loi' => 'sms_dang_tat', 'thong_bao' => sms_mo_ta_ma_loi('sms_dang_tat'), 'chi_tiet_kenh' => []];
     }
@@ -1302,7 +1352,8 @@ function sms_nhac_mot_phieu(int $phieuId, ?int $nhanVienId, ?int $phongTrucGioiH
  * @param int|null $nhanVienId Nhân viên gửi (null = tự động)
  * @return array{da_gui: int, loi: int, bo_qua: int, ma_loi: string, theo_kenh: array<string, array{da_gui: int, loi: int, bo_qua: int}>}
  */
-function sms_nhac_tat_ca(?int $phongTrucId, ?int $nhanVienId): array {
+function sms_nhac_tat_ca(?int $phongTrucId, ?int $nhanVienId): array
+{
     $ketQua = [
         'da_gui'    => 0,
         'loi'       => 0,
@@ -1365,4 +1416,190 @@ function sms_nhac_tat_ca(?int $phongTrucId, ?int $nhanVienId): array {
     }
 
     return $ketQua;
+}
+
+/**
+ * Tạo nội dung email xác nhận mượn thiết bị (kèm mã phiếu mượn và danh sách thiết bị).
+ *
+ * @param array<string, mixed> $phieu
+ * @param bool $laGopPhieu
+ * @return array{tieu_de: string, html: string, text: string}
+ */
+function email_tao_noi_dung_xac_nhan_muon(array $phieu, bool $laGopPhieu = false, bool $coAnhQr = false): array
+{
+    $hoTen = trim((string)($phieu['ho_ten'] ?? $phieu['ten_nguoi_muon'] ?? 'Anh/Chị'));
+    $maPhieu = trim((string)($phieu['ma_phieu_muon'] ?? $phieu['ma_phieu'] ?? ''));
+    $tsMuon = strtotime((string)($phieu['thoi_gian_muon'] ?? ''));
+    $thoiGianMuonStr = $tsMuon !== false ? date('d/m/Y H:i', $tsMuon) : date('d/m/Y H:i');
+    $tsHanTra = strtotime((string)($phieu['han_tra'] ?? ''));
+    $hanTraStr = $tsHanTra !== false ? date('d/m/Y H:i', $tsHanTra) : 'Không xác định';
+
+    $maPhongHoc = trim((string)($phieu['ma_phong'] ?? ''));
+    $tenPhongHoc = trim((string)($phieu['ten_phong'] ?? ''));
+    $phongHocStr = $maPhongHoc !== ''
+        ? ($tenPhongHoc !== '' && $tenPhongHoc !== $maPhongHoc ? "{$maPhongHoc} ({$tenPhongHoc})" : $maPhongHoc)
+        : '';
+
+    $phongTruc = trim((string)($phieu['ten_phong_truc'] ?? ''));
+    if ($phongTruc === '') {
+        $phongTruc = 'Phòng trực thiết bị';
+    }
+
+    $dsThietBi = is_array($phieu['thiet_bi_chua_tra'] ?? null) ? $phieu['thiet_bi_chua_tra'] : [];
+    $dongTextTb = [];
+    $dongHtmlTb = [];
+    foreach ($dsThietBi as $tb) {
+        $maTs = trim((string)($tb['ma_tai_san'] ?? ''));
+        $tenTs = trim((string)($tb['ten_tai_san'] ?? ''));
+        $nhan = $maTs !== '' ? "{$tenTs} ({$maTs})" : $tenTs;
+        if ($nhan !== '') {
+            $dongTextTb[] = '- ' . $nhan;
+            $dongHtmlTb[] = '<li>' . htmlspecialchars($nhan, ENT_QUOTES, 'UTF-8') . '</li>';
+        }
+    }
+    if (empty($dongTextTb)) {
+        $dongTextTb[] = '- Thiết bị thuộc phiếu ' . $maPhieu;
+        $dongHtmlTb[] = '<li>Thiết bị thuộc phiếu ' . htmlspecialchars($maPhieu, ENT_QUOTES, 'UTF-8') . '</li>';
+    }
+
+    $tieuDe = $laGopPhieu
+        ? "Cập nhật phiếu mượn thiết bị - Mã phiếu {$maPhieu}"
+        : "Xác nhận mượn thiết bị - Mã phiếu {$maPhieu}";
+
+    $moDauText = $laGopPhieu
+        ? "Phiếu mượn thiết bị {$maPhieu} của bạn vừa được bổ sung thêm thiết bị."
+        : "Bạn đã mượn thiết bị thành công trên Hệ thống quản lý tài sản.";
+
+    $text = "Chào {$hoTen},\n\n"
+        . "{$moDauText}\n"
+        . "- Mã phiếu mượn: {$maPhieu}\n"
+        . "- Thời gian mượn: {$thoiGianMuonStr}\n"
+        . "- Hạn trả: {$hanTraStr}\n"
+        . ($phongHocStr !== '' ? "- Phòng sử dụng: {$phongHocStr}\n" : '')
+        . "- Phòng trực: {$phongTruc}\n\n"
+        . "Danh sách thiết bị đang mượn:\n"
+        . implode("\n", $dongTextTb) . "\n\n"
+        . "Vui lòng lưu lại mã phiếu {$maPhieu} để đối chiếu khi cần và mang thiết bị trả đúng hạn tại {$phongTruc}.\n\n"
+        . "Trân trọng,\nHệ thống quản lý tài sản.";
+
+    $hoTenEsc = htmlspecialchars($hoTen, ENT_QUOTES, 'UTF-8');
+    $maPhieuEsc = htmlspecialchars($maPhieu, ENT_QUOTES, 'UTF-8');
+    $thoiGianMuonEsc = htmlspecialchars($thoiGianMuonStr, ENT_QUOTES, 'UTF-8');
+    $hanTraEsc = htmlspecialchars($hanTraStr, ENT_QUOTES, 'UTF-8');
+    $phongHocEsc = htmlspecialchars($phongHocStr, ENT_QUOTES, 'UTF-8');
+    $phongTrucEsc = htmlspecialchars($phongTruc, ENT_QUOTES, 'UTF-8');
+    $moDauHtml = htmlspecialchars($moDauText, ENT_QUOTES, 'UTF-8');
+
+    $khoiQrHtml = $coAnhQr
+        ? '<div style="margin-top: 12px; text-align: center;">'
+        . '<div style="display: inline-block; background: #FFFFFF; padding: 10px; border-radius: 8px; border: 1px solid #DCE6F5;">'
+        . "<img src=\"cid:qr_phieu_muon\" alt=\"Mã QR phiếu mượn {$maPhieuEsc}\" width=\"168\" height=\"168\" style=\"display: block; width: 168px; height: 168px;\">"
+        . '</div>'
+        . '<div style="font-size: 12px; color: #5B6676; margin-top: 6px;">Đưa mã QR này cho cán bộ phòng trực khi được yêu cầu</div>'
+        . '</div>'
+        : '';
+
+    $html = '<div style="font-family: Arial, sans-serif; font-size: 14px; color: #222; line-height: 1.6;">'
+        . "<p>Chào <strong>{$hoTenEsc}</strong>,</p>"
+        . "<p>{$moDauHtml}</p>"
+        . '<div style="background: #EEF4FD; border: 1px solid #CFE2FE; border-radius: 8px; padding: 14px 16px; margin: 12px 0; text-align: center;">'
+        . '<div style="font-size: 12px; color: #5B6676; text-transform: uppercase;">Mã phiếu mượn của bạn</div>'
+        . "<div style=\"font-size: 20px; font-weight: bold; color: #1768D8; letter-spacing: 0.5px; margin-top: 2px;\">{$maPhieuEsc}</div>"
+        . $khoiQrHtml
+        . '</div>'
+        . '<ul>'
+        . "<li><strong>Thời gian mượn:</strong> {$thoiGianMuonEsc}</li>"
+        . "<li><strong>Hạn trả:</strong> {$hanTraEsc}</li>"
+        . ($phongHocEsc !== '' ? "<li><strong>Phòng sử dụng:</strong> {$phongHocEsc}</li>" : '')
+        . "<li><strong>Phòng trực:</strong> {$phongTrucEsc}</li>"
+        . '</ul>'
+        . '<p><strong>Danh sách thiết bị đang mượn:</strong></p>'
+        . '<ul>' . implode('', $dongHtmlTb) . '</ul>'
+        . "<p>Vui lòng lưu lại mã phiếu <strong>{$maPhieuEsc}</strong> để đối chiếu (khi được yêu cầu) và trả đủ thiết bị đúng hạn tại <strong>{$phongTrucEsc}</strong>.</p>"
+        . '<p>Trân trọng,<br>Hệ thống quản lý tài sản.</p>'
+        . '</div>';
+
+    return [
+        'tieu_de' => $tieuDe,
+        'html'    => $html,
+        'text'    => $text,
+    ];
+}
+
+/**
+ * Gửi email xác nhận mượn thiết bị (kèm mã phiếu) cho người mượn ngay sau khi lập/gộp phiếu.
+ * Không làm gián đoạn nghiệp vụ mượn nếu SMTP lỗi hoặc người mượn chưa có email.
+ *
+ * @param int $phieuId
+ * @param bool $laGopPhieu
+ * @return array{thanh_cong: bool, bo_qua: bool, email: ?string, thong_bao: string}
+ */
+function email_gui_xac_nhan_muon(int $phieuId, bool $laGopPhieu = false, ?string $qrPngBinary = null): array
+{
+    if ($phieuId <= 0 || !email_dang_bat()) {
+        return ['thanh_cong' => false, 'bo_qua' => true, 'email' => null, 'thong_bao' => ''];
+    }
+
+    try {
+        $cotEmail = sms_bang_nguoi_muon_co_email() ? ', nm.email' : '';
+        $sql = "SELECT pm.id, pm.ma_phieu_muon, pm.thoi_gian_muon, pm.han_tra, pm.phong_truc_id,
+                       nm.ma_so_truong, nm.ho_ten, nm.so_dien_thoai{$cotEmail},
+                       pt.ten_phong_truc,
+                       ph.ma_phong, ph.ten_phong
+                FROM phieu_muon pm
+                JOIN nguoi_muon nm ON pm.nguoi_muon_id = nm.id
+                JOIN phong_truc pt ON pm.phong_truc_id = pt.id
+                LEFT JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
+                WHERE pm.id = ?
+                LIMIT 1";
+        $stmt = db()->prepare($sql);
+        $stmt->bind_param('i', $phieuId);
+        $stmt->execute();
+        $phieu = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+
+        if (!$phieu) {
+            return ['thanh_cong' => false, 'bo_qua' => true, 'email' => null, 'thong_bao' => ''];
+        }
+
+        $emailDen = sms_email_nguoi_nhan($phieu);
+        if ($emailDen === null || $emailDen === '') {
+            return ['thanh_cong' => false, 'bo_qua' => true, 'email' => null, 'thong_bao' => 'Người mượn chưa có email hợp lệ'];
+        }
+
+        $phieu['thiet_bi_chua_tra'] = sms_tai_thiet_bi_chua_tra($phieuId);
+        $coAnhQr = ($qrPngBinary !== null && strlen($qrPngBinary) > 32 && str_starts_with($qrPngBinary, "\x89PNG\r\n\x1a\n"));
+        $noiDung = email_tao_noi_dung_xac_nhan_muon($phieu, $laGopPhieu, $coAnhQr);
+        $anhNhung = [];
+        if ($coAnhQr) {
+            $maSafe = preg_replace('/[^A-Za-z0-9_-]/', '', (string)($phieu['ma_phieu_muon'] ?? 'phieu'));
+            $anhNhung[] = [
+                'noi_dung' => $qrPngBinary,
+                'cid'      => 'qr_phieu_muon',
+                'ten'      => 'qr-' . ($maSafe ?: 'phieu') . '.png',
+                'mime'     => 'image/png',
+            ];
+        }
+        $kq = email_gui_phpmailer($emailDen, $noiDung['tieu_de'], $noiDung['html'], $noiDung['text'], $anhNhung);
+
+        if (!empty($kq['thanh_cong'])) {
+            return [
+                'thanh_cong' => true,
+                'bo_qua'     => false,
+                'email'      => $emailDen,
+                'thong_bao'  => 'Đã gửi email xác nhận kèm mã phiếu tới ' . $emailDen,
+            ];
+        }
+
+        error_log('[EMAIL XAC NHAN MUON] Lỗi gửi tới ' . $emailDen . ': ' . (string)($kq['ma_loi'] ?? 'khong_ro'));
+        return [
+            'thanh_cong' => false,
+            'bo_qua'     => false,
+            'email'      => $emailDen,
+            'thong_bao'  => 'Không gửi được email xác nhận (' . sms_mo_ta_ma_loi((string)($kq['ma_loi'] ?? 'loi_gui_email')) . ')',
+        ];
+    } catch (Throwable $e) {
+        error_log('[EMAIL XAC NHAN MUON] Ngoại lệ: ' . $e->getMessage());
+        return ['thanh_cong' => false, 'bo_qua' => false, 'email' => null, 'thong_bao' => 'Không gửi được email xác nhận'];
+    }
 }

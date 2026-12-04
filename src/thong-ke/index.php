@@ -2,6 +2,8 @@
 
 /**
  * Bộ điều khiển trang Tra cứu, thống kê.
+ * Gồm 3 tab nghiệp vụ: Mượn - trả, Điều chuyển, Kiểm kê.
+ * Mỗi tab mặc định lọc theo Tuần này (có bộ chọn tuần) và hiển thị biểu đồ tương ứng.
  */
 
 declare(strict_types=1);
@@ -28,19 +30,111 @@ if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) 
     $phongTrucFilter = $reqPt > 0 ? $reqPt : null;
 }
 
-// Mặc định mở tab Biểu đồ khi vào trang
-$tab = trim((string)($_GET['tab'] ?? 'bieu-do'));
-if (!in_array($tab, ['bieu-do', 'muon-tra', 'dieu-chuyen', 'kiem-ke'], true)) {
-    $tab = 'bieu-do';
+// Mặc định mở tab Mượn - trả khi vào trang (đã bỏ tab Biểu đồ riêng)
+$tab = trim((string)($_GET['tab'] ?? 'muon-tra'));
+if (!in_array($tab, ['muon-tra', 'dieu-chuyen', 'kiem-ke'], true)) {
+    $tab = 'muon-tra';
+}
+
+// =========================================================================
+// BỘ LỌC TUẦN CHUNG CHO CẢ 3 TAB (mặc định: Tuần này - không đổ toàn bộ lịch sử)
+// =========================================================================
+$tz = new DateTimeZone('Asia/Ho_Chi_Minh');
+$now = new DateTime('now', $tz);
+$thuHienTai = (int)$now->format('N'); // 1 (Thứ 2) -> 7 (Chủ nhật)
+
+$danhSachTuan = [];
+for ($i = 0; $i <= 7; $i++) {
+    $thuHaiTuan = clone $now;
+    $thuHaiTuan->modify('-' . ($thuHienTai - 1) . ' days')->setTime(0, 0, 0);
+    if ($i > 0) {
+        $thuHaiTuan->modify('-' . ($i * 7) . ' days');
+    }
+    $chuNhatTuan = clone $thuHaiTuan;
+    $chuNhatTuan->modify('+6 days');
+
+    $khoangHienThi = $thuHaiTuan->format('d/m') . ' - ' . $chuNhatTuan->format('d/m');
+    $nhanTuan = match ($i) {
+        0 => 'Tuần này (' . $khoangHienThi . ')',
+        1 => 'Tuần trước (' . $khoangHienThi . ')',
+        default => 'Tuần ' . $khoangHienThi,
+    };
+
+    $danhSachTuan[$i] = [
+        'gia_tri'   => $i,
+        'nhan'      => $nhanTuan,
+        'tu_ngay'   => $thuHaiTuan->format('Y-m-d'),
+        'den_ngay'  => $chuNhatTuan->format('Y-m-d'),
+        'dang_chon' => false,
+    ];
+}
+
+$tuanParam = isset($_GET['tuan']) ? trim((string)$_GET['tuan']) : '';
+$tuNgay = trim((string)($_GET['tu_ngay'] ?? ''));
+$denNgay = trim((string)($_GET['den_ngay'] ?? ''));
+
+$laLocTuanTuyChon = false;
+$tuanDangChon = 0;
+
+if ($tuanParam !== '' && $tuanParam !== 'tuy_chon' && ctype_digit($tuanParam)) {
+    $idxTuan = max(0, min(7, (int)$tuanParam));
+    $tuanDangChon = $idxTuan;
+    // Nếu người dùng không truyền tu_ngay/den_ngay hoặc đổi tuần trực tiếp -> lấy đúng 7 ngày của tuần đó
+    if ($tuNgay === '' && $denNgay === '') {
+        $tuNgay = $danhSachTuan[$idxTuan]['tu_ngay'];
+        $denNgay = $danhSachTuan[$idxTuan]['den_ngay'];
+    } elseif ($tuNgay !== $danhSachTuan[$idxTuan]['tu_ngay'] || $denNgay !== $danhSachTuan[$idxTuan]['den_ngay']) {
+        $laLocTuanTuyChon = true;
+    }
+} elseif ($tuNgay !== '' || $denNgay !== '') {
+    // Khớp xem khoảng ngày nhập thủ công có trùng tuần nào trong danh sách không
+    $khopIdx = null;
+    foreach ($danhSachTuan as $idx => $tItem) {
+        if ($tuNgay === $tItem['tu_ngay'] && $denNgay === $tItem['den_ngay']) {
+            $khopIdx = $idx;
+            break;
+        }
+    }
+    if ($khopIdx !== null) {
+        $tuanDangChon = $khopIdx;
+    } else {
+        $laLocTuanTuyChon = true;
+    }
+} else {
+    // Mặc định luôn là Tuần này
+    $tuanDangChon = 0;
+    $tuNgay = $danhSachTuan[0]['tu_ngay'];
+    $denNgay = $danhSachTuan[0]['den_ngay'];
+}
+
+if (!$laLocTuanTuyChon && isset($danhSachTuan[$tuanDangChon])) {
+    $danhSachTuan[$tuanDangChon]['dang_chon'] = true;
+}
+
+// Tạo dãy ngày (tối đa 14 ngày gần nhất trong khoảng lọc, mặc định 7 ngày T2->CN của tuần) cho biểu đồ theo ngày
+$ngayBdTs = $tuNgay !== '' ? strtotime($tuNgay) : strtotime($danhSachTuan[0]['tu_ngay']);
+$ngayKtTs = $denNgay !== '' ? strtotime($denNgay) : strtotime($danhSachTuan[0]['den_ngay']);
+if ($ngayKtTs < $ngayBdTs) {
+    $ngayKtTs = $ngayBdTs;
+}
+if ((int)floor(($ngayKtTs - $ngayBdTs) / 86400) > 13) {
+    $ngayBdTs = strtotime('-13 days', $ngayKtTs);
+}
+$tenThuNgan = [1 => 'T2', 2 => 'T3', 3 => 'T4', 4 => 'T5', 5 => 'T6', 6 => 'T7', 7 => 'CN'];
+$dayMocNgay = [];
+for ($ts = $ngayBdTs; $ts <= $ngayKtTs; $ts += 86400) {
+    $thuSo = (int)date('N', $ts);
+    $dayMocNgay[] = [
+        'ymd'   => date('Y-m-d', $ts),
+        'label' => ($tenThuNgan[$thuSo] ?? '') . ' ' . date('d/m', $ts),
+    ];
 }
 
 $tuKhoa = trim((string)($_GET['tu_khoa'] ?? ''));
 $phongHocId = doc_so_nguyen('phong_hoc_id', 0, $_GET);
 $trangThai = trim((string)($_GET['trang_thai'] ?? ''));
-$tuNgay = trim((string)($_GET['tu_ngay'] ?? ''));
-$denNgay = trim((string)($_GET['den_ngay'] ?? ''));
 $trang = max(1, doc_so_nguyen('trang', 1, $_GET));
-$soMoiTrang = 100; // Hiển thị danh sách toàn bộ kết quả tra cứu
+$soMoiTrang = 100;
 
 $danhSachPhongHoc = phong_hoc_danh_sach(true, null, $phongTrucFilter);
 $danhSachPhongTruc = phong_truc_danh_sach(true);
@@ -130,7 +224,7 @@ if ($tab === 'muon-tra') {
         }
 
         header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename=tra-cuu-thong-ke-' . date('Ymd-His') . '.csv');
+        header('Content-Disposition: attachment; filename=tra-cuu-muon-tra-' . date('Ymd-His') . '.csv');
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Mã phiếu', 'Mã số', 'Họ tên người mượn', 'Phòng', 'Số lượng thiết bị', 'Mượn lúc', 'Hạn trả', 'Trạng thái']);
@@ -158,7 +252,7 @@ if ($tab === 'muon-tra') {
         exit;
     }
 
-    // 4 Thẻ chỉ số KPI
+    // 4 Thẻ chỉ số KPI Mượn - trả (theo tuần / bộ lọc)
     $sqlKpi = "SELECT 
         COUNT(DISTINCT pm.id) AS tong_phieu,
         COALESCE(SUM(sub.so_thiet_bi), 0) AS tong_thiet_bi,
@@ -192,39 +286,26 @@ if ($tab === 'muon-tra') {
     $kpiQuaHan = (int)($rowKpi['phieu_qua_han'] ?? 0);
     $kpiChuaTraDu = $kpiDangMuon + $kpiQuaHan;
 
-    // Biểu đồ 1: Mượn - trả theo ngày (3 ngày gần nhất hoặc theo khoảng lọc)
+    // Biểu đồ 1 (Mượn - trả): Xu hướng mượn - trả theo từng ngày trong tuần đang chọn
     $chartLabels = [];
     $chartMuon = [];
     $chartTra = [];
+    $condPtPm = $phongTrucFilter ? " AND pm.phong_truc_id = " . (int)$phongTrucFilter : "";
+    $condPtTs = $phongTrucFilter ? " AND ts.phong_truc_id = " . (int)$phongTrucFilter : "";
+    foreach ($dayMocNgay as $moc) {
+        $ymd = $moc['ymd'];
+        $chartLabels[] = $moc['label'];
 
-    $ngayBatDau = !empty($tuNgay) ? strtotime($tuNgay) : strtotime("-2 days");
-    $ngayKetThuc = !empty($denNgay) ? strtotime($denNgay) : time();
-    if ($ngayKetThuc < $ngayBatDau) {
-        $ngayKetThuc = $ngayBatDau;
-    }
-    // Giới hạn hiển thị tối đa 7 mốc ngày cho biểu đồ line
-    $diffDays = (int)floor(($ngayKetThuc - $ngayBatDau) / 86400);
-    if ($diffDays > 6) {
-        $ngayBatDau = strtotime("-6 days", $ngayKetThuc);
-    }
+        $resM = $db->query("SELECT COUNT(*) FROM phieu_muon pm WHERE DATE(pm.thoi_gian_muon) = '$ymd'$condPtPm");
+        $chartMuon[] = $resM ? (int)($resM->fetch_row()[0] ?? 0) : 0;
 
-    for ($t = $ngayBatDau; $t <= $ngayKetThuc; $t += 86400) {
-        $ymd = date('Y-m-d', $t);
-        $lbl = date('d/m', $t);
-        $chartLabels[] = $lbl;
-
-        // Số phiếu mượn mới
-        $sqlM = "SELECT COUNT(*) FROM phieu_muon pm WHERE DATE(pm.thoi_gian_muon) = '$ymd'" . ($phongTrucFilter ? " AND pm.phong_truc_id = $phongTrucFilter" : "");
-        $chartMuon[] = (int)($db->query($sqlM)->fetch_row()[0] ?? 0);
-
-        // Số phiếu có nhận trả
-        $sqlT = "SELECT COUNT(DISTINCT ctm.phieu_muon_id) FROM chi_tiet_muon ctm 
-                 JOIN tai_san ts ON ctm.tai_san_id = ts.id 
-                 WHERE DATE(ctm.thoi_gian_tra) = '$ymd'" . ($phongTrucFilter ? " AND ts.phong_truc_id = $phongTrucFilter" : "");
-        $chartTra[] = (int)($db->query($sqlT)->fetch_row()[0] ?? 0);
+        $resT = $db->query("SELECT COUNT(DISTINCT ctm.phieu_muon_id) FROM chi_tiet_muon ctm
+            JOIN tai_san ts ON ctm.tai_san_id = ts.id
+            WHERE DATE(ctm.thoi_gian_tra) = '$ymd'$condPtTs");
+        $chartTra[] = $resT ? (int)($resT->fetch_row()[0] ?? 0) : 0;
     }
 
-    // Biểu đồ 2: Thiết bị cho mượn theo loại
+    // Biểu đồ 2 (Mượn - trả): Lượt mượn thiết bị theo loại tài sản trong tuần
     $sqlLoai = "SELECT COALESCE(lts.ten_loai, 'Khác') AS ten_loai, COUNT(ctm.id) AS so_luong
     FROM chi_tiet_muon ctm
     JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
@@ -249,14 +330,50 @@ if ($tab === 'muon-tra') {
     $loaiLabels = [];
     $loaiData = [];
     while ($r = $resL->fetch_assoc()) {
-        $loaiLabels[] = $r['ten_loai'];
+        $loaiLabels[] = (string)$r['ten_loai'];
         $loaiData[] = (int)$r['so_luong'];
     }
     if (empty($loaiLabels)) {
-        $loaiLabels = ['Remote', 'Loa / micro', 'Cáp', 'Ổ cắm'];
-        $loaiData = [0, 0, 0, 0];
+        $loaiLabels = ['Chưa có dữ liệu'];
+        $loaiData = [0];
     }
     $tongThietBiLoai = array_sum($loaiData);
+
+    // Biểu đồ 3 (Mượn - trả): Tuân thủ hạn trả trong tuần
+    $sqlHanTra = "SELECT
+        SUM(CASE WHEN pm.trang_thai = 'DA_TRA' AND (pm.han_tra IS NULL OR sub.tra_cuoi IS NULL OR sub.tra_cuoi <= pm.han_tra) THEN 1 ELSE 0 END) AS dung_han,
+        SUM(CASE WHEN pm.trang_thai = 'DA_TRA' AND pm.han_tra IS NOT NULL AND sub.tra_cuoi > pm.han_tra THEN 1 ELSE 0 END) AS tra_tre,
+        SUM(CASE WHEN pm.trang_thai = 'DANG_MUON' AND pm.han_tra IS NOT NULL AND pm.han_tra < NOW() THEN 1 ELSE 0 END) AS qua_han,
+        SUM(CASE WHEN pm.trang_thai = 'DANG_MUON' AND (pm.han_tra IS NULL OR pm.han_tra >= NOW()) THEN 1 ELSE 0 END) AS dang_muon
+    FROM phieu_muon pm
+    JOIN nguoi_muon nm ON pm.nguoi_muon_id = nm.id
+    JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
+    LEFT JOIN (SELECT phieu_muon_id, MAX(thoi_gian_tra) AS tra_cuoi FROM chi_tiet_muon GROUP BY phieu_muon_id) sub ON sub.phieu_muon_id = pm.id
+    $where";
+
+    if (!empty($params)) {
+        $stmtHt = $db->prepare($sqlHanTra);
+        $stmtHt->bind_param($types, ...$params);
+        $stmtHt->execute();
+        $rowHt = $stmtHt->get_result()->fetch_assoc();
+        $stmtHt->close();
+    } else {
+        $rowHt = $db->query($sqlHanTra)->fetch_assoc();
+    }
+
+    $htDungHan = (int)($rowHt['dung_han'] ?? 0);
+    $htTraTre = (int)($rowHt['tra_tre'] ?? 0);
+    $htQuaHan = (int)($rowHt['qua_han'] ?? 0);
+    $htDangMuon = (int)($rowHt['dang_muon'] ?? 0);
+    $htTong = $htDungHan + $htTraTre + $htQuaHan + $htDangMuon;
+    $tuanThuHanTra = [
+        'dung_han'       => $htDungHan,
+        'tra_tre'        => $htTraTre,
+        'qua_han'        => $htQuaHan,
+        'dang_muon'      => $htDangMuon,
+        'tong'           => $htTong,
+        'ty_le_dung_han' => $htTong > 0 ? round((($htDungHan + $htDangMuon) / $htTong) * 100, 1) : 100.0,
+    ];
 
     // Bảng danh sách kết quả tra cứu
     $sqlCount = "SELECT COUNT(DISTINCT pm.id)
@@ -278,7 +395,7 @@ if ($tab === 'muon-tra') {
     $tongSoTrang = max(1, (int)ceil($tongSo / $soMoiTrang));
     $offset = ($trang - 1) * $soMoiTrang;
 
-    $sqlList = "SELECT pm.id, pm.ma_phieu_muon, pm.thoi_gian_muon, pm.han_tra, pm.trang_thai,
+    $sqlList = "SELECT pm.id, pm.ma_phieu_muon, pm.thoi_gian_muon, pm.han_tra, pm.trang_thai, pm.phong_truc_id,
         nm.ma_so_truong, nm.ho_ten AS ho_ten_nguoi_muon,
         ph.ma_phong,
         COUNT(ctm.id) AS so_thiet_bi,
@@ -288,7 +405,7 @@ if ($tab === 'muon-tra') {
     JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
     LEFT JOIN chi_tiet_muon ctm ON ctm.phieu_muon_id = pm.id
     $where
-    GROUP BY pm.id, pm.ma_phieu_muon, pm.thoi_gian_muon, pm.han_tra, pm.trang_thai, nm.ma_so_truong, nm.ho_ten, ph.ma_phong
+    GROUP BY pm.id, pm.ma_phieu_muon, pm.thoi_gian_muon, pm.han_tra, pm.trang_thai, pm.phong_truc_id, nm.ma_so_truong, nm.ho_ten, ph.ma_phong
     ORDER BY pm.id DESC
     LIMIT ?, ?";
 
@@ -317,27 +434,123 @@ elseif ($tab === 'dieu-chuyen') {
     $danhSachDc = $ketQuaDc['danh_sach'] ?? [];
     $tongSo = $ketQuaDc['tong_so'] ?? 0;
     $tongSoTrang = $ketQuaDc['tong_trang'] ?? $ketQuaDc['tong_so_trang'] ?? 1;
+    $offset = ($trang - 1) * $soMoiTrang;
 
-    // 4 Thẻ chỉ số KPI Điều chuyển (theo phạm vi phòng trực)
-    $whereDcKpi = $phongTrucFilter
-        ? " WHERE EXISTS (SELECT 1 FROM chi_tiet_dieu_chuyen ctdc_sub JOIN tai_san ts_sub ON ctdc_sub.tai_san_id = ts_sub.id WHERE ctdc_sub.dieu_chuyen_id = dc.id AND ts_sub.phong_truc_id = " . (int)$phongTrucFilter . ")"
-        : "";
-    $rowDcKpi = $db->query("SELECT
+    // Điều kiện lọc chung theo phòng trực & khoảng ngày tuần cho KPI + Biểu đồ Điều chuyển
+    $whereDcParts = ["1=1"];
+    $dcTypes = '';
+    $dcParams = [];
+    if ($phongTrucFilter !== null) {
+        $whereDcParts[] = "EXISTS (SELECT 1 FROM chi_tiet_dieu_chuyen ctdc_sub JOIN tai_san ts_sub ON ctdc_sub.tai_san_id = ts_sub.id WHERE ctdc_sub.dieu_chuyen_id = dc.id AND ts_sub.phong_truc_id = ?)";
+        $dcTypes .= 'i';
+        $dcParams[] = (int)$phongTrucFilter;
+    }
+    if ($tuNgay !== '') {
+        $whereDcParts[] = "dc.thoi_gian_dieu_chuyen >= ?";
+        $dcTypes .= 's';
+        $dcParams[] = $tuNgay . ' 00:00:00';
+    }
+    if ($denNgay !== '') {
+        $whereDcParts[] = "dc.thoi_gian_dieu_chuyen <= ?";
+        $dcTypes .= 's';
+        $dcParams[] = $denNgay . ' 23:59:59';
+    }
+    $whereDcSql = implode(' AND ', $whereDcParts);
+
+    // 4 Thẻ chỉ số KPI Điều chuyển (theo tuần đang chọn)
+    $sqlDcKpi = "SELECT
         COUNT(DISTINCT dc.id) AS tong_phieu,
         COALESCE(SUM(sub.so_tb), 0) AS tong_thiet_bi,
         COUNT(DISTINCT dc.phong_hoc_den_id) AS so_phong_den,
-        SUM(CASE WHEN YEAR(dc.thoi_gian_dieu_chuyen) = YEAR(NOW()) AND MONTH(dc.thoi_gian_dieu_chuyen) = MONTH(NOW()) THEN 1 ELSE 0 END) AS phieu_thang_nay
+        COUNT(DISTINCT dc.phong_hoc_di_id) AS so_phong_di
     FROM dieu_chuyen dc
     LEFT JOIN (
         SELECT dieu_chuyen_id, COUNT(*) AS so_tb FROM chi_tiet_dieu_chuyen GROUP BY dieu_chuyen_id
     ) sub ON sub.dieu_chuyen_id = dc.id
-    $whereDcKpi")->fetch_assoc();
+    WHERE $whereDcSql";
+    $stmtDcKpi = $db->prepare($sqlDcKpi);
+    if ($dcTypes !== '') {
+        $stmtDcKpi->bind_param($dcTypes, ...$dcParams);
+    }
+    $stmtDcKpi->execute();
+    $rowDcKpi = $stmtDcKpi->get_result()->fetch_assoc();
+    $stmtDcKpi->close();
+
     $kpiDc = [
-        'tong_phieu'      => (int)($rowDcKpi['tong_phieu'] ?? 0),
-        'tong_thiet_bi'   => (int)($rowDcKpi['tong_thiet_bi'] ?? 0),
-        'so_phong_den'    => (int)($rowDcKpi['so_phong_den'] ?? 0),
-        'phieu_thang_nay' => (int)($rowDcKpi['phieu_thang_nay'] ?? 0),
+        'tong_phieu'    => (int)($rowDcKpi['tong_phieu'] ?? 0),
+        'tong_thiet_bi' => (int)($rowDcKpi['tong_thiet_bi'] ?? 0),
+        'so_phong_den'  => (int)($rowDcKpi['so_phong_den'] ?? 0),
+        'so_phong_di'   => (int)($rowDcKpi['so_phong_di'] ?? 0),
     ];
+
+    // Biểu đồ 1 (Điều chuyển): Số phiếu & số thiết bị điều chuyển theo ngày trong tuần
+    $dcChartLabels = [];
+    $dcChartPhieu = [];
+    $dcChartThietBi = [];
+    $condPtDcDay = $phongTrucFilter
+        ? " AND EXISTS (SELECT 1 FROM chi_tiet_dieu_chuyen ctdc_s JOIN tai_san ts_s ON ctdc_s.tai_san_id = ts_s.id WHERE ctdc_s.dieu_chuyen_id = dc.id AND ts_s.phong_truc_id = " . (int)$phongTrucFilter . ")"
+        : "";
+    foreach ($dayMocNgay as $moc) {
+        $ymd = $moc['ymd'];
+        $dcChartLabels[] = $moc['label'];
+
+        $rDcDay = $db->query("SELECT
+            COUNT(DISTINCT dc.id) AS so_phieu,
+            COALESCE(SUM(sub.so_tb), 0) AS so_tb
+            FROM dieu_chuyen dc
+            LEFT JOIN (SELECT dieu_chuyen_id, COUNT(*) AS so_tb FROM chi_tiet_dieu_chuyen GROUP BY dieu_chuyen_id) sub ON sub.dieu_chuyen_id = dc.id
+            WHERE DATE(dc.thoi_gian_dieu_chuyen) = '$ymd'$condPtDcDay")->fetch_assoc();
+        $dcChartPhieu[] = (int)($rDcDay['so_phieu'] ?? 0);
+        $dcChartThietBi[] = (int)($rDcDay['so_tb'] ?? 0);
+    }
+
+    // Biểu đồ 2 (Điều chuyển): Top 5 phòng học tiếp nhận nhiều thiết bị nhất trong tuần
+    $sqlDcTopPhong = "SELECT ph.ma_phong, COUNT(ctdc.id) AS so_thiet_bi
+        FROM dieu_chuyen dc
+        JOIN phong_hoc ph ON dc.phong_hoc_den_id = ph.id
+        JOIN chi_tiet_dieu_chuyen ctdc ON ctdc.dieu_chuyen_id = dc.id
+        WHERE $whereDcSql
+        GROUP BY ph.id, ph.ma_phong
+        ORDER BY so_thiet_bi DESC, ph.ma_phong ASC
+        LIMIT 5";
+    $stmtDcTop = $db->prepare($sqlDcTopPhong);
+    if ($dcTypes !== '') {
+        $stmtDcTop->bind_param($dcTypes, ...$dcParams);
+    }
+    $stmtDcTop->execute();
+    $resDcTop = $stmtDcTop->get_result();
+    $dcTopPhongLabels = [];
+    $dcTopPhongData = [];
+    while ($rTop = $resDcTop->fetch_assoc()) {
+        $dcTopPhongLabels[] = (string)$rTop['ma_phong'];
+        $dcTopPhongData[] = (int)$rTop['so_thiet_bi'];
+    }
+    $stmtDcTop->close();
+    if (empty($dcTopPhongLabels)) {
+        $dcTopPhongLabels = ['Chưa có dữ liệu'];
+        $dcTopPhongData = [0];
+    }
+
+    // Xuất Excel Điều chuyển
+    if (isset($_GET['xuat']) && $_GET['xuat'] === 'excel') {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename=tra-cuu-dieu-chuyen-' . date('Ymd-His') . '.csv');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Mã phiếu', 'Ngày chuyển', 'Phòng đi', 'Phòng đến', 'Số thiết bị', 'Người tạo']);
+        foreach ($danhSachDc as $dc) {
+            fputcsv($out, [
+                $dc['ma_dieu_chuyen'] ?? '',
+                $dc['thoi_gian_dieu_chuyen'] ?? $dc['thoi_gian_tao'] ?? '',
+                $dc['ma_phong_di'] ?? '-',
+                $dc['ma_phong_den'] ?? '-',
+                (int)($dc['tong_so_thiet_bi'] ?? $dc['so_luong_thiet_bi'] ?? $dc['so_thiet_bi'] ?? 0),
+                $dc['ho_ten_can_bo'] ?? $dc['ho_ten_nguoi_tao'] ?? '-',
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
 }
 
 // =========================================================================
@@ -354,186 +567,116 @@ elseif ($tab === 'kiem-ke') {
     $danhSachKk = $ketQuaKk['danh_sach'] ?? [];
     $tongSo = $ketQuaKk['tong_so'] ?? 0;
     $tongSoTrang = $ketQuaKk['tong_trang'] ?? $ketQuaKk['tong_so_trang'] ?? 1;
+    $offset = ($trang - 1) * $soMoiTrang;
 
-    // 4 Thẻ chỉ số KPI Kiểm kê (theo phạm vi phòng trực)
-    $whereKkKpi = $phongTrucFilter ? " WHERE dk.phong_truc_id = " . (int)$phongTrucFilter : "";
-    $rowKkKpi = $db->query("SELECT
+    // Điều kiện lọc chung theo phòng trực & khoảng ngày tuần cho KPI + Biểu đồ Kiểm kê
+    $whereKkParts = ["1=1"];
+    $kkTypes = '';
+    $kkParams = [];
+    if ($phongTrucFilter !== null) {
+        $whereKkParts[] = "dk.phong_truc_id = ?";
+        $kkTypes .= 'i';
+        $kkParams[] = (int)$phongTrucFilter;
+    }
+    if ($tuNgay !== '') {
+        $whereKkParts[] = "dk.thoi_gian_bat_dau >= ?";
+        $kkTypes .= 's';
+        $kkParams[] = $tuNgay . ' 00:00:00';
+    }
+    if ($denNgay !== '') {
+        $whereKkParts[] = "dk.thoi_gian_bat_dau <= ?";
+        $kkTypes .= 's';
+        $kkParams[] = $denNgay . ' 23:59:59';
+    }
+    $whereKkSql = implode(' AND ', $whereKkParts);
+
+    // 4 Thẻ chỉ số KPI Kiểm kê (theo tuần đang chọn)
+    $sqlKkKpi = "SELECT
         COUNT(*) AS tong_dot,
         SUM(CASE WHEN dk.trang_thai = 'HOAN_TAT' THEN 1 ELSE 0 END) AS hoan_tat,
         SUM(CASE WHEN dk.trang_thai = 'DANG_KIEM_KE' THEN 1 ELSE 0 END) AS dang_thuc_hien,
-        SUM(CASE WHEN dk.trang_thai = 'DA_HUY' THEN 1 ELSE 0 END) AS da_huy
+        SUM(CASE WHEN dk.trang_thai = 'DA_HUY' THEN 1 ELSE 0 END) AS da_huy,
+        SUM(CASE WHEN dk.loai_kiem_ke = 'CUOI_BUOI' THEN 1 ELSE 0 END) AS cuoi_buoi,
+        SUM(CASE WHEN dk.loai_kiem_ke = 'DINH_KY' THEN 1 ELSE 0 END) AS dinh_ky,
+        SUM(CASE WHEN dk.loai_kiem_ke = 'DOT_XUAT' THEN 1 ELSE 0 END) AS dot_xuat
     FROM dot_kiem_ke dk
-    $whereKkKpi")->fetch_assoc();
+    WHERE $whereKkSql";
+    $stmtKkKpi = $db->prepare($sqlKkKpi);
+    if ($kkTypes !== '') {
+        $stmtKkKpi->bind_param($kkTypes, ...$kkParams);
+    }
+    $stmtKkKpi->execute();
+    $rowKkKpi = $stmtKkKpi->get_result()->fetch_assoc();
+    $stmtKkKpi->close();
+
     $kpiKk = [
         'tong_dot'       => (int)($rowKkKpi['tong_dot'] ?? 0),
         'hoan_tat'       => (int)($rowKkKpi['hoan_tat'] ?? 0),
         'dang_thuc_hien' => (int)($rowKkKpi['dang_thuc_hien'] ?? 0),
         'da_huy'         => (int)($rowKkKpi['da_huy'] ?? 0),
+        'cuoi_buoi'      => (int)($rowKkKpi['cuoi_buoi'] ?? 0),
+        'dinh_ky'        => (int)($rowKkKpi['dinh_ky'] ?? 0),
+        'dot_xuat'       => (int)($rowKkKpi['dot_xuat'] ?? 0),
     ];
-}
 
-// =========================================================================
-// TAB 4: BIỂU ĐỒ
-// =========================================================================
-elseif ($tab === 'bieu-do') {
-    // 1. Đọc tham số tuần (0 = tuần này, 1 = tuần trước, ..., tối đa 5)
-    $tuanRaw = (int)($_GET['tuan'] ?? 0);
-    $tuan = max(0, min(5, $tuanRaw));
-
-    // 2. Chuẩn bị danh sách các tuần cho hộp chọn tuần (Dropdown)
-    $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
-    $now = new DateTime('now', $tz);
-    $thuHienTai = (int)$now->format('N');
-
-    $danhSachTuan = [];
-    for ($i = 0; $i <= 5; $i++) {
-        $thuHaiTuan = clone $now;
-        $thuHaiTuan->modify('-' . ($thuHienTai - 1) . ' days')->setTime(0, 0, 0);
-        if ($i > 0) {
-            $thuHaiTuan->modify('-' . ($i * 7) . ' days');
-        }
-        $chuNhatTuan = clone $thuHaiTuan;
-        $chuNhatTuan->modify('+6 days');
-
-        $nhanTuan = match ($i) {
-            0 => 'Tuần này',
-            1 => 'Tuần trước',
-            default => $thuHaiTuan->format('d/m') . ' - ' . $chuNhatTuan->format('d/m'),
-        };
-
-        $danhSachTuan[] = [
-            'gia_tri' => $i,
-            'nhan'    => $nhanTuan,
-            'dang_chon' => ($i === $tuan),
-        ];
+    // Biểu đồ 1 (Kiểm kê): Số đợt kiểm kê theo ngày trong tuần
+    $kkChartLabels = [];
+    $kkChartSoDot = [];
+    $condPtKkDay = $phongTrucFilter ? " AND dk.phong_truc_id = " . (int)$phongTrucFilter : "";
+    foreach ($dayMocNgay as $moc) {
+        $ymd = $moc['ymd'];
+        $kkChartLabels[] = $moc['label'];
+        $rKkDay = $db->query("SELECT COUNT(*) FROM dot_kiem_ke dk WHERE DATE(dk.thoi_gian_bat_dau) = '$ymd'$condPtKkDay");
+        $kkChartSoDot[] = $rKkDay ? (int)($rKkDay->fetch_row()[0] ?? 0) : 0;
     }
 
-    // 3. Dữ liệu các biểu đồ (chuyển từ trang Tổng quan sang)
-    $soLieu = tong_quan_so_lieu($db, $nguoiDung);
-    $xuHuong = tong_quan_xu_huong_tuan($db, $nguoiDung, $tuan);
-    $theoNhom = tong_quan_theo_nhom($db, $nguoiDung, $tuan);
-    $laToanTruong = in_array(($nguoiDung['vai_tro'] ?? ''), [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
-    $bieuDoAdmin = $laToanTruong ? tong_quan_bieu_do_admin($db, $tuan) : null;
-
-    // Biểu đồ đường 14 ngày gần nhất & vận hành (Điều chuyển, Kiểm kê, Sự cố) cho Nhân viên phòng trực
-    $chuoi14NgayNv = [
-        'labels' => [],
-        'muon'   => [],
-        'tra'    => [],
-        'su_co'  => [],
-    ];
-    $bieuDoVanHanhNv = [
-        'sc_cho_xl'      => 0,
-        'sc_da_xl'       => 0,
-        'kk_dang_mo'     => 0,
-        'kk_hoan_tat'    => 0,
-        'phieu_dc'       => 0,
-        'tb_dc'          => 0,
-        'kk_cuoi_buoi'   => 0,
-        'kk_dinh_ky'     => 0,
-        'kk_dot_xuat'    => 0,
-        'tong_kk'        => 0,
-    ];
-    $topPhongHocNv = ['labels' => [], 'data' => []];
-    $tuanThuHanTraNv = ['dung_han' => 0, 'tra_tre' => 0, 'qua_han' => 0, 'tong' => 0, 'ty_le_dung_han' => 100.0];
-    if (!$laToanTruong) {
-        $condPtPm = $phongTrucFilter ? " AND pm.phong_truc_id = " . (int)$phongTrucFilter : "";
-        $condPtTs = $phongTrucFilter ? " AND ts.phong_truc_id = " . (int)$phongTrucFilter : "";
-        $condPtDk = $phongTrucFilter ? " WHERE dk.phong_truc_id = " . (int)$phongTrucFilter : "";
-        $condPtDc = $phongTrucFilter
-            ? " WHERE EXISTS (SELECT 1 FROM chi_tiet_dieu_chuyen ctdc JOIN tai_san ts ON ctdc.tai_san_id = ts.id WHERE ctdc.dieu_chuyen_id = dc.id AND ts.phong_truc_id = " . (int)$phongTrucFilter . ")"
-            : "";
-
-        // Top 5 phòng học mượn nhiều nhất tại phòng trực
-        $resTopPh = $db->query("SELECT ph.ma_phong, COUNT(pm.id) AS so_phieu
-            FROM phieu_muon pm
-            JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
-            WHERE 1=1 $condPtPm
-            GROUP BY ph.id, ph.ma_phong
-            ORDER BY so_phieu DESC, ph.ma_phong ASC
-            LIMIT 5");
-        if ($resTopPh) {
-            while ($rPh = $resTopPh->fetch_assoc()) {
-                $topPhongHocNv['labels'][] = (string)$rPh['ma_phong'];
-                $topPhongHocNv['data'][] = (int)$rPh['so_phieu'];
-            }
-        }
-
-        // Tình hình tuân thủ hạn trả tại phòng trực (Trả đúng hạn / Trả trễ / Đang quá hạn)
-        $rowHanTra = $db->query("SELECT
-            SUM(CASE WHEN pm.trang_thai = 'DA_TRA' AND (pm.han_tra IS NULL OR sub.tra_cuoi IS NULL OR sub.tra_cuoi <= pm.han_tra) THEN 1 ELSE 0 END) AS dung_han,
-            SUM(CASE WHEN pm.trang_thai = 'DA_TRA' AND pm.han_tra IS NOT NULL AND sub.tra_cuoi > pm.han_tra THEN 1 ELSE 0 END) AS tra_tre,
-            SUM(CASE WHEN pm.trang_thai = 'DANG_MUON' AND pm.han_tra IS NOT NULL AND pm.han_tra < NOW() THEN 1 ELSE 0 END) AS qua_han
-            FROM phieu_muon pm
-            LEFT JOIN (SELECT phieu_muon_id, MAX(thoi_gian_tra) AS tra_cuoi FROM chi_tiet_muon GROUP BY phieu_muon_id) sub ON sub.phieu_muon_id = pm.id
-            WHERE 1=1 $condPtPm")->fetch_assoc();
-        $dh = (int)($rowHanTra['dung_han'] ?? 0);
-        $tt = (int)($rowHanTra['tra_tre'] ?? 0);
-        $qh = (int)($rowHanTra['qua_han'] ?? 0);
-        $tongHt = $dh + $tt + $qh;
-        $tuanThuHanTraNv = [
-            'dung_han'       => $dh,
-            'tra_tre'        => $tt,
-            'qua_han'        => $qh,
-            'tong'           => $tongHt,
-            'ty_le_dung_han' => $tongHt > 0 ? round(($dh / $tongHt) * 100, 1) : 100.0,
-        ];
-
-        $rowScNv = $db->query("SELECT
-            SUM(CASE WHEN sc.trang_thai IN ('CHUA_XU_LY', 'DANG_XU_LY') THEN 1 ELSE 0 END) AS cho_xl,
-            SUM(CASE WHEN sc.trang_thai = 'DA_XU_LY' THEN 1 ELSE 0 END) AS da_xl
-            FROM su_co_tai_san sc JOIN tai_san ts ON sc.tai_san_id = ts.id WHERE 1=1 $condPtTs")->fetch_assoc();
-
-        $rowKkNv = $db->query("SELECT
-            COUNT(*) AS tong_kk,
-            SUM(CASE WHEN dk.trang_thai = 'DANG_KIEM_KE' THEN 1 ELSE 0 END) AS dang_mo,
-            SUM(CASE WHEN dk.trang_thai = 'HOAN_TAT' THEN 1 ELSE 0 END) AS hoan_tat,
-            SUM(CASE WHEN dk.loai_kiem_ke = 'CUOI_BUOI' THEN 1 ELSE 0 END) AS cuoi_buoi,
-            SUM(CASE WHEN dk.loai_kiem_ke = 'DINH_KY' THEN 1 ELSE 0 END) AS dinh_ky,
-            SUM(CASE WHEN dk.loai_kiem_ke = 'DOT_XUAT' THEN 1 ELSE 0 END) AS dot_xuat
-            FROM dot_kiem_ke dk $condPtDk")->fetch_assoc();
-
-        $rowDcNv = $db->query("SELECT
-            COUNT(DISTINCT dc.id) AS phieu_dc,
-            COALESCE(SUM(sub.so_tb), 0) AS tb_dc
-            FROM dieu_chuyen dc
-            LEFT JOIN (SELECT dieu_chuyen_id, COUNT(*) AS so_tb FROM chi_tiet_dieu_chuyen GROUP BY dieu_chuyen_id) sub ON sub.dieu_chuyen_id = dc.id
-            $condPtDc")->fetch_assoc();
-
-        $bieuDoVanHanhNv = [
-            'sc_cho_xl'    => (int)($rowScNv['cho_xl'] ?? 0),
-            'sc_da_xl'     => (int)($rowScNv['da_xl'] ?? 0),
-            'kk_dang_mo'   => (int)($rowKkNv['dang_mo'] ?? 0),
-            'kk_hoan_tat'  => (int)($rowKkNv['hoan_tat'] ?? 0),
-            'phieu_dc'     => (int)($rowDcNv['phieu_dc'] ?? 0),
-            'tb_dc'        => (int)($rowDcNv['tb_dc'] ?? 0),
-            'kk_cuoi_buoi' => (int)($rowKkNv['cuoi_buoi'] ?? 0),
-            'kk_dinh_ky'   => (int)($rowKkNv['dinh_ky'] ?? 0),
-            'kk_dot_xuat'  => (int)($rowKkNv['dot_xuat'] ?? 0),
-            'tong_kk'      => (int)($rowKkNv['tong_kk'] ?? 0),
-        ];
-
-        for ($d = 13; $d >= 0; $d--) {
-            $ngayObj = (clone $now)->modify("-{$d} days");
-            $ymd = $ngayObj->format('Y-m-d');
-            $chuoi14NgayNv['labels'][] = $ngayObj->format('d/m');
-
-            $rM = $db->query("SELECT COUNT(*) FROM phieu_muon pm WHERE DATE(pm.thoi_gian_muon) = '$ymd'$condPtPm");
-            $chuoi14NgayNv['muon'][] = $rM ? (int)($rM->fetch_row()[0] ?? 0) : 0;
-
-            $rT = $db->query("SELECT COUNT(DISTINCT ctm.phieu_muon_id) FROM chi_tiet_muon ctm JOIN tai_san ts ON ctm.tai_san_id = ts.id WHERE DATE(ctm.thoi_gian_tra) = '$ymd'$condPtTs");
-            $chuoi14NgayNv['tra'][] = $rT ? (int)($rT->fetch_row()[0] ?? 0) : 0;
-
-            $rSc = $db->query("SELECT COUNT(*) FROM su_co_tai_san sc JOIN tai_san ts ON sc.tai_san_id = ts.id WHERE DATE(sc.thoi_gian_phat_hien) = '$ymd'$condPtTs");
-            $chuoi14NgayNv['su_co'][] = $rSc ? (int)($rSc->fetch_row()[0] ?? 0) : 0;
-        }
+    // Biểu đồ 3 (Kiểm kê): Kết quả đối chiếu tài sản trong các đợt kiểm kê tuần đang chọn
+    $sqlKkKq = "SELECT
+        SUM(CASE WHEN ctkk.ket_qua = 'TIM_THAY' THEN 1 ELSE 0 END) AS tim_thay,
+        SUM(CASE WHEN ctkk.ket_qua = 'CHUA_TIM_THAY' THEN 1 ELSE 0 END) AS chua_tim_thay,
+        SUM(CASE WHEN ctkk.ket_qua = 'CHUA_KIEM_TRA' THEN 1 ELSE 0 END) AS chua_kiem_tra
+    FROM chi_tiet_kiem_ke ctkk
+    JOIN dot_kiem_ke dk ON ctkk.dot_kiem_ke_id = dk.id
+    WHERE $whereKkSql";
+    $stmtKkKq = $db->prepare($sqlKkKq);
+    if ($kkTypes !== '') {
+        $stmtKkKq->bind_param($kkTypes, ...$kkParams);
     }
+    $stmtKkKq->execute();
+    $rowKkKq = $stmtKkKq->get_result()->fetch_assoc();
+    $stmtKkKq->close();
 
-    // 4. Tính toán tỷ lệ phần trăm cho biểu đồ tình trạng tài sản
-    $tongTs = max(1, $soLieu['tong_tai_san']);
-    $tyLeCoTheMuon = round(($soLieu['co_the_muon'] / $tongTs) * 100, 1);
-    $tyLeDangMuon = round(($soLieu['dang_muon'] / $tongTs) * 100, 1);
-    $tyLeKhac = round(max(0, 100 - $tyLeCoTheMuon - $tyLeDangMuon), 1);
+    $kkTimThay = (int)($rowKkKq['tim_thay'] ?? 0);
+    $kkChuaTimThay = (int)($rowKkKq['chua_tim_thay'] ?? 0);
+    $kkChuaKiemTra = (int)($rowKkKq['chua_kiem_tra'] ?? 0);
+    $kkTongTs = $kkTimThay + $kkChuaTimThay + $kkChuaKiemTra;
+    $kkKetQuaDoiChieu = [
+        'tim_thay'       => $kkTimThay,
+        'chua_tim_thay'  => $kkChuaTimThay,
+        'chua_kiem_tra'  => $kkChuaKiemTra,
+        'tong'           => $kkTongTs,
+        'ty_le_tim_thay' => $kkTongTs > 0 ? round(($kkTimThay / $kkTongTs) * 100, 1) : 100.0,
+    ];
+
+    // Xuất Excel Kiểm kê
+    if (isset($_GET['xuat']) && $_GET['xuat'] === 'excel') {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename=tra-cuu-kiem-ke-' . date('Ymd-His') . '.csv');
+        echo "\xEF\xBB\xBF";
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Mã đợt', 'Tên đợt kiểm kê', 'Phòng trực', 'Ngày tạo', 'Trạng thái']);
+        foreach ($danhSachKk as $kk) {
+            fputcsv($out, [
+                $kk['ma_dot_kiem_ke'] ?? '',
+                $kk['ten_dot_kiem_ke'] ?? '',
+                $kk['ten_phong_truc'] ?? '-',
+                $kk['thoi_gian_bat_dau'] ?? '',
+                $kk['trang_thai'] ?? '',
+            ]);
+        }
+        fclose($out);
+        exit;
+    }
 }
 
 $tieuDeTrang = 'Tra cứu, thống kê';

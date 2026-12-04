@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Dịch vụ nghiệp vụ Báo cáo Thống kê & Phân tích Dữ liệu Chart.js (G10).
  * Cung cấp số liệu tổng hợp, dữ liệu chuỗi thời gian, phân tích cơ cấu tài sản,
@@ -20,7 +21,8 @@ require_once __DIR__ . '/danh-muc-service.php';
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_tong_quan(?int $phongTrucId = null): array {
+function thong_ke_tong_quan(?int $phongTrucId = null): array
+{
     $db = db();
 
     $whereTs = "1=1";
@@ -97,7 +99,7 @@ function thong_ke_tong_quan(?int $phongTrucId = null): array {
         'phieu_dang_muon'    => (int)($rowPm['phieu_dang_muon'] ?? 0),
         'phieu_qua_han'      => (int)($rowPm['phieu_qua_han'] ?? 0),
         'luot_muon_30_ngay'  => (int)($rowPm['luot_muon_30_ngay'] ?? 0),
-        'luot_muon_thang_nay'=> (int)($rowPm['luot_muon_thang_nay'] ?? 0),
+        'luot_muon_thang_nay' => (int)($rowPm['luot_muon_thang_nay'] ?? 0),
         'tong_su_co'         => (int)($rowSc['tong_su_co'] ?? 0),
         'su_co_chua_xu_ly'   => (int)($rowSc['su_co_chua_xu_ly'] ?? 0),
         'su_co_dang_xu_ly'   => (int)($rowSc['su_co_dang_xu_ly'] ?? 0),
@@ -115,7 +117,8 @@ function thong_ke_tong_quan(?int $phongTrucId = null): array {
  * @param int|null $phongTrucId
  * @return array ['labels' => array, 'so_luot_muon' => array, 'so_luot_tra' => array, 'tong_muon' => int, 'tong_tra' => int]
  */
-function thong_ke_muon_tra_theo_thoi_gian(string $khoang = '7_ngay', ?int $phongTrucId = null): array {
+function thong_ke_muon_tra_theo_thoi_gian(string $khoang = '7_ngay', ?int $phongTrucId = null): array
+{
     $db = db();
 
     $wherePm = "1=1";
@@ -225,7 +228,8 @@ function thong_ke_muon_tra_theo_thoi_gian(string $khoang = '7_ngay', ?int $phong
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_tai_san_theo_loai(?int $phongTrucId = null): array {
+function thong_ke_tai_san_theo_loai(?int $phongTrucId = null): array
+{
     $db = db();
     $whereTs = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -267,7 +271,8 @@ function thong_ke_tai_san_theo_loai(?int $phongTrucId = null): array {
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_tai_san_theo_trang_thai(?int $phongTrucId = null): array {
+function thong_ke_tai_san_theo_trang_thai(?int $phongTrucId = null): array
+{
     $db = db();
     $whereTs = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -301,7 +306,8 @@ function thong_ke_tai_san_theo_trang_thai(?int $phongTrucId = null): array {
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_top_phong_hoc(int $limit = 5, ?int $phongTrucId = null): array {
+function thong_ke_top_phong_hoc(int $limit = 5, ?int $phongTrucId = null): array
+{
     $db = db();
     $wherePm = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -332,7 +338,7 @@ function thong_ke_top_phong_hoc(int $limit = 5, ?int $phongTrucId = null): array
     return [
         'labels'   => $labels,
         'data'     => $data,
-        'danh_sach'=> $rows,
+        'danh_sach' => $rows,
     ];
 }
 
@@ -343,7 +349,8 @@ function thong_ke_top_phong_hoc(int $limit = 5, ?int $phongTrucId = null): array
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_top_tai_san_muon(int $limit = 5, ?int $phongTrucId = null): array {
+function thong_ke_top_tai_san_muon(int $limit = 5, ?int $phongTrucId = null): array
+{
     $db = db();
     $whereTs = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -375,7 +382,7 @@ function thong_ke_top_tai_san_muon(int $limit = 5, ?int $phongTrucId = null): ar
     return [
         'labels'   => $labels,
         'data'     => $data,
-        'danh_sach'=> $rows,
+        'danh_sach' => $rows,
     ];
 }
 
@@ -385,7 +392,8 @@ function thong_ke_top_tai_san_muon(int $limit = 5, ?int $phongTrucId = null): ar
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_doi_tuong_muon(?int $phongTrucId = null): array {
+function thong_ke_doi_tuong_muon(?int $phongTrucId = null): array
+{
     $db = db();
     $wherePm = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -416,7 +424,8 @@ function thong_ke_doi_tuong_muon(?int $phongTrucId = null): array {
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_su_co_chi_tiet(?int $phongTrucId = null): array {
+function thong_ke_su_co_chi_tiet(?int $phongTrucId = null): array
+{
     $db = db();
     $whereSc = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -465,7 +474,8 @@ function thong_ke_su_co_chi_tiet(?int $phongTrucId = null): array {
  * @param int|null $phongTrucId
  * @return array
  */
-function thong_ke_hoat_dong_gan_day(int $limit = 8, ?int $phongTrucId = null): array {
+function thong_ke_hoat_dong_gan_day(int $limit = 8, ?int $phongTrucId = null): array
+{
     $db = db();
     $where = "1=1";
     if ($phongTrucId !== null && $phongTrucId > 0) {
@@ -501,7 +511,8 @@ function thong_ke_hoat_dong_gan_day(int $limit = 8, ?int $phongTrucId = null): a
 /**
  * Xác định ID phòng trực an toàn của người dùng (truy vấn lại từ CSDL, không tin Session).
  */
-function tong_quan_lay_phong_truc_id(mysqli $db, array $nguoiDung): ?int {
+function tong_quan_lay_phong_truc_id(mysqli $db, array $nguoiDung): ?int
+{
     $vaiTro = (string)($nguoiDung['vai_tro'] ?? '');
     if ($vaiTro === 'QUAN_TRI' || $vaiTro === 'QUAN_LY') {
         return null; // Quản trị viên và Quản lý xem số liệu toàn hệ thống
@@ -531,7 +542,8 @@ function tong_quan_lay_phong_truc_id(mysqli $db, array $nguoiDung): ?int {
  * @param array $nguoiDung
  * @return array{tong_tai_san: int, co_the_muon: int, dang_muon: int, khac: int, qua_han: int}
  */
-function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array {
+function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array
+{
     $phongTrucId = tong_quan_lay_phong_truc_id($db, $nguoiDung);
 
     $whereTs = "1=1";
@@ -605,7 +617,7 @@ function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array {
         'tai_san_su_co'            => $taiSanSuCo,
         'tong_tai_khoan'           => $tongTaiKhoan,
         'tong_nhan_vien'           => $tongNhanVien,
-        'tong_phong_truc_hoat_dong'=> $tongPhongTrucHd,
+        'tong_phong_truc_hoat_dong' => $tongPhongTrucHd,
         'tong_nguoi_muon'          => $tongNguoiMuon,
     ];
 }
@@ -618,7 +630,8 @@ function tong_quan_so_lieu(mysqli $db, array $nguoiDung): array {
  * @param int $tuan 0 = tuần này, 1 = tuần trước...
  * @return array
  */
-function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): array {
+function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): array
+{
     $phongTrucId = tong_quan_lay_phong_truc_id($db, $nguoiDung);
 
     $wherePm = "1=1";
@@ -717,7 +730,8 @@ function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): a
  * @param int $tuan
  * @return array{labels: list<string>, data: list<int>, tong: int}
  */
-function tong_quan_theo_nhom(mysqli $db, array $nguoiDung, int $tuan = 0): array {
+function tong_quan_theo_nhom(mysqli $db, array $nguoiDung, int $tuan = 0): array
+{
     $phongTrucId = tong_quan_lay_phong_truc_id($db, $nguoiDung);
 
     $wherePm = "1=1";
@@ -799,7 +813,8 @@ function tong_quan_theo_nhom(mysqli $db, array $nguoiDung, int $tuan = 0): array
  * @param int $gioiHan
  * @return array
  */
-function tong_quan_can_theo_doi(mysqli $db, array $nguoiDung, int $gioiHan = 5): array {
+function tong_quan_can_theo_doi(mysqli $db, array $nguoiDung, int $gioiHan = 5): array
+{
     $phongTrucId = tong_quan_lay_phong_truc_id($db, $nguoiDung);
 
     $where = "pm.trang_thai = 'DANG_MUON'";
@@ -894,7 +909,8 @@ function tong_quan_can_theo_doi(mysqli $db, array $nguoiDung, int $gioiHan = 5):
  * @param array $nguoiDung
  * @return bool
  */
-function tong_quan_co_qua_han(mysqli $db, array $nguoiDung): bool {
+function tong_quan_co_qua_han(mysqli $db, array $nguoiDung): bool
+{
     $phongTrucId = tong_quan_lay_phong_truc_id($db, $nguoiDung);
 
     $where = "pm.trang_thai = 'DANG_MUON' AND pm.han_tra < NOW()";
@@ -915,7 +931,8 @@ function tong_quan_co_qua_han(mysqli $db, array $nguoiDung): bool {
  * @param mysqli $db
  * @return array<string, mixed>
  */
-function tong_quan_bieu_do_admin(mysqli $db, int $tuan = 0): array {
+function tong_quan_bieu_do_admin(mysqli $db, int $tuan = 0): array
+{
     // Tính mốc Thứ Hai và Chủ Nhật của tuần chọn (đồng bộ với bộ lọc tuần trên trang Biểu đồ)
     $tz = new DateTimeZone('Asia/Ho_Chi_Minh');
     $now = new DateTime('now', $tz);
