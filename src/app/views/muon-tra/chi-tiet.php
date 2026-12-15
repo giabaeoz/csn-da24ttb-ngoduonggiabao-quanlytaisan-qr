@@ -96,10 +96,14 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
         </div>
         <?php if ($coTheNhacCt): ?>
             <button type="button" class="btn btn-sm btn-danger" data-nhac-chi-tiet="1"
-                    data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
-                    data-csrf="<?= e(csrf_token()) ?>"
-                    data-phieu-id="<?= (int)$phieu['id'] ?>"
-                    data-ma-phieu="<?= e((string)$phieu['ma_phieu']) ?>">
+                data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
+                data-csrf="<?= e(csrf_token()) ?>"
+                data-phieu-id="<?= (int)$phieu['id'] ?>"
+                data-ma-phieu="<?= e((string)$phieu['ma_phieu']) ?>"
+                data-nguoi-muon="<?= e(trim((string)($phieu['ten_nguoi_muon'] ?? '') . (!empty($phieu['ma_so_truong']) ? ' (' . $phieu['ma_so_truong'] . ')' : ''))) ?>"
+                data-han-tra="<?= !empty($phieu['han_tra']) ? e(dinh_dang_ngay_gio($phieu['han_tra'])) : '' ?>"
+                data-kenh-sms="<?= sms_dang_bat() ? '1' : '0' ?>"
+                data-kenh-email="<?= email_dang_bat() ? '1' : '0' ?>">
                 <?= icon('bell', 'bieu-tuong-sm') ?>
                 <span>Nhắc quá hạn</span>
             </button>
@@ -228,7 +232,10 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                                 <?php endif; ?>
                             </div>
                             <div class="d-inline-flex align-items-center gap-1 min-w-0">
-                                <svg class="bieu-tuong bieu-tuong-sm text-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                <svg class="bieu-tuong bieu-tuong-sm text-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                                </svg>
                                 <span>Email:</span>
                                 <?php if ($emailHienThi !== null): ?>
                                     <a href="mailto:<?= e($emailHienThi) ?>" class="fw-bold text-dark text-decoration-none text-truncate">
@@ -571,16 +578,8 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
 
         if (!window.__daGanNhacChiTiet) {
             window.__daGanNhacChiTiet = true;
-            document.addEventListener('click', async function (e) {
-                const nut = e.target.closest('[data-nhac-chi-tiet]');
-                if (!nut || nut.disabled) return;
-                e.preventDefault();
 
-                const maPhieu = nut.dataset.maPhieu || '';
-                if (!window.confirm('Gửi email nhắc trả cho phiếu quá hạn ' + maPhieu + '?')) {
-                    return;
-                }
-
+            async function thucHienNhacChiTiet(nut) {
                 const nhan = nut.querySelector('span');
                 const nhanCu = nhan ? nhan.textContent : '';
                 nut.disabled = true;
@@ -591,7 +590,7 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                 duLieu.append('phieu_id', nut.dataset.phieuId || '');
 
                 const hopKq = document.getElementById('ketQuaNhacChiTiet');
-                const hienKq = function (noiDung, thanhCong) {
+                const hienKq = function(noiDung, thanhCong) {
                     if (typeof window.hienThongBaoHeThong === 'function') {
                         if (hopKq) hopKq.className = 'd-none mb-3 no-print';
                         window.hienThongBaoHeThong(noiDung, thanhCong);
@@ -610,10 +609,17 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                         method: 'POST',
                         body: duLieu,
                         credentials: 'same-origin',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        }
                     });
                     let kq = null;
-                    try { kq = await res.json(); } catch (err) { kq = null; }
+                    try {
+                        kq = await res.json();
+                    } catch (err) {
+                        kq = null;
+                    }
                     hienKq(
                         kq && kq.thong_bao ? kq.thong_bao : 'Không gửi được yêu cầu nhắc (mã ' + res.status + ').',
                         !!(kq && kq.thanh_cong)
@@ -623,6 +629,29 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                 } finally {
                     nut.disabled = false;
                     if (nhan) nhan.textContent = nhanCu;
+                }
+            }
+
+            document.addEventListener('click', function(e) {
+                const nut = e.target.closest('[data-nhac-chi-tiet]');
+                if (!nut || nut.disabled) return;
+                e.preventDefault();
+
+                const tuyChon = {
+                    laTatCa: false,
+                    maPhieu: nut.dataset.maPhieu || '',
+                    nguoiMuon: nut.dataset.nguoiMuon || '',
+                    hanTra: nut.dataset.hanTra || '',
+                    kenhSms: nut.dataset.kenhSms === '1',
+                    kenhEmail: nut.dataset.kenhEmail === '1'
+                };
+
+                if (typeof window.moModalXacNhanNhacQuaHan === 'function') {
+                    window.moModalXacNhanNhacQuaHan(tuyChon, function() {
+                        thucHienNhacChiTiet(nut);
+                    });
+                } else {
+                    thucHienNhacChiTiet(nut);
                 }
             });
         }

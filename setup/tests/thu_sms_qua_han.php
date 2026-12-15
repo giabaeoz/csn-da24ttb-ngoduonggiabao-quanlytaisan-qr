@@ -33,7 +33,8 @@ $cauHinhThu = [
     'gio_gui_tu'      => 0,
     'gio_gui_den'     => 24,
 ];
-sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam);
+$cauHinhEmailTat = ['bat' => false];
+sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam, $cauHinhEmailTat);
 
 $sdtGia = '0912345678';
 $taoPhieu = static function (int $id, array $ghiDe = []) use ($sdtGia): array {
@@ -72,22 +73,86 @@ try {
     // 2. Nội dung tin nhắn
     // ------------------------------------------------------------
     echo "\n[2] Nội dung tin nhắn\n";
-    $noiDung = sms_tao_noi_dung_qua_han($taoPhieu(1, ['han_tra' => '2026-11-09 11:30:00']));
-    kiem_thu('Nội dung <= 160 ký tự', strlen($noiDung) <= 160, strlen($noiDung) . ' ký tự');
+    // 2.1. 1 thiết bị + hạn trả có năm 4 chữ số + không chứa mã phiếu
+    $noiDung = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'thiet_bi_chua_tra' => [['ma_tai_san' => 'MC-01', 'ten_tai_san' => 'Máy chiếu Epson EB-X06']],
+    ]));
+    kiem_thu('Nội dung <= 160 ký tự GSM-7', sms_do_dai_gsm7($noiDung) <= 160, sms_do_dai_gsm7($noiDung) . ' ký tự GSM-7');
     kiem_thu('Nội dung chỉ gồm ký tự ASCII (không dấu)', preg_match('/^[\x20-\x7E]+$/', $noiDung) === 1, $noiDung);
     kiem_thu('Đã bỏ dấu họ tên', str_contains($noiDung, 'Nguyen Thi Anh Tuyet'));
-    kiem_thu('Có mã phiếu', str_contains($noiDung, 'PM-20261109-1A2B3C4D'));
-    kiem_thu('Có hạn trả dd/mm HH:ii', str_contains($noiDung, 'han tra 09/11 11:30'));
+    kiem_thu('Hiển thị tên thiết bị bỏ dấu thay cho mã phiếu', str_contains($noiDung, 'dang muon May chieu Epson EB-X06,') && !str_contains($noiDung, 'PM-20261109-1A2B3C4D'));
+    kiem_thu('Có hạn trả đủ năm 4 chữ số d/m/Y H:i', str_contains($noiDung, 'han tra 11/12/2026 17:00'));
     kiem_thu('Có nơi trả (phòng trực không dấu)', str_contains($noiDung, 'Vui long tra tai Phong truc D6.'));
     kiem_thu('Mở đầu bằng [QLTS]', str_starts_with($noiDung, '[QLTS] Ban '));
 
-    $noiDungDai = sms_tao_noi_dung_qua_han($taoPhieu(1, [
-        'ho_ten'         => str_repeat('Trương Hoàng Phượng Vỹ ', 8),
-        'ten_phong_truc' => str_repeat('Phòng trực khu nhà học đa năng số ', 5),
+    // 2.2. Nhiều thiết bị (+N thiet bi khac) & gộp theo số lượng nếu có
+    $noiDungNhieuTb = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'thiet_bi_chua_tra' => [
+            ['ma_tai_san' => 'MC-01', 'ten_tai_san' => 'Máy chiếu Epson'],
+            ['ma_tai_san' => 'MIC-01', 'ten_tai_san' => 'Micro không dây'],
+            ['ma_tai_san' => 'HDMI-01', 'ten_tai_san' => 'Cáp HDMI 5m'],
+        ],
     ]));
-    kiem_thu('Tên / phòng rất dài vẫn <= 160 ký tự (tính cả ký tự GSM mở rộng)', sms_do_dai_gsm7($noiDungDai) <= 160, sms_do_dai_gsm7($noiDungDai) . ' ký tự');
+    kiem_thu('Nhiều thiết bị -> thêm "+2 thiet bi khac" và <= 160 GSM-7', str_contains($noiDungNhieuTb, 'dang muon May chieu Epson +2 thiet bi khac,') && sms_do_dai_gsm7($noiDungNhieuTb) <= 160, $noiDungNhieuTb);
+
+    $noiDungSoLuong = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'thiet_bi_chua_tra' => [
+            ['ten_tai_san' => 'Micro không dây', 'so_luong' => 3],
+            ['ten_tai_san' => 'Cáp HDMI', 'so_luong' => 2],
+        ],
+    ]));
+    kiem_thu('Nhiều thiết bị có so_luong -> gộp đúng "+4 thiet bi khac"', str_contains($noiDungSoLuong, 'dang muon Micro khong day +4 thiet bi khac,'));
+
+    // 2.3. Tên thiết bị dài (> 30 ký tự) và có dấu -> bỏ dấu, cắt gọn tối đa 30 ký tự
+    $noiDungTbDai = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'thiet_bi_chua_tra' => [
+            ['ten_tai_san' => 'Máy chiếu siêu gần độ phân giải cao Sony VPL-SX631 - Phòng hội thảo'],
+        ],
+    ]));
+    $khopTb = [];
+    preg_match('/dang muon (.+?), han tra /', $noiDungTbDai, $khopTb);
+    kiem_thu('Tên thiết bị dài có dấu -> bỏ dấu và cắt gọn <= 30 ký tự', isset($khopTb[1]) && strlen($khopTb[1]) <= 30 && !str_ends_with($khopTb[1], ' ') && !str_ends_with($khopTb[1], '-'), $khopTb[1] ?? '');
+
+    // 2.4. Tên người mượn, thiết bị và phòng trực rất dài -> rút gọn nhưng KHÔNG cắt hạn trả, luôn <= 160 GSM-7
+    $noiDungDai = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'ho_ten'            => str_repeat('Trương Hoàng Phượng Vỹ ', 8),
+        'ten_phong_truc'    => str_repeat('Phòng trực khu nhà học đa năng số ', 5),
+        'thiet_bi_chua_tra' => [
+            ['ten_tai_san' => 'Máy chiếu độ phân giải cao Epson EB-2250U'],
+            ['ten_tai_san' => 'Micro không dây Shure'],
+            ['ten_tai_san' => 'Loa kéo di động'],
+        ],
+    ]));
+    kiem_thu('Tên / thiết bị / phòng rất dài vẫn <= 160 ký tự GSM-7', sms_do_dai_gsm7($noiDungDai) <= 160, sms_do_dai_gsm7($noiDungDai) . ' ký tự GSM-7');
+    kiem_thu('Nội dung dài vẫn giữ nguyên hạn trả đủ năm 4 chữ số', str_contains($noiDungDai, 'han tra 11/12/2026 17:00'));
     kiem_thu('Nội dung dài vẫn không dấu', preg_match('/^[\x20-\x7E]+$/', $noiDungDai) === 1);
-    kiem_thu('Ký tự lạ trong tên bị loại bỏ', !str_contains(sms_tao_noi_dung_qua_han($taoPhieu(1, ['ho_ten' => 'An <script>{x}'])), '<'));
+
+    // 2.5. Không có thiết bị -> fallback "thiet bi"
+    $noiDungKhongTb = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'thiet_bi_chua_tra' => [],
+    ]));
+    kiem_thu('Không có thiết bị -> dùng "thiet bi"', str_contains($noiDungKhongTb, 'dang muon thiet bi, han tra 11/12/2026 17:00'));
+
+    // 2.6. Hạn trả rỗng -> "--/--/---- --:--"
+    $noiDungHanRong = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '',
+        'thiet_bi_chua_tra' => [['ten_tai_san' => 'Loa kéo']],
+    ]));
+    kiem_thu('han_tra rỗng -> dùng "--/--/---- --:--"', str_contains($noiDungHanRong, 'han tra --/--/---- --:--'));
+
+    // 2.7. Ký tự đặc biệt trong tên người mượn & thiết bị bị loại bỏ
+    $noiDungDacBiet = sms_tao_noi_dung_qua_han($taoPhieu(1, [
+        'han_tra'           => '2026-12-11 17:00:00',
+        'ho_ten'            => 'An <script>{x}',
+        'thiet_bi_chua_tra' => [['ten_tai_san' => 'Máy chiếu @#$%<img/>^~|']],
+    ]));
+    kiem_thu('Ký tự đặc biệt trong tên người mượn & thiết bị bị loại bỏ', !str_contains($noiDungDacBiet, '<') && !str_contains($noiDungDacBiet, '@') && !str_contains($noiDungDacBiet, '{') && preg_match('/^[\x20-\x7E]+$/', $noiDungDacBiet) === 1 && sms_do_dai_gsm7($noiDungDacBiet) <= 160);
 
     // ------------------------------------------------------------
     // 3. Điều kiện nhắc (hàm thuần)
@@ -158,16 +223,16 @@ try {
     kiem_thu('Đã nhắc đủ 3 lần -> BO_QUA da_du_so_lan', $kq7['trang_thai'] === SMS_BO_QUA && $kq7['ma_loi'] === 'da_du_so_lan');
 
     // Nhà cung cấp chưa triển khai / cấu hình sai -> LOI, không gọi mạng
-    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'esms']), $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'esms']), $tepNhatKyTam, $cauHinhEmailTat);
     $kq8 = sms_xu_ly_phieu($taoPhieu(9007), 7);
     kiem_thu('eSMS chưa triển khai -> LOI chua_trien_khai', $kq8['trang_thai'] === SMS_LOI && $kq8['ma_loi'] === 'chua_trien_khai');
-    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'android_gateway', 'android_gateway' => ['url' => 'ftp://khong-hop-le']]), $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'android_gateway', 'android_gateway' => ['url' => 'ftp://khong-hop-le']]), $tepNhatKyTam, $cauHinhEmailTat);
     $kq9 = sms_xu_ly_phieu($taoPhieu(9008), 7);
     kiem_thu('Android gateway URL sai -> LOI, không gửi', $kq9['trang_thai'] === SMS_LOI && $kq9['ma_loi'] === 'cau_hinh_url_khong_hop_le');
-    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'khong_ton_tai']), $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['nha_cung_cap' => 'khong_ton_tai']), $tepNhatKyTam, $cauHinhEmailTat);
     kiem_thu('Nhà cung cấp lạ -> LOI', sms_xu_ly_phieu($taoPhieu(9009), 7)['ma_loi'] === 'nha_cung_cap_khong_hop_le');
     kiem_thu('Lần LOI được ghi nhật ký', (sms_doc_nhat_ky(9007)[0]['trang_thai'] ?? '') === SMS_LOI);
-    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam, $cauHinhEmailTat);
 
     // Nội dung tệp nhật ký: không có SĐT đầy đủ, không có nội dung tin
     $noiDungTep = (string)file_get_contents($tepNhatKyTam);
@@ -182,7 +247,7 @@ try {
 
     // Tính năng tắt -> không gửi, không ghi
     $soDongTruoc = count(sms_doc_nhat_ky(null));
-    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['bat' => false]), $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem(array_replace($cauHinhThu, ['bat' => false]), $tepNhatKyTam, $cauHinhEmailTat);
     $kq10 = sms_xu_ly_phieu($taoPhieu(9010), 7);
     kiem_thu('bat = false -> không gửi, không ghi nhật ký', $kq10['ma_loi'] === 'sms_dang_tat' && count(sms_doc_nhat_ky(null)) === $soDongTruoc);
     kiem_thu('bat = false -> danh sách cần nhắc rỗng', sms_danh_sach_phieu_can_nhac(null) === []);
@@ -190,12 +255,12 @@ try {
     // Không ghi được nhật ký -> KHÔNG gửi
     $tepChan = $thuMucTam . DIRECTORY_SEPARATOR . 'la-tep-khong-phai-thu-muc';
     file_put_contents($tepChan, 'x');
-    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepChan . DIRECTORY_SEPARATOR . 'con' . DIRECTORY_SEPARATOR . 'sms-nhat-ky.jsonl');
+    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepChan . DIRECTORY_SEPARATOR . 'con' . DIRECTORY_SEPARATOR . 'sms-nhat-ky.jsonl', $cauHinhEmailTat);
     $kq11 = sms_xu_ly_phieu($taoPhieu(9011), 7);
     kiem_thu('Không ghi được nhật ký -> LOI, hủy gửi', $kq11['trang_thai'] === SMS_LOI && $kq11['ma_loi'] === 'khong_ghi_duoc_nhat_ky');
     $kqTatCaLoi = sms_nhac_tat_ca(null, null);
     kiem_thu('Nhắc tất cả khi không ghi được nhật ký -> dừng, không gửi tin nào', $kqTatCaLoi['da_gui'] === 0 && $kqTatCaLoi['loi'] === 0 && $kqTatCaLoi['bo_qua'] === 0 && $kqTatCaLoi['ma_loi'] === 'khong_ghi_duoc_nhat_ky');
-    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam, $cauHinhEmailTat);
 
     // Thiếu mục 'sms' trong cấu hình thật -> mặc định tắt
     sms_thiet_lap_thu_nghiem(null, null);
@@ -204,7 +269,7 @@ try {
     } else {
         kiem_thu('config.local.php có mục sms -> đọc được cấu hình', is_bool(sms_cau_hinh()['bat']));
     }
-    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam);
+    sms_thiet_lap_thu_nghiem($cauHinhThu, $tepNhatKyTam, $cauHinhEmailTat);
 
     // ------------------------------------------------------------
     // 5. Đọc CSDL thật (CHỈ SELECT, nhà cung cấp mô phỏng, nhật ký tạm)
@@ -341,6 +406,214 @@ try {
     // 6.7. Không ghi mật khẩu SMTP vào tệp nhật ký
     $noiDungLogCuoi = (string)file_get_contents($tepNhatKyTam);
     kiem_thu('Nhật ký KHÔNG chứa mật khẩu SMTP', !str_contains($noiDungLogCuoi, 'MAT_KHAU_BI_MAT_123'));
+
+    // ------------------------------------------------------------
+    // 7. Android Cloud & Android Tự động (mock HTTP, không gọi mạng thật)
+    // ------------------------------------------------------------
+    echo "\n[7] Android Cloud & chế độ tự động (mock HTTP)\n";
+    $urlLocal = 'http://192.168.1.50:8080/message';
+    $urlCloud = 'https://api.sms-gate.app/3rdparty/v1/message';
+    $mkLocalGia = 'LOCAL_SECRET_999';
+    $mkCloudGia = 'CLOUD_SECRET_888';
+
+    $cauHinhAndroidBase = array_replace($cauHinhThu, [
+        'android_gateway' => ['url' => $urlLocal, 'tai_khoan' => 'sms', 'mat_khau' => $mkLocalGia],
+        'android_cloud'   => ['url' => $urlCloud, 'tai_khoan' => 'cloud_user', 'mat_khau' => $mkCloudGia],
+    ]);
+
+    // 7.1. sms_cau_hinh() có mặc định android_cloud hợp lệ
+    sms_thiet_lap_thu_nghiem(['bat' => true, 'nha_cung_cap' => 'android_cloud'], $tepNhatKyTam, $cauHinhEmailTat);
+    $chDocCloud = sms_cau_hinh();
+    kiem_thu('sms_cau_hinh() nhận android_cloud và có URL mặc định HTTPS', $chDocCloud['nha_cung_cap'] === 'android_cloud' && str_starts_with((string)($chDocCloud['android_cloud']['url'] ?? ''), 'https://'));
+
+    // 7.2. Cloud URL không phải HTTPS bị từ chối, không gọi HTTP
+    $cacLanGoi = [];
+    $mockKhongDuocGoi = static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi): array {
+        $cacLanGoi[] = [$url, $tuyChon];
+        return ['ma_loi_curl' => 0, 'ma_http' => 202, 'da_ket_noi' => true];
+    };
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, [
+            'nha_cung_cap'  => 'android_cloud',
+            'android_cloud' => ['url' => 'http://api.sms-gate.app/3rdparty/v1/message', 'tai_khoan' => 'cloud_user', 'mat_khau' => $mkCloudGia],
+        ]),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        $mockKhongDuocGoi
+    );
+    $kqCloudHttp = sms_xu_ly_phieu($taoPhieu(9201), 7);
+    kiem_thu('android_cloud: URL http:// bị từ chối, không gọi mạng', $kqCloudHttp['trang_thai'] === SMS_LOI && $kqCloudHttp['ma_loi'] === 'cau_hinh_url_khong_hop_le' && count($cacLanGoi) === 0);
+
+    // 7.3. Cloud URL HTTPS hợp lệ -> thành công, nhật ký ghi android_cloud
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_cloud']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        $mockKhongDuocGoi
+    );
+    $kqCloudOk = sms_xu_ly_phieu($taoPhieu(9202), 7);
+    $nk9202 = sms_doc_nhat_ky(9202);
+    kiem_thu('android_cloud: HTTPS hợp lệ -> DA_GUI, ghi log android_cloud', $kqCloudOk['trang_thai'] === SMS_DA_GUI && count($cacLanGoi) === 1 && $cacLanGoi[0][0] === $urlCloud && ($cacLanGoi[0][1]['chi_https'] ?? false) === true && ($nk9202[0]['nha_cung_cap'] ?? '') === 'android_cloud');
+
+    // 7.4. android_tu_dong: Local OK -> KHÔNG gọi Cloud, connect_timeout=3, log android_gateway
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            return ['ma_loi_curl' => 0, 'ma_http' => 202, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoLocalOk = sms_xu_ly_phieu($taoPhieu(9203), 7);
+    $nk9203 = sms_doc_nhat_ky(9203);
+    kiem_thu(
+        'android_tu_dong: Local ok -> không gọi Cloud, connect_timeout=3, log android_gateway',
+        $kqAutoLocalOk['trang_thai'] === SMS_DA_GUI
+        && count($cacLanGoi) === 1
+        && $cacLanGoi[0][0] === $urlLocal
+        && ($cacLanGoi[0][1]['connect_timeout'] ?? 0) === 3
+        && ($nk9203[0]['nha_cung_cap'] ?? '') === 'android_gateway'
+    );
+
+    // 7.5. android_tu_dong: Local lỗi kết nối (curl_7) -> gọi Cloud OK, log android_cloud
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi, $urlLocal): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            if ($url === $urlLocal) {
+                return ['ma_loi_curl' => 7, 'ma_http' => 0, 'da_ket_noi' => false];
+            }
+            return ['ma_loi_curl' => 0, 'ma_http' => 202, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoFallback = sms_xu_ly_phieu($taoPhieu(9204), 7);
+    $nk9204 = sms_doc_nhat_ky(9204);
+    kiem_thu(
+        'android_tu_dong: Local lỗi kết nối (curl_7) -> gọi Cloud ok, log android_cloud',
+        $kqAutoFallback['trang_thai'] === SMS_DA_GUI
+        && count($cacLanGoi) === 2
+        && $cacLanGoi[0][0] === $urlLocal
+        && $cacLanGoi[1][0] === $urlCloud
+        && ($nk9204[0]['nha_cung_cap'] ?? '') === 'android_cloud'
+    );
+
+    // 7.6. android_tu_dong: Local timeout TRƯỚC kết nối (curl_28, da_ket_noi=false) -> gọi Cloud OK
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi, $urlLocal): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            if ($url === $urlLocal) {
+                return ['ma_loi_curl' => 28, 'ma_http' => 0, 'da_ket_noi' => false];
+            }
+            return ['ma_loi_curl' => 0, 'ma_http' => 202, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoConnectTimeout = sms_xu_ly_phieu($taoPhieu(9205), 7);
+    kiem_thu(
+        'android_tu_dong: Local timeout kết nối (chưa kết nối được) -> gọi Cloud ok',
+        $kqAutoConnectTimeout['trang_thai'] === SMS_DA_GUI && count($cacLanGoi) === 2 && $cacLanGoi[1][0] === $urlCloud
+    );
+
+    // 7.7. android_tu_dong: Local trả HTTP 401 -> KHÔNG gọi Cloud
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            return ['ma_loi_curl' => 0, 'ma_http' => 401, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoLocal401 = sms_xu_ly_phieu($taoPhieu(9206), 7);
+    $nk9206 = sms_doc_nhat_ky(9206);
+    kiem_thu(
+        'android_tu_dong: Local HTTP 401 -> KHÔNG gọi Cloud, trả http_401, log android_gateway',
+        $kqAutoLocal401['trang_thai'] === SMS_LOI
+        && $kqAutoLocal401['ma_loi'] === 'http_401'
+        && count($cacLanGoi) === 1
+        && ($nk9206[0]['nha_cung_cap'] ?? '') === 'android_gateway'
+    );
+
+    // 7.8. android_tu_dong: Local timeout SAU kết nối (curl_28, da_ket_noi=true) -> KHÔNG gọi Cloud
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            return ['ma_loi_curl' => 28, 'ma_http' => 0, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoReadTimeout = sms_xu_ly_phieu($taoPhieu(9207), 7);
+    $nk9207 = sms_doc_nhat_ky(9207);
+    kiem_thu(
+        'android_tu_dong: Local timeout sau khi đã kết nối -> KHÔNG gọi Cloud, trả curl_28',
+        $kqAutoReadTimeout['trang_thai'] === SMS_LOI
+        && $kqAutoReadTimeout['ma_loi'] === 'curl_28'
+        && count($cacLanGoi) === 1
+        && ($nk9207[0]['nha_cung_cap'] ?? '') === 'android_gateway'
+    );
+
+    // 7.9. android_tu_dong: Cả Local và Cloud đều lỗi -> gộp ma_loi local_...|cloud_...
+    $cacLanGoi = [];
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_tu_dong']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        static function (string $url, string $duLieu, array $ch, array $tuyChon) use (&$cacLanGoi, $urlLocal): array {
+            $cacLanGoi[] = [$url, $tuyChon];
+            if ($url === $urlLocal) {
+                return ['ma_loi_curl' => 7, 'ma_http' => 0, 'da_ket_noi' => false];
+            }
+            return ['ma_loi_curl' => 0, 'ma_http' => 401, 'da_ket_noi' => true];
+        }
+    );
+    $kqAutoCaHaiLoi = sms_xu_ly_phieu($taoPhieu(9208), 7);
+    $nk9208 = sms_doc_nhat_ky(9208);
+    kiem_thu(
+        'android_tu_dong: Cả hai lỗi -> local_curl_7|cloud_http_401, log android_cloud',
+        $kqAutoCaHaiLoi['trang_thai'] === SMS_LOI
+        && $kqAutoCaHaiLoi['ma_loi'] === 'local_curl_7|cloud_http_401'
+        && count($cacLanGoi) === 2
+        && ($nk9208[0]['nha_cung_cap'] ?? '') === 'android_cloud'
+    );
+
+    // 7.10. Cấu hình nhà cung cấp không hợp lệ -> LOI nha_cung_cap_khong_hop_le
+    sms_thiet_lap_thu_nghiem(
+        array_replace($cauHinhAndroidBase, ['nha_cung_cap' => 'android_khong_hop_le']),
+        $tepNhatKyTam,
+        $cauHinhEmailTat,
+        null,
+        $mockKhongDuocGoi
+    );
+    $kqCauHinhLa = sms_xu_ly_phieu($taoPhieu(9209), 7);
+    kiem_thu('Nhà cung cấp không hợp lệ -> LOI nha_cung_cap_khong_hop_le', $kqCauHinhLa['trang_thai'] === SMS_LOI && $kqCauHinhLa['ma_loi'] === 'nha_cung_cap_khong_hop_le');
+
+    // 7.11. Nhật ký KHÔNG chứa mật khẩu Local / Cloud
+    $noiDungLogSauAndroid = (string)file_get_contents($tepNhatKyTam);
+    kiem_thu(
+        'Nhật ký KHÔNG chứa mật khẩu Local / Cloud',
+        !str_contains($noiDungLogSauAndroid, $mkLocalGia) && !str_contains($noiDungLogSauAndroid, $mkCloudGia)
+    );
 } finally {
     sms_thiet_lap_thu_nghiem(null, null);
     foreach (glob($thuMucTam . DIRECTORY_SEPARATOR . '*') ?: [] as $tep) {

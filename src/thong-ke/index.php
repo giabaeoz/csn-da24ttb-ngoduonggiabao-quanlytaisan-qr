@@ -53,7 +53,7 @@ for ($i = 0; $i <= 7; $i++) {
     $chuNhatTuan = clone $thuHaiTuan;
     $chuNhatTuan->modify('+6 days');
 
-    $khoangHienThi = $thuHaiTuan->format('d/m') . ' - ' . $chuNhatTuan->format('d/m');
+    $khoangHienThi = $thuHaiTuan->format('d/m/Y') . ' - ' . $chuNhatTuan->format('d/m/Y');
     $nhanTuan = match ($i) {
         0 => 'Tuần này (' . $khoangHienThi . ')',
         1 => 'Tuần trước (' . $khoangHienThi . ')',
@@ -74,9 +74,12 @@ $tuNgay = trim((string)($_GET['tu_ngay'] ?? ''));
 $denNgay = trim((string)($_GET['den_ngay'] ?? ''));
 
 $laLocTuanTuyChon = false;
+$laLocTatCa = false;
 $tuanDangChon = 0;
 
-if ($tuanParam !== '' && $tuanParam !== 'tuy_chon' && ctype_digit($tuanParam)) {
+if ($tuanParam === 'tat_ca' && $tuNgay === '' && $denNgay === '') {
+    $laLocTatCa = true;
+} elseif ($tuanParam !== '' && $tuanParam !== 'tuy_chon' && $tuanParam !== 'tat_ca' && ctype_digit($tuanParam)) {
     $idxTuan = max(0, min(7, (int)$tuanParam));
     $tuanDangChon = $idxTuan;
     // Nếu người dùng không truyền tu_ngay/den_ngay hoặc đổi tuần trực tiếp -> lấy đúng 7 ngày của tuần đó
@@ -107,7 +110,7 @@ if ($tuanParam !== '' && $tuanParam !== 'tuy_chon' && ctype_digit($tuanParam)) {
     $denNgay = $danhSachTuan[0]['den_ngay'];
 }
 
-if (!$laLocTuanTuyChon && isset($danhSachTuan[$tuanDangChon])) {
+if (!$laLocTuanTuyChon && !$laLocTatCa && isset($danhSachTuan[$tuanDangChon])) {
     $danhSachTuan[$tuanDangChon]['dang_chon'] = true;
 }
 
@@ -243,8 +246,8 @@ if ($tab === 'muon-tra') {
                 $r['ho_ten'],
                 $r['ma_phong'],
                 $r['so_thiet_bi'],
-                $r['thoi_gian_muon'],
-                $r['han_tra'],
+                dinh_dang_ngay_gio($r['thoi_gian_muon'] ?? null),
+                dinh_dang_ngay_gio($r['han_tra'] ?? null),
                 $tt
             ]);
         }
@@ -463,7 +466,7 @@ elseif ($tab === 'dieu-chuyen') {
         COALESCE(SUM(sub.so_tb), 0) AS tong_thiet_bi,
         COUNT(DISTINCT dc.phong_hoc_den_id) AS so_phong_den,
         COUNT(DISTINCT dc.phong_hoc_di_id) AS so_phong_di
-    FROM dieu_chuyen dc
+    FROM phieu_dieu_chuyen dc
     LEFT JOIN (
         SELECT dieu_chuyen_id, COUNT(*) AS so_tb FROM chi_tiet_dieu_chuyen GROUP BY dieu_chuyen_id
     ) sub ON sub.dieu_chuyen_id = dc.id
@@ -497,7 +500,7 @@ elseif ($tab === 'dieu-chuyen') {
         $rDcDay = $db->query("SELECT
             COUNT(DISTINCT dc.id) AS so_phieu,
             COALESCE(SUM(sub.so_tb), 0) AS so_tb
-            FROM dieu_chuyen dc
+            FROM phieu_dieu_chuyen dc
             LEFT JOIN (SELECT dieu_chuyen_id, COUNT(*) AS so_tb FROM chi_tiet_dieu_chuyen GROUP BY dieu_chuyen_id) sub ON sub.dieu_chuyen_id = dc.id
             WHERE DATE(dc.thoi_gian_dieu_chuyen) = '$ymd'$condPtDcDay")->fetch_assoc();
         $dcChartPhieu[] = (int)($rDcDay['so_phieu'] ?? 0);
@@ -506,7 +509,7 @@ elseif ($tab === 'dieu-chuyen') {
 
     // Biểu đồ 2 (Điều chuyển): Top 5 phòng học tiếp nhận nhiều thiết bị nhất trong tuần
     $sqlDcTopPhong = "SELECT ph.ma_phong, COUNT(ctdc.id) AS so_thiet_bi
-        FROM dieu_chuyen dc
+        FROM phieu_dieu_chuyen dc
         JOIN phong_hoc ph ON dc.phong_hoc_den_id = ph.id
         JOIN chi_tiet_dieu_chuyen ctdc ON ctdc.dieu_chuyen_id = dc.id
         WHERE $whereDcSql
@@ -541,7 +544,7 @@ elseif ($tab === 'dieu-chuyen') {
         foreach ($danhSachDc as $dc) {
             fputcsv($out, [
                 $dc['ma_dieu_chuyen'] ?? '',
-                $dc['thoi_gian_dieu_chuyen'] ?? $dc['thoi_gian_tao'] ?? '',
+                dinh_dang_ngay_gio($dc['thoi_gian_dieu_chuyen'] ?? $dc['thoi_gian_tao'] ?? null),
                 $dc['ma_phong_di'] ?? '-',
                 $dc['ma_phong_den'] ?? '-',
                 (int)($dc['tong_so_thiet_bi'] ?? $dc['so_luong_thiet_bi'] ?? $dc['so_thiet_bi'] ?? 0),
@@ -670,7 +673,7 @@ elseif ($tab === 'kiem-ke') {
                 $kk['ma_dot_kiem_ke'] ?? '',
                 $kk['ten_dot_kiem_ke'] ?? '',
                 $kk['ten_phong_truc'] ?? '-',
-                $kk['thoi_gian_bat_dau'] ?? '',
+                dinh_dang_ngay_gio($kk['thoi_gian_bat_dau'] ?? null),
                 $kk['trang_thai'] ?? '',
             ]);
         }

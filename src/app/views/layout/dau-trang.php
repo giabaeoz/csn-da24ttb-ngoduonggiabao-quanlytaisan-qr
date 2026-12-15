@@ -234,7 +234,7 @@ if ($nguoiDung !== null) {
                                 </div>
                                 <div class="danh-sach-tb-gan-day" id="danhSachThongBaoGanDay">
                                     <?php if ($coPhieuQuaHan): ?>
-                                        <a href="<?= url('muon-tra/index.php?trang_thai=QUA_HAN') ?>" class="muc-tb-gan-day muc-tb-do text-decoration-none">
+                                        <a href="<?= url('thong-ke/index.php?tab=muon-tra&trang_thai=QUA_HAN&tuan=tat_ca#danh-sach-muon-tra') ?>" class="muc-tb-gan-day muc-tb-do text-decoration-none">
                                             <div class="icon-tb-tron bg-danger text-white">
                                                 <?= icon('alert-triangle', 'bieu-tuong-sm') ?>
                                             </div>

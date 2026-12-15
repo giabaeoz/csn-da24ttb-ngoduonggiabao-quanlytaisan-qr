@@ -112,7 +112,9 @@ $hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $
             <?php if ($hienNutNhacSms): ?>
                 <div id="cauHinhNhacSms" class="d-none"
                     data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
-                    data-csrf="<?= e(csrf_token()) ?>"></div>
+                    data-csrf="<?= e(csrf_token()) ?>"
+                    data-kenh-sms="<?= sms_dang_bat() ? '1' : '0' ?>"
+                    data-kenh-email="<?= email_dang_bat() ? '1' : '0' ?>"></div>
                 <button type="button" class="btn btn-sm btn-phu" data-nhac-sms="tat-ca">
                     <?= icon('bell', 'bieu-tuong-sm') ?>
                     <span>Nhắc tất cả quá hạn</span>
@@ -170,8 +172,8 @@ $hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $
                                     <?= $soTb ?>
                                 </td>
                                 <td class="text-nowrap">
-                                    <div class="small fw-semibold text-nowrap"><?= !empty($pm['thoi_gian_muon']) ? date('d/m - H:i', strtotime((string)$pm['thoi_gian_muon'])) : '-' ?></div>
-                                    <div class="small text-muted text-nowrap"><?= !empty($pm['han_tra']) ? date('d/m - H:i', strtotime((string)$pm['han_tra'])) : '-' ?></div>
+                                    <div class="small fw-semibold text-nowrap"><?= !empty($pm['thoi_gian_muon']) ? date('d/m/Y - H:i', strtotime((string)$pm['thoi_gian_muon'])) : '-' ?></div>
+                                    <div class="small text-muted text-nowrap"><?= !empty($pm['han_tra']) ? date('d/m/Y - H:i', strtotime((string)$pm['han_tra'])) : '-' ?></div>
                                 </td>
                                 <td class="text-nowrap">
                                     <?php if ($pm['trang_thai'] === 'DA_TRA'): ?>
@@ -191,6 +193,8 @@ $hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $
                                             <button type="button" class="btn-vien-thuoc" data-nhac-sms="phieu"
                                                 data-phieu-id="<?= (int)$pm['id'] ?>"
                                                 data-ma-phieu="<?= e($pm['ma_phieu']) ?>"
+                                                data-nguoi-muon="<?= e(trim(($pm['ten_nguoi_muon'] ?? '') . (!empty($pm['ma_so_truong']) ? ' (' . $pm['ma_so_truong'] . ')' : ''))) ?>"
+                                                data-han-tra="<?= !empty($pm['han_tra']) ? e(date('d/m/Y H:i', strtotime((string)$pm['han_tra']))) : '' ?>"
                                                 title="Gửi nhắc trả thiết bị quá hạn (SMS / Email)">
                                                 <?= icon('bell', 'bieu-tuong-sm') ?>
                                                 <span>Nhắc trả</span>
@@ -251,28 +255,12 @@ $hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $
             if (window.__daGanNhacSms) return;
             window.__daGanNhacSms = true;
 
-            let hanhDongChoXacNhan = null;
-
             function hienThongBaoNhacSms(noiDung, laThanhCong) {
                 if (typeof window.hienThongBaoHeThong === 'function') {
                     window.hienThongBaoHeThong(noiDung, laThanhCong);
                     return;
                 }
                 window.alert(noiDung);
-            }
-
-            function xacNhanNhacSms(thongDiep, hanhDong) {
-                const modalEl = document.getElementById('modalXacNhan');
-                const noiDungEl = document.getElementById('modalXacNhanNoiDung');
-                const btnDongY = document.getElementById('btnDongYXacNhan');
-                if (!modalEl || !noiDungEl || !btnDongY || typeof bootstrap === 'undefined') {
-                    if (window.confirm(thongDiep)) hanhDong();
-                    return;
-                }
-                noiDungEl.textContent = thongDiep;
-                btnDongY.className = 'btn btn-chinh';
-                hanhDongChoXacNhan = hanhDong;
-                bootstrap.Modal.getOrCreateInstance(modalEl).show();
             }
 
             async function guiNhacSms(nut, phieuId) {
@@ -319,38 +307,32 @@ $hienNutNhacSms = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $
                 }
             }
 
-            document.addEventListener('DOMContentLoaded', function() {
-                const btnDongY = document.getElementById('btnDongYXacNhan');
-                const modalEl = document.getElementById('modalXacNhan');
-                if (btnDongY) {
-                    btnDongY.addEventListener('click', function() {
-                        if (!hanhDongChoXacNhan) return;
-                        const hanhDong = hanhDongChoXacNhan;
-                        hanhDongChoXacNhan = null;
-                        hanhDong();
-                    });
-                }
-                if (modalEl) {
-                    modalEl.addEventListener('hidden.bs.modal', function() {
-                        hanhDongChoXacNhan = null;
-                    });
-                }
-            });
-
             // Ủy quyền sự kiện để nút vẫn hoạt động sau khi bảng được làm mới bằng bộ lọc tự động
             document.addEventListener('click', function(e) {
                 const nut = e.target.closest('[data-nhac-sms]');
                 if (!nut || nut.disabled) return;
                 e.preventDefault();
 
-                if (nut.dataset.nhacSms === 'tat-ca') {
-                    xacNhanNhacSms('Gửi nhắc trả (SMS / Email đang bật) cho tất cả phiếu quá hạn của phòng trực? Mỗi lượt tối đa 20 phiếu; phiếu vừa nhắc gần đây hoặc đã nhắc đủ số lần sẽ được bỏ qua.', function() {
-                        guiNhacSms(nut, '');
+                const cauHinh = document.getElementById('cauHinhNhacSms');
+                const kenhSms = !!(cauHinh && cauHinh.dataset.kenhSms === '1');
+                const kenhEmail = !!(cauHinh && cauHinh.dataset.kenhEmail === '1');
+                const laTatCa = nut.dataset.nhacSms === 'tat-ca';
+
+                const tuyChon = {
+                    laTatCa: laTatCa,
+                    maPhieu: nut.dataset.maPhieu || '',
+                    nguoiMuon: nut.dataset.nguoiMuon || '',
+                    hanTra: nut.dataset.hanTra || '',
+                    kenhSms: kenhSms,
+                    kenhEmail: kenhEmail
+                };
+
+                if (typeof window.moModalXacNhanNhacQuaHan === 'function') {
+                    window.moModalXacNhanNhacQuaHan(tuyChon, function() {
+                        guiNhacSms(nut, laTatCa ? '' : (nut.dataset.phieuId || ''));
                     });
                 } else {
-                    xacNhanNhacSms('Gửi nhắc người mượn trả thiết bị quá hạn cho phiếu ' + (nut.dataset.maPhieu || '') + '?', function() {
-                        guiNhacSms(nut, nut.dataset.phieuId || '');
-                    });
+                    guiNhacSms(nut, laTatCa ? '' : (nut.dataset.phieuId || ''));
                 }
             });
         })();

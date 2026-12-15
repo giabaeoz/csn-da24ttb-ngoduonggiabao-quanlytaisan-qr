@@ -208,8 +208,8 @@ if ($phongTrucId !== null) {
 }
 $thongKeDc = $truyVanMotDong($db, "SELECT
         COUNT(DISTINCT dc.id) AS so_phieu,
-        (SELECT COUNT(*) FROM chi_tiet_dieu_chuyen ctdc2 WHERE ctdc2.dieu_chuyen_id IN (SELECT dc2.id FROM dieu_chuyen dc2 WHERE dc2.thoi_gian_dieu_chuyen BETWEEN ? AND ?)) AS so_tb_all
-    FROM dieu_chuyen dc $wDc", 'ss' . $tDc, array_merge([$tuLuc, $denLuc], $pDc));
+        (SELECT COUNT(*) FROM chi_tiet_dieu_chuyen ctdc2 WHERE ctdc2.dieu_chuyen_id IN (SELECT dc2.id FROM phieu_dieu_chuyen dc2 WHERE dc2.thoi_gian_dieu_chuyen BETWEEN ? AND ?)) AS so_tb_all
+    FROM phieu_dieu_chuyen dc $wDc", 'ss' . $tDc, array_merge([$tuLuc, $denLuc], $pDc));
 
 $wDcTb = ' WHERE dc.thoi_gian_dieu_chuyen BETWEEN ? AND ?';
 $tDcTb = 'ss';
@@ -221,7 +221,7 @@ if ($phongTrucId !== null) {
 }
 $soTbDcRow = $truyVanMotDong($db, "SELECT COUNT(*) AS so_tb
     FROM chi_tiet_dieu_chuyen ctdc
-    JOIN dieu_chuyen dc ON ctdc.dieu_chuyen_id = dc.id
+    JOIN phieu_dieu_chuyen dc ON ctdc.dieu_chuyen_id = dc.id
     JOIN tai_san ts ON ctdc.tai_san_id = ts.id
     $wDcTb", $tDcTb, $pDcTb);
 

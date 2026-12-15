@@ -19,7 +19,7 @@ DROP TABLE IF EXISTS `su_co_tai_san`;
 DROP TABLE IF EXISTS `chi_tiet_kiem_ke`;
 DROP TABLE IF EXISTS `dot_kiem_ke`;
 DROP TABLE IF EXISTS `chi_tiet_dieu_chuyen`;
-DROP TABLE IF EXISTS `dieu_chuyen`;
+DROP TABLE IF EXISTS `phieu_dieu_chuyen`;
 DROP TABLE IF EXISTS `chi_tiet_muon`;
 DROP TABLE IF EXISTS `phieu_muon`;
 DROP TABLE IF EXISTS `tai_san`;
@@ -367,9 +367,9 @@ CREATE TABLE `chi_tiet_muon` (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
--- 9. BẢNG: dieu_chuyen (Phiếu điều chuyển thiết bị giữa các phòng học)
+-- 9. BẢNG: phieu_dieu_chuyen (Phiếu điều chuyển thiết bị giữa các phòng học)
 -- ---------------------------------------------------------------------
-CREATE TABLE `dieu_chuyen` (
+CREATE TABLE `phieu_dieu_chuyen` (
     `id` INT UNSIGNED AUTO_INCREMENT,
     `ma_dieu_chuyen` VARCHAR(30) NOT NULL,
     `phong_hoc_di_id` INT UNSIGNED NOT NULL,
@@ -427,7 +427,7 @@ CREATE TABLE `chi_tiet_dieu_chuyen` (
         UNIQUE (`dieu_chuyen_id`, `tai_san_id`),
 
     CONSTRAINT `fk_ct_dieu_chuyen_phieu`
-        FOREIGN KEY (`dieu_chuyen_id`) REFERENCES `dieu_chuyen` (`id`)
+        FOREIGN KEY (`dieu_chuyen_id`) REFERENCES `phieu_dieu_chuyen` (`id`)
         ON DELETE RESTRICT ON UPDATE RESTRICT,
 
     CONSTRAINT `fk_ct_dieu_chuyen_tai_san`

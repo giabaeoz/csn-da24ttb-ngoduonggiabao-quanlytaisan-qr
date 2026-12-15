@@ -92,7 +92,7 @@ function tai_khoan_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang 
                    (
                        (SELECT COUNT(*) FROM phieu_muon pm WHERE pm.nhan_vien_lap_id = nv.id) +
                        (SELECT COUNT(*) FROM chi_tiet_muon ctm WHERE ctm.nhan_vien_nhan_id = nv.id) +
-                       (SELECT COUNT(*) FROM dieu_chuyen dc WHERE dc.nhan_vien_lap_id = nv.id) +
+                       (SELECT COUNT(*) FROM phieu_dieu_chuyen dc WHERE dc.nhan_vien_lap_id = nv.id) +
                        (SELECT COUNT(*) FROM dot_kiem_ke dkk WHERE dkk.nhan_vien_lap_id = nv.id OR dkk.nhan_vien_huy_id = nv.id) +
                        (SELECT COUNT(*) FROM su_co_tai_san sc WHERE sc.nhan_vien_lap_id = nv.id)
                    ) AS tong_giao_dich
@@ -443,7 +443,7 @@ function tai_khoan_xoa(int $id, int $nguoiThucHienId = 0): array {
     $sqlKt = "SELECT
                 (SELECT COUNT(*) FROM phieu_muon WHERE nhan_vien_lap_id = ?) +
                 (SELECT COUNT(*) FROM chi_tiet_muon WHERE nhan_vien_nhan_id = ?) +
-                (SELECT COUNT(*) FROM dieu_chuyen WHERE nhan_vien_lap_id = ?) +
+                (SELECT COUNT(*) FROM phieu_dieu_chuyen WHERE nhan_vien_lap_id = ?) +
                 (SELECT COUNT(*) FROM dot_kiem_ke WHERE nhan_vien_lap_id = ? OR nhan_vien_huy_id = ?) +
                 (SELECT COUNT(*) FROM su_co_tai_san WHERE nhan_vien_lap_id = ?) AS tong_tham_chieu";
     $stmtKt = $db->prepare($sqlKt);

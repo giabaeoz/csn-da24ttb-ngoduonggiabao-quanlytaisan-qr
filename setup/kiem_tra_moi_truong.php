@@ -139,7 +139,7 @@ if (extension_loaded('mysqli')) {
                 'tai_san',
                 'phieu_muon',
                 'chi_tiet_muon',
-                'dieu_chuyen',
+                'phieu_dieu_chuyen',
                 'chi_tiet_dieu_chuyen',
                 'dot_kiem_ke',
                 'chi_tiet_kiem_ke',

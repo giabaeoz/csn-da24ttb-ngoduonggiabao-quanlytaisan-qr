@@ -30,7 +30,7 @@ return [
     // Nếu config.local.php KHÔNG có mục 'sms' thì tính năng mặc định TẮT.
     // Nhật ký gửi ghi tại src/app/storage/sms-nhat-ky.jsonl (không ghi vào CSDL).
     'sms' => [
-        'nha_cung_cap'    => 'mo_phong', // 'mo_phong' (không gửi thật, chỉ ghi nhật ký) | 'android_gateway' | 'esms' (chưa triển khai)
+        'nha_cung_cap'    => 'mo_phong', // 'mo_phong' (không gửi thật, chỉ ghi nhật ký) | 'android_gateway' | 'android_cloud' | 'android_tu_dong' | 'esms' (chưa triển khai)
         'bat'             => true,       // false = ẩn nút nhắc SMS và không gửi gì
         'khoang_cach_gio' => 24,         // Hai lần nhắc cùng một phiếu cách nhau tối thiểu bao nhiêu giờ
         'toi_da_so_lan'   => 3,          // Mỗi phiếu nhắc tối đa bao nhiêu lần (chỉ tính lần DA_GUI)
@@ -39,6 +39,9 @@ return [
         // Ứng dụng Android SMS Gateway (github.com/capcom6/android-sms-gateway), chế độ Local Server:
         // url = địa chỉ hiện trên ứng dụng + '/message'; tai_khoan / mat_khau lấy trong mục Local Server của ứng dụng.
         'android_gateway' => ['url' => 'http://192.168.1.50:8080/message', 'tai_khoan' => '', 'mat_khau' => ''],
+        // Ứng dụng Android SMS Gateway, chế độ Cloud Server (bắt buộc HTTPS):
+        // Tài khoản/mật khẩu cloud lấy trong mục "Cloud Server" của app (bật công tắc rồi Start Service).
+        'android_cloud'   => ['url' => 'https://api.sms-gate.app/3rdparty/v1/message', 'tai_khoan' => '', 'mat_khau' => ''],
         // eSMS.vn (khung chờ triển khai, SmsType = 2 - CSKH, cần brandname đã đăng ký)
         'esms'            => ['api_key' => '', 'secret_key' => '', 'brandname' => ''],
     ],

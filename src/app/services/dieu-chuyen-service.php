@@ -121,7 +121,7 @@ function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTran
 
     // 1. Đếm tổng số
     $sqlCount = "SELECT COUNT(DISTINCT dc.id) AS tong 
-                 FROM dieu_chuyen dc
+                 FROM phieu_dieu_chuyen dc
                  JOIN phong_hoc pdi ON dc.phong_hoc_di_id = pdi.id
                  JOIN phong_hoc pden ON dc.phong_hoc_den_id = pden.id
                  JOIN nhan_vien nv ON dc.nhan_vien_lap_id = nv.id
@@ -145,7 +145,7 @@ function dieu_chuyen_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTran
                        nv.id AS nhan_vien_lap_id, nv.ho_ten AS ho_ten_nguoi_lap, nv.ho_ten AS ho_ten_can_bo, nv.ma_nhan_vien AS ma_nhan_vien_lap,
                        (SELECT COUNT(*) FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id = dc.id) AS so_luong_tai_san,
                        (SELECT COUNT(*) FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id = dc.id) AS tong_so_thiet_bi
-                FROM dieu_chuyen dc
+                FROM phieu_dieu_chuyen dc
                 JOIN phong_hoc pdi ON dc.phong_hoc_di_id = pdi.id
                 JOIN phong_hoc pden ON dc.phong_hoc_den_id = pden.id
                 JOIN nhan_vien nv ON dc.nhan_vien_lap_id = nv.id
@@ -199,7 +199,7 @@ function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array
                    pden.id AS phong_den_id, pden.ma_phong AS ma_phong_den, pden.ten_phong AS ten_phong_den,
                    nv.id AS nhan_vien_lap_id, nv.ho_ten AS ho_ten_nguoi_lap, nv.ma_nhan_vien AS ma_nhan_vien_lap,
                    pt.ten_phong_truc AS ten_phong_truc_nhan_vien
-            FROM dieu_chuyen dc
+            FROM phieu_dieu_chuyen dc
             JOIN phong_hoc pdi ON dc.phong_hoc_di_id = pdi.id
             JOIN phong_hoc pden ON dc.phong_hoc_den_id = pden.id
             JOIN nhan_vien nv ON dc.nhan_vien_lap_id = nv.id
@@ -251,7 +251,7 @@ function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array
         return null;
     }
     $db = db();
-    $stmt = $db->prepare("SELECT id FROM dieu_chuyen WHERE ma_dieu_chuyen = ? LIMIT 1");
+    $stmt = $db->prepare("SELECT id FROM phieu_dieu_chuyen WHERE ma_dieu_chuyen = ? LIMIT 1");
     $stmt->bind_param('s', $maDieuChuyen);
     $stmt->execute();
     $row = $stmt->get_result()->fetch_assoc();
@@ -552,7 +552,7 @@ function dieu_chuyen_tao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = 
         $maDieuChuyen = sinh_ma('DC');
 
         // Ghi bản ghi phiếu điều chuyển
-        $sqlInsertDc = "INSERT INTO dieu_chuyen 
+        $sqlInsertDc = "INSERT INTO phieu_dieu_chuyen 
                         (ma_dieu_chuyen, phong_hoc_di_id, phong_hoc_den_id, nhan_vien_lap_id, ly_do, ghi_chu) 
                         VALUES (?, ?, ?, ?, ?, ?)";
         $stmtInsertDc = $db->prepare($sqlInsertDc);
@@ -711,7 +711,7 @@ function dieu_chuyen_nhanh_thay_the(
 
         $maDieuChuyen = sinh_ma('DC');
         $ghiChu = 'Điều chuyển nhanh ngay trong phiếu mượn';
-        $stmtDc = $db->prepare("INSERT INTO dieu_chuyen (ma_dieu_chuyen, phong_hoc_di_id, phong_hoc_den_id, nhan_vien_lap_id, ly_do, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmtDc = $db->prepare("INSERT INTO phieu_dieu_chuyen (ma_dieu_chuyen, phong_hoc_di_id, phong_hoc_den_id, nhan_vien_lap_id, ly_do, ghi_chu) VALUES (?, ?, ?, ?, ?, ?)");
         $stmtDc->bind_param('siiiss', $maDieuChuyen, $phongDiId, $phongDenId, $nhanVienLapId, $lyDo, $ghiChu);
         $stmtDc->execute();
         $dieuChuyenId = (int)$db->insert_id;

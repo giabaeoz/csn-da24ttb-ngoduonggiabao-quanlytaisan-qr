@@ -41,7 +41,7 @@ $sqlDc = "SELECT dc.id, dc.ma_dieu_chuyen, dc.thoi_gian_dieu_chuyen, dc.ly_do,
                  pdi.ma_phong AS ma_phong_di, pden.ma_phong AS ma_phong_den,
                  nv.ho_ten AS ten_nhan_vien_lap
           FROM chi_tiet_dieu_chuyen ctdc
-          JOIN dieu_chuyen dc ON ctdc.dieu_chuyen_id = dc.id
+          JOIN phieu_dieu_chuyen dc ON ctdc.dieu_chuyen_id = dc.id
           LEFT JOIN phong_hoc pdi ON dc.phong_hoc_di_id = pdi.id
           LEFT JOIN phong_hoc pden ON dc.phong_hoc_den_id = pden.id
           LEFT JOIN nhan_vien nv ON dc.nhan_vien_lap_id = nv.id

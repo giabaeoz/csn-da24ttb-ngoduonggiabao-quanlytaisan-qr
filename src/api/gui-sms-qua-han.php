@@ -103,7 +103,7 @@ if ($tatCa) {
     if ($kq['ma_loi'] !== '') {
         $thongBao = sms_mo_ta_ma_loi($kq['ma_loi']);
     } elseif ($tong === 0) {
-        $thongBao = 'Không có phiếu quá hạn nào cần nhắc lúc này (đã nhắc gần đây, đã đủ số lần hoặc thiếu email hợp lệ).';
+        $thongBao = 'Không có phiếu quá hạn nào cần nhắc lúc này (đã nhắc gần đây, đã đủ số lần hoặc thiếu SĐT/email hợp lệ).';
     } else {
         $phanKenh = [];
         if (sms_dang_bat()) {

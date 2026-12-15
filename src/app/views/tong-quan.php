@@ -315,15 +315,9 @@ $laNhanVien = (($nguoiDung['vai_tro'] ?? '') === 'NHAN_VIEN');
                                 </span>
                             </td>
                             <td class="text-end text-nowrap">
-                                <?php if ($coQuyenThaoTacNhanh && ($p['trang_thai_theo_doi'] === 'QUA_HAN' || $p['trang_thai_theo_doi'] === 'DEN_HAN_HOM_NAY')): ?>
-                                    <a href="<?= url('muon-tra/tra.php?tu_khoa=' . urlencode($p['ma_thiet_bi_dau'] ?: $p['ma_phieu_muon'])) ?>" class="btn-vien-thuoc">
-                                        <span>Nhận trả</span>
-                                    </a>
-                                <?php else: ?>
-                                    <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$p['id']) ?>" class="btn-vien-thuoc">
-                                        <span>Chi tiết</span>
-                                    </a>
-                                <?php endif; ?>
+                                <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$p['id'] . '&quay_lai=' . urlencode(url('tong-quan.php'))) ?>" class="btn-vien-thuoc">
+                                    <span>Chi tiết</span>
+                                </a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

@@ -67,8 +67,8 @@ if ($canResetDb) {
     $db->query("SET FOREIGN_KEY_CHECKS = 0");
     $db->query("DELETE FROM chi_tiet_muon WHERE ghi_chu LIKE '%Test%' OR tai_san_id IN (SELECT id FROM tai_san WHERE ma_tai_san LIKE '%TEST%' OR ma_tai_san LIKE '%TRA1%')");
     $db->query("DELETE FROM phieu_muon WHERE ghi_chu LIKE '%Test%' OR nguoi_muon_id IN (SELECT id FROM nguoi_muon WHERE ma_so_truong LIKE '%TEST%' OR ma_so_truong LIKE '%TRA%')");
-    $db->query("DELETE FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id IN (SELECT id FROM dieu_chuyen WHERE ly_do LIKE '%Test%')");
-    $db->query("DELETE FROM dieu_chuyen WHERE ly_do LIKE '%Test%'");
+    $db->query("DELETE FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id IN (SELECT id FROM phieu_dieu_chuyen WHERE ly_do LIKE '%Test%')");
+    $db->query("DELETE FROM phieu_dieu_chuyen WHERE ly_do LIKE '%Test%'");
     $db->query("DELETE FROM chi_tiet_kiem_ke WHERE dot_kiem_ke_id IN (SELECT id FROM dot_kiem_ke WHERE ten_dot_kiem_ke LIKE '%Test%')");
     $db->query("DELETE FROM dot_kiem_ke WHERE ten_dot_kiem_ke LIKE '%Test%'");
     $db->query("DELETE FROM su_co_tai_san WHERE mo_ta LIKE '%Test%'");

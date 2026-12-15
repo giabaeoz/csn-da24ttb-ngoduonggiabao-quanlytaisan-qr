@@ -340,7 +340,7 @@ try {
     // Dọn dẹp dữ liệu kiểm thử
     if ($dieuChuyenId > 0) {
         $db->execute_query("DELETE FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id = ?", [$dieuChuyenId]);
-        $db->execute_query("DELETE FROM dieu_chuyen WHERE id = ?", [$dieuChuyenId]);
+        $db->execute_query("DELETE FROM phieu_dieu_chuyen WHERE id = ?", [$dieuChuyenId]);
     }
     if ($dotKiemKeId > 0) {
         $db->execute_query("DELETE FROM dot_kiem_ke WHERE id = ?", [$dotKiemKeId]);

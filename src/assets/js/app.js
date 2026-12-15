@@ -6,6 +6,7 @@
     let urlModalHienTai = '';
     let formChoXacNhan = null;
     let nutGuiChoXacNhan = null;
+    let hamChoXacNhan = null;
 
     /**
      * Cập nhật số thông báo chưa đọc trên chấm đỏ của nút chuông.
@@ -42,7 +43,7 @@
             body: formData,
             credentials: 'same-origin',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        }).catch(function () {});
+        }).catch(function () { });
     }
 
     /**
@@ -155,7 +156,7 @@
         if (!noiDung) return;
         const spriteHref = (document.querySelector('svg.bieu-tuong use')?.getAttribute('href') || '').split('#')[0];
         const iconSym = laThanhCong ? 'check-circle-2' : 'alert-circle';
-        const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' - ' + new Date().toLocaleDateString('vi-VN');
+        const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' - ' + new Date().toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
         document.querySelectorAll('.thong-bao-tha-xuong[data-tb-dong="1"]').forEach(function (cu) {
             cu.remove();
@@ -593,17 +594,155 @@
 
         formChoXacNhan = form;
         nutGuiChoXacNhan = submitter;
+        hamChoXacNhan = null;
+        const tieuDeEl = document.getElementById('modalXacNhanLabel');
+        if (tieuDeEl) tieuDeEl.textContent = 'Xác nhận thao tác';
+        const nhanBtn = btnDongY.querySelector('span');
+        if (nhanBtn) nhanBtn.textContent = 'Xác nhận';
         noiDungEl.textContent = thongDiep;
 
         const hanhDongInput = form.querySelector('input[name="hanh_dong"]');
         const laXoa = (hanhDongInput && hanhDongInput.value === 'xoa') ||
-                      (submitter && (submitter.classList.contains('btn-bieu-tuong-xoa') || submitter.classList.contains('btn-nguy-hiem')));
+            (submitter && (submitter.classList.contains('btn-bieu-tuong-xoa') || submitter.classList.contains('btn-nguy-hiem')));
 
         btnDongY.className = laXoa ? 'btn btn-nguy-hiem' : 'btn btn-chinh';
 
         const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
         inst.show();
     }
+
+    /**
+     * Mở hộp thoại xác nhận gửi nhắc quá hạn đồng bộ (#modalXacNhan) thay cho window.confirm().
+     * @param {{
+     *   laTatCa?: boolean,
+     *   maPhieu?: string,
+     *   nguoiMuon?: string,
+     *   hanTra?: string,
+     *   kenhSms?: boolean,
+     *   kenhEmail?: boolean,
+     *   tieuDe?: string,
+     *   nhanNut?: string
+     * }} tuyChon
+     * @param {Function} onConfirm
+     */
+    window.moModalXacNhanNhacQuaHan = function (tuyChon, onConfirm) {
+        const cfg = tuyChon || {};
+        const laTatCa = !!cfg.laTatCa;
+        const modalEl = document.getElementById('modalXacNhan');
+        const noiDungEl = document.getElementById('modalXacNhanNoiDung');
+        const btnDongY = document.getElementById('btnDongYXacNhan');
+        const tieuDeEl = document.getElementById('modalXacNhanLabel');
+
+        const thongDiepDuPhong = laTatCa
+            ? 'Gửi nhắc trả (SMS / Email đang bật) cho tất cả phiếu quá hạn của phòng trực?'
+            : 'Gửi nhắc trả (SMS / Email đang bật) cho phiếu quá hạn ' + (cfg.maPhieu || '') + '?';
+
+        if (!modalEl || !noiDungEl || !btnDongY || typeof bootstrap === 'undefined') {
+            if (window.confirm(thongDiepDuPhong) && typeof onConfirm === 'function') {
+                onConfirm();
+            }
+            return;
+        }
+
+        formChoXacNhan = null;
+        nutGuiChoXacNhan = null;
+        hamChoXacNhan = typeof onConfirm === 'function' ? onConfirm : null;
+
+        if (tieuDeEl) {
+            tieuDeEl.textContent = cfg.tieuDe || (laTatCa ? 'Xác nhận nhắc tất cả quá hạn' : 'Xác nhận gửi nhắc trả');
+        }
+        btnDongY.className = 'btn btn-chinh';
+        const nhanBtn = btnDongY.querySelector('span');
+        if (nhanBtn) {
+            nhanBtn.textContent = cfg.nhanNut || 'Gửi nhắc ngay';
+        }
+
+        // Xây dựng nội dung hộp thoại an toàn bằng DOM (không innerHTML dữ liệu động)
+        noiDungEl.innerHTML = '';
+
+        const moDau = document.createElement('p');
+        moDau.className = 'mb-3 text-dark';
+        moDau.textContent = laTatCa
+            ? 'Hệ thống sẽ gửi thông báo nhắc trả thiết bị đến tất cả phiếu đang quá hạn thuộc phòng trực của bạn.'
+            : 'Bạn có chắc chắn muốn gửi thông báo nhắc trả thiết bị quá hạn cho phiếu mượn dưới đây?';
+        noiDungEl.appendChild(moDau);
+
+        const theThongTin = document.createElement('div');
+        theThongTin.className = 'bg-light border rounded-3 p-3 mb-3 small';
+
+        const themDong = function (nhan, giaTriNode) {
+            const dong = document.createElement('div');
+            dong.className = 'd-flex justify-content-between align-items-center gap-3 py-1';
+            const trai = document.createElement('span');
+            trai.className = 'text-muted flex-shrink-0';
+            trai.textContent = nhan;
+            dong.appendChild(trai);
+            dong.appendChild(giaTriNode);
+            theThongTin.appendChild(dong);
+        };
+
+        if (laTatCa) {
+            const phamVi = document.createElement('span');
+            phamVi.className = 'fw-semibold text-dark text-end';
+            phamVi.textContent = 'Toàn bộ phiếu quá hạn của phòng trực';
+            themDong('Phạm vi:', phamVi);
+
+            const gioiHan = document.createElement('span');
+            gioiHan.className = 'fw-semibold text-dark text-end';
+            gioiHan.textContent = 'Tối đa 20 phiếu / lượt';
+            themDong('Giới hạn:', gioiHan);
+        } else {
+            if (cfg.maPhieu) {
+                const ma = document.createElement('span');
+                ma.className = 'fw-bold text-primary text-end';
+                ma.textContent = cfg.maPhieu;
+                themDong('Mã phiếu:', ma);
+            }
+            if (cfg.nguoiMuon) {
+                const nm = document.createElement('span');
+                nm.className = 'fw-semibold text-dark text-end';
+                nm.textContent = cfg.nguoiMuon;
+                themDong('Người mượn:', nm);
+            }
+            if (cfg.hanTra) {
+                const ht = document.createElement('span');
+                ht.className = 'fw-semibold text-danger text-end';
+                ht.textContent = cfg.hanTra;
+                themDong('Hạn trả:', ht);
+            }
+        }
+
+        const kenhWrap = document.createElement('div');
+        kenhWrap.className = 'd-flex flex-wrap justify-content-end gap-1';
+        const themHuyHieuKenh = function (ten, lop) {
+            const b = document.createElement('span');
+            b.className = 'badge rounded-pill ' + lop;
+            b.textContent = ten;
+            kenhWrap.appendChild(b);
+        };
+        if (cfg.kenhSms) {
+            themHuyHieuKenh('SMS', 'bg-primary-subtle text-primary border border-primary-subtle');
+        }
+        if (cfg.kenhEmail) {
+            themHuyHieuKenh('Email', 'bg-success-subtle text-success border border-success-subtle');
+        }
+        if (!cfg.kenhSms && !cfg.kenhEmail) {
+            themHuyHieuKenh('Kênh đang bật', 'bg-secondary-subtle text-secondary border');
+        }
+        themDong('Kênh gửi:', kenhWrap);
+
+        noiDungEl.appendChild(theThongTin);
+
+        const ghiChu = document.createElement('div');
+        ghiChu.className = 'small text-muted';
+        ghiChu.textContent = laTatCa
+            ? 'Lưu ý: Phiếu vừa nhắc gần đây, đã đủ số lần tối đa hoặc thiếu SĐT/Email hợp lệ sẽ tự động bỏ qua.'
+            : 'Lưu ý: Hệ thống sẽ kiểm tra lại điều kiện quá hạn, giới hạn số lần và khoảng cách nhắc trước khi gửi.';
+        noiDungEl.appendChild(ghiChu);
+
+        const inst = bootstrap.Modal.getOrCreateInstance(modalEl);
+        inst.show();
+    };
 
     /**
      * Tự động lọc và tìm kiếm tức thì cho các biểu mẫu GET trong vùng nội dung chính
@@ -620,7 +759,7 @@
         const targetUrl = action + (params.toString() ? (sep + params.toString()) : '');
 
         if (boDieuKhienLoc) {
-            try { boDieuKhienLoc.abort(); } catch (e) {}
+            try { boDieuKhienLoc.abort(); } catch (e) { }
         }
         boDieuKhienLoc = new AbortController();
 
@@ -665,7 +804,7 @@
                     if (elMoi) {
                         elMoi.focus();
                         if (selStart !== null && typeof elMoi.setSelectionRange === 'function') {
-                            try { elMoi.setSelectionRange(selStart, selEnd); } catch (e) {}
+                            try { elMoi.setSelectionRange(selStart, selEnd); } catch (e) { }
                         }
                     }
                 }
@@ -715,7 +854,7 @@
         // Tự động lọc ngay khi người dùng chọn dropdown hoặc ngày tháng trong form lọc GET
         document.addEventListener('change', function (e) {
             const target = e.target;
-            if (!(target instanceof HTMLSelectElement) && !(target instanceof HTMLInputElement && target.type === 'date')) {
+            if (!(target instanceof HTMLSelectElement) && !(target instanceof HTMLInputElement && (target.type === 'date' || target.dataset.boChonNgay === '1'))) {
                 return;
             }
             const form = laFormLocTuDong(target);
@@ -745,19 +884,39 @@
         if (modalTuongTacEl) {
             modalTuongTacEl.addEventListener('hidden.bs.modal', function () {
                 if (typeof window.dungCamera === 'function') {
-                    try { window.dungCamera(); } catch (e) {}
+                    try { window.dungCamera(); } catch (e) { }
                 }
             });
         }
 
-        // Xử lý nút Đồng ý trên Modal Xác nhận (#modalXacNhan)
+        // Xử lý nút Đồng ý và khôi phục trạng thái trên Modal Xác nhận (#modalXacNhan)
+        const modalXacNhanChungEl = document.getElementById('modalXacNhan');
+        if (modalXacNhanChungEl) {
+            modalXacNhanChungEl.addEventListener('hidden.bs.modal', function () {
+                hamChoXacNhan = null;
+                const tieuDeEl = document.getElementById('modalXacNhanLabel');
+                if (tieuDeEl) tieuDeEl.textContent = 'Xác nhận thao tác';
+                const btnEl = document.getElementById('btnDongYXacNhan');
+                if (btnEl) {
+                    const nhanBtn = btnEl.querySelector('span');
+                    if (nhanBtn) nhanBtn.textContent = 'Xác nhận';
+                }
+            });
+        }
+
         const btnDongYXacNhan = document.getElementById('btnDongYXacNhan');
         if (btnDongYXacNhan) {
             btnDongYXacNhan.addEventListener('click', function () {
+                const hanhDongTuyChinh = hamChoXacNhan;
+                hamChoXacNhan = null;
                 const modalXacNhanEl = document.getElementById('modalXacNhan');
                 if (modalXacNhanEl && typeof bootstrap !== 'undefined') {
                     const inst = bootstrap.Modal.getInstance(modalXacNhanEl);
                     if (inst) inst.hide();
+                }
+                if (hanhDongTuyChinh) {
+                    hanhDongTuyChinh();
+                    return;
                 }
                 if (formChoXacNhan) {
                     const f = formChoXacNhan;
@@ -943,7 +1102,7 @@
                 const dangThuGon = document.body.classList.toggle('sidebar-thu-gon');
                 try {
                     localStorage.setItem('sidebar_thu_gon', dangThuGon ? '1' : '0');
-                } catch (e) {}
+                } catch (e) { }
             });
         }
     });
@@ -1006,7 +1165,7 @@ window.kiemTraTuongThichThietBiPhong = function (taiSan, phongHoc) {
                 try {
                     const parsed = JSON.parse(taiSan.phong_tuong_thich);
                     if (Array.isArray(parsed)) dsPhong = parsed;
-                } catch (e) {}
+                } catch (e) { }
             }
         }
         const khopPhong = dsPhong.some(function (p) {
@@ -1047,7 +1206,7 @@ window.kiemTraTuongThichThietBiPhong = function (taiSan, phongHoc) {
                 try {
                     const parsed = JSON.parse(phongHoc.thiet_bi_phong);
                     if (Array.isArray(parsed)) dsTbPhong = parsed;
-                } catch (e) {}
+                } catch (e) { }
             }
         }
 
@@ -1111,7 +1270,7 @@ window.phatAmThanhQuet = function (thanhCong = true) {
             boAmThanhQuetCtx = new AudioCtx();
         }
         if (boAmThanhQuetCtx.state === 'suspended') {
-            boAmThanhQuetCtx.resume().catch(function () {});
+            boAmThanhQuetCtx.resume().catch(function () { });
         }
         const now = boAmThanhQuetCtx.currentTime;
         const osc = boAmThanhQuetCtx.createOscillator();
@@ -1137,7 +1296,7 @@ window.phatAmThanhQuet = function (thanhCong = true) {
             osc.start(now);
             osc.stop(now + 0.19);
         }
-    } catch (e) {}
+    } catch (e) { }
 };
 
 /**
@@ -1617,7 +1776,7 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
                     if (code && code.data && code.data.trim() !== '') {
                         dangQuet = false;
                         if (navigator.vibrate) {
-                            try { navigator.vibrate(80); } catch (e) {}
+                            try { navigator.vibrate(80); } catch (e) { }
                         }
                         traCuuMaQr(code.data.trim());
                         return;
@@ -1741,12 +1900,12 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
 
                 noiDungSheet.innerHTML =
                     '<div class="d-flex justify-content-between align-items-start gap-2 mb-2">' +
-                        '<div>' +
-                            '<div class="text-primary fw-bold small">' + thoatHtml(ts.ma_tai_san) + '</div>' +
-                            '<div class="fw-bold text-dark fs-6">' + thoatHtml(ts.ten_tai_san) + '</div>' +
-                            '<div class="text-muted small">' + thoatHtml(ts.ten_loai || '') + (ts.ten_phong_truc ? ' · ' + thoatHtml(ts.ten_phong_truc) : '') + '</div>' +
-                        '</div>' +
-                        '<span class="huy-hieu ' + tt[1] + '">' + thoatHtml(tt[0]) + '</span>' +
+                    '<div>' +
+                    '<div class="text-primary fw-bold small">' + thoatHtml(ts.ma_tai_san) + '</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(ts.ten_tai_san) + '</div>' +
+                    '<div class="text-muted small">' + thoatHtml(ts.ten_loai || '') + (ts.ten_phong_truc ? ' · ' + thoatHtml(ts.ten_phong_truc) : '') + '</div>' +
+                    '</div>' +
+                    '<span class="huy-hieu ' + tt[1] + '">' + thoatHtml(tt[0]) + '</span>' +
                     '</div>' +
                     '<div class="d-grid gap-2 mt-3" style="grid-template-columns: repeat(2, minmax(0, 1fr));">' + cacNut + '</div>' +
                     '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp mã khác</button>';
@@ -1760,13 +1919,13 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
                 const urlTra = lopPhu.getAttribute('data-url-tra') + '?ma_phieu=' + encodeURIComponent(pm.ma_phieu_muon || pm.ma_phieu || ma);
                 noiDungSheet.innerHTML =
                     '<div class="mb-3">' +
-                        '<div class="text-primary fw-bold small">PHIẾU MƯỢN</div>' +
-                        '<div class="fw-bold text-dark fs-6">' + thoatHtml(pm.ma_phieu_muon || pm.ma_phieu || ma) + '</div>' +
-                        '<div class="text-muted small">Người mượn: ' + thoatHtml(pm.ten_nguoi_muon || '---') + '</div>' +
+                    '<div class="text-primary fw-bold small">PHIẾU MƯỢN</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(pm.ma_phieu_muon || pm.ma_phieu || ma) + '</div>' +
+                    '<div class="text-muted small">Người mượn: ' + thoatHtml(pm.ten_nguoi_muon || '---') + '</div>' +
                     '</div>' +
                     '<div class="d-grid gap-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">' +
-                        (coQuyenMuon ? '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>' : '') +
-                        '<a href="' + urlCt + '" class="btn btn-phu">Xem chi tiết</a>' +
+                    (coQuyenMuon ? '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>' : '') +
+                    '<a href="' + urlCt + '" class="btn btn-phu">Xem chi tiết</a>' +
                     '</div>' +
                     '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
                 ganNutQuetTiep();
@@ -1778,8 +1937,8 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
                 const urlCt = lopPhu.getAttribute('data-url-chi-tiet-dc') + '?id=' + encodeURIComponent(dc.id);
                 noiDungSheet.innerHTML =
                     '<div class="mb-3">' +
-                        '<div class="text-primary fw-bold small">PHIẾU ĐIỀU CHUYỂN</div>' +
-                        '<div class="fw-bold text-dark fs-6">' + thoatHtml(dc.ma_dieu_chuyen || ma) + '</div>' +
+                    '<div class="text-primary fw-bold small">PHIẾU ĐIỀU CHUYỂN</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(dc.ma_dieu_chuyen || ma) + '</div>' +
                     '</div>' +
                     '<a href="' + urlCt + '" class="btn btn-chinh w-100">Xem chi tiết phiếu</a>' +
                     '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
@@ -1881,7 +2040,7 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
         const mq = window.matchMedia('(max-width: 767.98px)');
         const cacFormLoc = Array.from(document.querySelectorAll('main.noi-dung-chinh form[method="GET"], main.noi-dung-chinh form:not([method])')).filter(function (f) {
             const coTim = f.querySelector('input[name="tu_khoa"], input[name="q"], input[type="search"]');
-            const coLocThem = f.querySelectorAll('select, input[type="date"]').length > 0;
+            const coLocThem = f.querySelectorAll('select, input[type="date"], input[data-bo-chon-ngay="1"]').length > 0;
             return Boolean(coTim && coLocThem);
         });
         if (cacFormLoc.length === 0) return;
@@ -1894,7 +2053,7 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
             const cotTim = inputTim ? (inputTim.closest('[class*="col-"]') || inputTim.parentElement) : null;
             if (!cotTim) return;
 
-            const cacTruongPhu = Array.from(form.querySelectorAll('select, input[type="date"]'));
+            const cacTruongPhu = Array.from(form.querySelectorAll('select, input[type="date"], input[data-bo-chon-ngay="1"]'));
             let soDangLoc = 0;
             cacTruongPhu.forEach(function (el) {
                 if (el.value && el.value.trim() !== '') soDangLoc++;
@@ -1939,8 +2098,8 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
             sheet.innerHTML =
                 '<div class="qr-mob-sheet-tay-nam"></div>' +
                 '<div class="d-flex justify-content-between align-items-center mb-3">' +
-                    '<h3 class="h6 fw-bold mb-0">Bộ lọc danh sách</h3>' +
-                    '<button type="button" class="btn-close" aria-label="Đóng bộ lọc"></button>' +
+                '<h3 class="h6 fw-bold mb-0">Bộ lọc danh sách</h3>' +
+                '<button type="button" class="btn-close" aria-label="Đóng bộ lọc"></button>' +
                 '</div>' +
                 '<div class="bo-loc-sheet-than"></div>';
             overlay.appendChild(sheet);
@@ -2041,5 +2200,536 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
         khoiTaoBoLocMobile();
         toiUuFormMobile();
         dongBoBoDemKiemKeMobile();
+    });
+})();
+
+// =========================================================================
+// BỘ CHỌN NGÀY / NGÀY GIỜ CHUẨN VIỆT NAM (dd/mm/yyyy & dd/mm/yyyy HH:mm)
+// Tự động chuyển mọi input[type="date"] và input[type="datetime-local"]
+// sang hiển thị & nhập liệu theo định dạng ngày/tháng/năm, vẫn giữ nguyên
+// giá trị ISO (YYYY-MM-DD / YYYY-MM-DDTHH:mm) gửi lên máy chủ.
+// =========================================================================
+(function () {
+    'use strict';
+
+    const TEN_THANG = [
+        'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+        'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
+    ];
+    const TEN_THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function laNgayHopLe(nam, thang, ngay) {
+        if (!Number.isInteger(nam) || !Number.isInteger(thang) || !Number.isInteger(ngay)) return false;
+        if (nam < 1900 || nam > 2100 || thang < 1 || thang > 12 || ngay < 1 || ngay > 31) return false;
+        const d = new Date(nam, thang - 1, ngay);
+        return d.getFullYear() === nam && d.getMonth() === thang - 1 && d.getDate() === ngay;
+    }
+
+    function isoSangPhanTu(iso, laNgayGio) {
+        if (!iso || typeof iso !== 'string') return null;
+        const s = iso.trim();
+        if (laNgayGio) {
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+            if (!m) return null;
+            const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+            const h = m[4] !== undefined ? parseInt(m[4], 10) : 0;
+            const mi = m[5] !== undefined ? parseInt(m[5], 10) : 0;
+            if (!laNgayHopLe(y, mo, d) || h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+            return { y, mo, d, h, mi };
+        }
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return null;
+        const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+        if (!laNgayHopLe(y, mo, d)) return null;
+        return { y, mo, d, h: 0, mi: 0 };
+    }
+
+    function phanTuSangHienThi(p, laNgayGio) {
+        if (!p) return '';
+        const ngayStr = `${pad2(p.d)}/${pad2(p.mo)}/${p.y}`;
+        return laNgayGio ? `${ngayStr} ${pad2(p.h)}:${pad2(p.mi)}` : ngayStr;
+    }
+
+    function phanTuSangIso(p, laNgayGio) {
+        if (!p) return '';
+        const ngayIso = `${p.y}-${pad2(p.mo)}-${pad2(p.d)}`;
+        return laNgayGio ? `${ngayIso}T${pad2(p.h)}:${pad2(p.mi)}` : ngayIso;
+    }
+
+    function docChuoiHienThi(str, laNgayGio) {
+        const s = (str || '').trim();
+        if (!s) return { rong: true, p: null };
+
+        if (laNgayGio) {
+            const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{1,2}))?$/);
+            if (!m) return { rong: false, p: null };
+            const d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+            const h = m[4] !== undefined ? parseInt(m[4], 10) : 0;
+            const mi = m[5] !== undefined ? parseInt(m[5], 10) : 0;
+            if (!laNgayHopLe(y, mo, d) || h < 0 || h > 23 || mi < 0 || mi > 59) {
+                return { rong: false, p: null };
+            }
+            return { rong: false, p: { y, mo, d, h, mi } };
+        }
+
+        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (!m) return { rong: false, p: null };
+        const d = parseInt(m[1], 10), mo = parseInt(m[2], 10), y = parseInt(m[3], 10);
+        if (!laNgayHopLe(y, mo, d)) return { rong: false, p: null };
+        return { rong: false, p: { y, mo, d, h: 0, mi: 0 } };
+    }
+
+    // Popup dùng chung duy nhất cho toàn trang
+    let popupEl = null;
+    let trangThaiDangMo = null; // { orig, hienThi, laNgayGio, namXem, thangXem, gioChon, phutChon }
+
+    function taoPopupNeuChuaCo() {
+        if (popupEl) return popupEl;
+        popupEl = document.createElement('div');
+        popupEl.className = 'bo-chon-ngay-popup d-none';
+        popupEl.setAttribute('role', 'dialog');
+        popupEl.setAttribute('aria-label', 'Chọn ngày tháng');
+        document.body.appendChild(popupEl);
+
+        popupEl.addEventListener('mousedown', function (e) {
+            // Không làm mất focus ô nhập khi bấm trong popup trừ select
+            if (!(e.target instanceof HTMLSelectElement)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('mousedown', function (e) {
+            if (!trangThaiDangMo || popupEl.classList.contains('d-none')) return;
+            const target = e.target;
+            if (popupEl.contains(target)) return;
+            if (trangThaiDangMo.wrap && trangThaiDangMo.wrap.contains(target)) return;
+            dongPopup();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && trangThaiDangMo && !popupEl.classList.contains('d-none')) {
+                dongPopup();
+            }
+        });
+
+        window.addEventListener('resize', function () {
+            if (trangThaiDangMo && !popupEl.classList.contains('d-none')) {
+                datViTriPopup();
+            }
+        });
+
+        window.addEventListener('scroll', function () {
+            if (trangThaiDangMo && !popupEl.classList.contains('d-none')) {
+                datViTriPopup();
+            }
+        }, true);
+
+        return popupEl;
+    }
+
+    function dongPopup() {
+        if (popupEl) {
+            popupEl.classList.add('d-none');
+        }
+        trangThaiDangMo = null;
+    }
+
+    function datViTriPopup() {
+        if (!popupEl || !trangThaiDangMo) return;
+        const rect = trangThaiDangMo.hienThi.getBoundingClientRect();
+        const pw = popupEl.offsetWidth || 286;
+        const ph = popupEl.offsetHeight || 310;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        let top = rect.bottom + 6;
+        if (top + ph > vh - 8 && rect.top - ph - 6 > 8) {
+            top = rect.top - ph - 6;
+        }
+        if (top + ph > vh - 8) {
+            top = Math.max(8, vh - ph - 8);
+        }
+
+        let left = rect.left;
+        if (left + pw > vw - 8) {
+            left = Math.max(8, rect.right - pw);
+        }
+        if (left < 8) left = 8;
+
+        popupEl.style.top = top + 'px';
+        popupEl.style.left = left + 'px';
+    }
+
+    function capNhatGiaTriTuPhanTu(state, p, phatSuKien) {
+        const isoMoi = p ? phanTuSangIso(p, state.laNgayGio) : '';
+        const hienThiMoi = p ? phanTuSangHienThi(p, state.laNgayGio) : '';
+        const daThayDoi = state.orig.value !== isoMoi;
+        state.orig.value = isoMoi;
+        state.hienThi.value = hienThiMoi;
+        if (phatSuKien && daThayDoi) {
+            state.orig.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    function vePopup() {
+        if (!popupEl || !trangThaiDangMo) return;
+        const st = trangThaiDangMo;
+        const dangChon = isoSangPhanTu(st.orig.value, st.laNgayGio);
+        const homNay = new Date();
+        const hnY = homNay.getFullYear(), hnM = homNay.getMonth() + 1, hnD = homNay.getDate();
+
+        const namMin = Math.min(2000, st.namXem - 10);
+        const namMax = Math.max(hnY + 5, st.namXem + 10);
+
+        let optThang = '';
+        for (let m = 1; m <= 12; m++) {
+            optThang += `<option value="${m}" ${m === st.thangXem ? 'selected' : ''}>${TEN_THANG[m - 1]}</option>`;
+        }
+        let optNam = '';
+        for (let y = namMax; y >= namMin; y--) {
+            optNam += `<option value="${y}" ${y === st.namXem ? 'selected' : ''}>${y}</option>`;
+        }
+
+        // Tính ngày đầu tuần (T2 = 0 .. CN = 6)
+        const ngayDauThang = new Date(st.namXem, st.thangXem - 1, 1);
+        const thuDau = (ngayDauThang.getDay() + 6) % 7;
+        const soNgayThang = new Date(st.namXem, st.thangXem, 0).getDate();
+        const soNgayThangTruoc = new Date(st.namXem, st.thangXem - 1, 0).getDate();
+
+        let oNgayHtml = '';
+        for (let i = thuDau - 1; i >= 0; i--) {
+            const d = soNgayThangTruoc - i;
+            let mPrev = st.thangXem - 1, yPrev = st.namXem;
+            if (mPrev < 1) { mPrev = 12; yPrev--; }
+            oNgayHtml += `<button type="button" class="bo-chon-ngay-o khac-thang" data-y="${yPrev}" data-m="${mPrev}" data-d="${d}">${d}</button>`;
+        }
+
+        for (let d = 1; d <= soNgayThang; d++) {
+            const cls = ['bo-chon-ngay-o'];
+            if (st.namXem === hnY && st.thangXem === hnM && d === hnD) cls.push('hom-nay');
+            if (dangChon && dangChon.y === st.namXem && dangChon.mo === st.thangXem && dangChon.d === d) cls.push('dang-chon');
+            oNgayHtml += `<button type="button" class="${cls.join(' ')}" data-y="${st.namXem}" data-m="${st.thangXem}" data-d="${d}">${d}</button>`;
+        }
+
+        const tongO = thuDau + soNgayThang;
+        const oConLai = (7 - (tongO % 7)) % 7;
+        for (let d = 1; d <= oConLai; d++) {
+            let mNext = st.thangXem + 1, yNext = st.namXem;
+            if (mNext > 12) { mNext = 1; yNext++; }
+            oNgayHtml += `<button type="button" class="bo-chon-ngay-o khac-thang" data-y="${yNext}" data-m="${mNext}" data-d="${d}">${d}</button>`;
+        }
+
+        let gioHtml = '';
+        if (st.laNgayGio) {
+            let optGio = '';
+            for (let h = 0; h < 24; h++) {
+                optGio += `<option value="${h}" ${h === st.gioChon ? 'selected' : ''}>${pad2(h)}</option>`;
+            }
+            let optPhut = '';
+            for (let mi = 0; mi < 60; mi++) {
+                optPhut += `<option value="${mi}" ${mi === st.phutChon ? 'selected' : ''}>${pad2(mi)}</option>`;
+            }
+            gioHtml = `
+                <div class="bo-chon-ngay-gio-hang">
+                    <span>Giờ : Phút</span>
+                    <div class="bo-chon-ngay-gio-nhom">
+                        <select class="chon-gio-popup" aria-label="Chọn giờ">${optGio}</select>
+                        <span>:</span>
+                        <select class="chon-phut-popup" aria-label="Chọn phút">${optPhut}</select>
+                    </div>
+                </div>
+            `;
+        }
+
+        popupEl.innerHTML = `
+            <div class="bo-chon-ngay-dau">
+                <button type="button" class="bo-chon-ngay-dieu-huong nut-thang-truoc" aria-label="Tháng trước">&#8249;</button>
+                <div class="bo-chon-ngay-thang-nam">
+                    <select class="chon-thang-popup" aria-label="Chọn tháng">${optThang}</select>
+                    <select class="chon-nam-popup" aria-label="Chọn năm">${optNam}</select>
+                </div>
+                <button type="button" class="bo-chon-ngay-dieu-huong nut-thang-sau" aria-label="Tháng sau">&#8250;</button>
+            </div>
+            <div class="bo-chon-ngay-thu">${TEN_THU.map(t => `<span>${t}</span>`).join('')}</div>
+            <div class="bo-chon-ngay-luoi">${oNgayHtml}</div>
+            ${gioHtml}
+            <div class="bo-chon-ngay-chan">
+                <button type="button" class="nut-xoa-ngay">Xóa</button>
+                <div class="d-flex align-items-center gap-1">
+                    <button type="button" class="nut-hom-nay">Hôm nay</button>
+                    ${st.laNgayGio ? '<button type="button" class="nut-xong-ngay">Xong</button>' : ''}
+                </div>
+            </div>
+        `;
+
+        popupEl.querySelector('.nut-thang-truoc').addEventListener('click', function () {
+            st.thangXem--;
+            if (st.thangXem < 1) { st.thangXem = 12; st.namXem--; }
+            vePopup();
+        });
+        popupEl.querySelector('.nut-thang-sau').addEventListener('click', function () {
+            st.thangXem++;
+            if (st.thangXem > 12) { st.thangXem = 1; st.namXem++; }
+            vePopup();
+        });
+        popupEl.querySelector('.chon-thang-popup').addEventListener('change', function (e) {
+            st.thangXem = parseInt(e.target.value, 10) || st.thangXem;
+            vePopup();
+        });
+        popupEl.querySelector('.chon-nam-popup').addEventListener('change', function (e) {
+            st.namXem = parseInt(e.target.value, 10) || st.namXem;
+            vePopup();
+        });
+
+        popupEl.querySelectorAll('.bo-chon-ngay-o').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const y = parseInt(btn.dataset.y, 10);
+                const mo = parseInt(btn.dataset.m, 10);
+                const d = parseInt(btn.dataset.d, 10);
+                st.namXem = y;
+                st.thangXem = mo;
+                capNhatGiaTriTuPhanTu(st, { y, mo, d, h: st.gioChon, mi: st.phutChon }, true);
+                if (st.laNgayGio) {
+                    vePopup();
+                } else {
+                    dongPopup();
+                }
+            });
+        });
+
+        if (st.laNgayGio) {
+            const selGio = popupEl.querySelector('.chon-gio-popup');
+            const selPhut = popupEl.querySelector('.chon-phut-popup');
+            const capNhatGio = function () {
+                st.gioChon = parseInt(selGio.value, 10) || 0;
+                st.phutChon = parseInt(selPhut.value, 10) || 0;
+                const cur = isoSangPhanTu(st.orig.value, true) || {
+                    y: st.namXem, mo: st.thangXem, d: homNay.getDate(), h: st.gioChon, mi: st.phutChon
+                };
+                cur.h = st.gioChon;
+                cur.mi = st.phutChon;
+                capNhatGiaTriTuPhanTu(st, cur, true);
+            };
+            selGio.addEventListener('change', capNhatGio);
+            selPhut.addEventListener('change', capNhatGio);
+            const btnXong = popupEl.querySelector('.nut-xong-ngay');
+            if (btnXong) btnXong.addEventListener('click', dongPopup);
+        }
+
+        popupEl.querySelector('.nut-xoa-ngay').addEventListener('click', function () {
+            capNhatGiaTriTuPhanTu(st, null, true);
+            dongPopup();
+        });
+
+        popupEl.querySelector('.nut-hom-nay').addEventListener('click', function () {
+            const now = new Date();
+            const p = {
+                y: now.getFullYear(),
+                mo: now.getMonth() + 1,
+                d: now.getDate(),
+                h: st.laNgayGio ? st.gioChon : 0,
+                mi: st.laNgayGio ? st.phutChon : 0
+            };
+            st.namXem = p.y;
+            st.thangXem = p.mo;
+            capNhatGiaTriTuPhanTu(st, p, true);
+            if (st.laNgayGio) {
+                vePopup();
+            } else {
+                dongPopup();
+            }
+        });
+
+        datViTriPopup();
+    }
+
+    function moPopupCho(orig, hienThi, wrap, laNgayGio) {
+        if (orig.disabled || orig.readOnly) return;
+        taoPopupNeuChuaCo();
+        const cur = isoSangPhanTu(orig.value, laNgayGio);
+        const now = new Date();
+        trangThaiDangMo = {
+            orig,
+            hienThi,
+            wrap,
+            laNgayGio,
+            namXem: cur ? cur.y : now.getFullYear(),
+            thangXem: cur ? cur.mo : (now.getMonth() + 1),
+            gioChon: cur ? cur.h : now.getHours(),
+            phutChon: cur ? cur.mi : now.getMinutes()
+        };
+        popupEl.classList.remove('d-none');
+        vePopup();
+    }
+
+    function nangCapMotO(orig) {
+        if (!(orig instanceof HTMLInputElement)) return;
+        if (orig.dataset.daGanBoChonNgay === '1') return;
+        const kieu = (orig.getAttribute('type') || '').toLowerCase();
+        if (kieu !== 'date' && kieu !== 'datetime-local') return;
+
+        const laNgayGio = (kieu === 'datetime-local');
+        orig.dataset.daGanBoChonNgay = '1';
+        orig.dataset.boChonNgay = '1';
+        orig.dataset.kieuNgayGoc = kieu;
+
+        const giaTriBanDau = orig.value || orig.getAttribute('value') || '';
+        const wrap = document.createElement('div');
+        wrap.className = 'bo-chon-ngay-wrap';
+
+        const hienThi = document.createElement('input');
+        hienThi.type = 'text';
+        hienThi.className = (orig.className ? orig.className + ' ' : '') + 'bo-chon-ngay-input';
+        hienThi.placeholder = laNgayGio ? 'dd/mm/yyyy hh:mm' : 'dd/mm/yyyy';
+        hienThi.autocomplete = 'off';
+        hienThi.inputMode = 'numeric';
+        hienThi.maxLength = laNgayGio ? 16 : 10;
+        if (orig.required) hienThi.required = true;
+        if (orig.disabled) hienThi.disabled = true;
+        if (orig.readOnly) hienThi.readOnly = true;
+        if (orig.title) hienThi.title = orig.title;
+        const ariaLabel = orig.getAttribute('aria-label');
+        if (ariaLabel) hienThi.setAttribute('aria-label', ariaLabel);
+
+        const pBanDau = isoSangPhanTu(giaTriBanDau, laNgayGio);
+        hienThi.value = pBanDau ? phanTuSangHienThi(pBanDau, laNgayGio) : '';
+
+        const nutLich = document.createElement('button');
+        nutLich.type = 'button';
+        nutLich.className = 'bo-chon-ngay-nut';
+        nutLich.tabIndex = -1;
+        nutLich.disabled = orig.disabled || orig.readOnly;
+        nutLich.setAttribute('aria-label', laNgayGio ? 'Chọn ngày và giờ' : 'Chọn ngày');
+        nutLich.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+
+        // Đổi input gốc sang hidden để giữ nguyên name/id/value ISO cho backend & JS hiện có
+        orig.type = 'hidden';
+        orig.value = pBanDau ? phanTuSangIso(pBanDau, laNgayGio) : '';
+
+        orig.parentNode.insertBefore(wrap, orig);
+        wrap.appendChild(orig);
+        wrap.appendChild(hienThi);
+        wrap.appendChild(nutLich);
+
+        // Chuyển label[for="id"] sang focus vào ô hiển thị khi click
+        if (orig.id) {
+            const label = document.querySelector(`label[for="${CSS.escape(orig.id)}"]`);
+            if (label) {
+                label.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    hienThi.focus();
+                });
+            }
+        }
+
+        // Tự động chèn dấu / khi gõ số liên tiếp
+        hienThi.addEventListener('input', function (e) {
+            if (e.inputType && e.inputType.startsWith('delete')) return;
+            const raw = hienThi.value;
+            if (/^\d+$/.test(raw)) {
+                if (raw.length === 2 || raw.length === 4) {
+                    hienThi.value = raw.slice(0, 2) + '/' + (raw.length > 2 ? raw.slice(2, 4) + '/' : '');
+                }
+            } else if (/^\d{2}\/\d{2}$/.test(raw)) {
+                hienThi.value = raw + '/';
+            } else if (laNgayGio && /^\d{2}\/\d{2}\/\d{4}$/.test(raw)) {
+                hienThi.value = raw + ' ';
+            } else if (laNgayGio && /^\d{2}\/\d{2}\/\d{4} \d{2}$/.test(raw)) {
+                hienThi.value = raw + ':';
+            }
+        });
+
+        function xacNhanNhapTay(phatSuKien) {
+            const kq = docChuoiHienThi(hienThi.value, laNgayGio);
+            if (kq.rong) {
+                const daThayDoi = orig.value !== '';
+                orig.value = '';
+                hienThi.value = '';
+                if (phatSuKien && daThayDoi) {
+                    orig.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                return;
+            }
+            if (kq.p) {
+                const isoMoi = phanTuSangIso(kq.p, laNgayGio);
+                const daThayDoi = orig.value !== isoMoi;
+                orig.value = isoMoi;
+                hienThi.value = phanTuSangHienThi(kq.p, laNgayGio);
+                if (phatSuKien && daThayDoi) {
+                    orig.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                return;
+            }
+            // Nếu nhập sai định dạng -> khôi phục giá trị hợp lệ trước đó
+            const cu = isoSangPhanTu(orig.value, laNgayGio);
+            hienThi.value = cu ? phanTuSangHienThi(cu, laNgayGio) : '';
+        }
+
+        hienThi.addEventListener('blur', function () {
+            xacNhanNhapTay(true);
+        });
+
+        hienThi.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                xacNhanNhapTay(true);
+                dongPopup();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                moPopupCho(orig, hienThi, wrap, laNgayGio);
+            }
+        });
+
+        nutLich.addEventListener('click', function () {
+            if (trangThaiDangMo && trangThaiDangMo.orig === orig && popupEl && !popupEl.classList.contains('d-none')) {
+                dongPopup();
+            } else {
+                moPopupCho(orig, hienThi, wrap, laNgayGio);
+            }
+        });
+
+        hienThi.addEventListener('click', function () {
+            if (!trangThaiDangMo || trangThaiDangMo.orig !== orig || !popupEl || popupEl.classList.contains('d-none')) {
+                moPopupCho(orig, hienThi, wrap, laNgayGio);
+            }
+        });
+
+        // Hỗ trợ form.reset()
+        if (orig.form) {
+            orig.form.addEventListener('reset', function () {
+                setTimeout(function () {
+                    const pReset = isoSangPhanTu(orig.defaultValue || '', laNgayGio);
+                    orig.value = pReset ? phanTuSangIso(pReset, laNgayGio) : '';
+                    hienThi.value = pReset ? phanTuSangHienThi(pReset, laNgayGio) : '';
+                }, 0);
+            });
+        }
+    }
+
+    window.khoiTaoBoChonNgay = function (phamVi) {
+        const goc = phamVi || document;
+        goc.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(nangCapMotO);
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+        window.khoiTaoBoChonNgay(document);
+
+        // Tự động áp dụng cho nội dung tải động (AJAX / Modal)
+        const obs = new MutationObserver(function (mutations) {
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node.nodeType !== 1) continue;
+                    if (node.matches && node.matches('input[type="date"], input[type="datetime-local"]')) {
+                        nangCapMotO(node);
+                    } else if (node.querySelectorAll) {
+                        node.querySelectorAll('input[type="date"], input[type="datetime-local"]').forEach(nangCapMotO);
+                    }
+                }
+            }
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
     });
 })();

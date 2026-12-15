@@ -42,17 +42,18 @@ const NHAC_KHOANG_GOM_LUOT_GIAY = 300;
 
 /**
  * Thiết lập cấu hình / tệp nhật ký thay thế CHỈ DÙNG CHO KIỂM THỬ TỰ ĐỘNG.
- * Giúp bộ test chạy với nhà cung cấp mô phỏng, hàm gửi email giả và tệp nhật ký tạm, không đụng tệp thật.
+ * Giúp bộ test chạy với nhà cung cấp mô phỏng, hàm gửi email/HTTP giả và tệp nhật ký tạm, không đụng tệp thật.
  * Truyền (null, null) để trả về hành vi bình thường.
  *
  * @param array<string, mixed>|null $cauHinh Mảng cấu hình 'sms' thay thế
  * @param string|null $tepNhatKy Đường dẫn tệp nhật ký tạm
  * @param array<string, mixed>|null $cauHinhEmail Mảng cấu hình 'email' thay thế
  * @param callable|null $hamGuiEmailGia Hàm mock gửi email (nhận $den, $tieuDe, $html, $text, $ch)
+ * @param callable|null $hamGuiHttpGia Hàm mock HTTP cho Android SMS Gateway/Cloud (nhận $url, $duLieuJson, $ch, $tuyChon)
  */
-function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $cauHinhEmail = null, ?callable $hamGuiEmailGia = null): void
+function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $cauHinhEmail = null, ?callable $hamGuiEmailGia = null, ?callable $hamGuiHttpGia = null): void
 {
-    if ($cauHinh === null && $tepNhatKy === null && $cauHinhEmail === null && $hamGuiEmailGia === null) {
+    if ($cauHinh === null && $tepNhatKy === null && $cauHinhEmail === null && $hamGuiEmailGia === null && $hamGuiHttpGia === null) {
         unset($GLOBALS['__sms_thu_nghiem']);
         return;
     }
@@ -61,6 +62,7 @@ function sms_thiet_lap_thu_nghiem(?array $cauHinh, ?string $tepNhatKy, ?array $c
         'tep_nhat_ky'    => $tepNhatKy,
         'cau_hinh_email' => $cauHinhEmail,
         'ham_gui_email'  => $hamGuiEmailGia,
+        'ham_gui_http'   => $hamGuiHttpGia,
     ];
 }
 
@@ -80,6 +82,7 @@ function sms_cau_hinh(): array
         'gio_gui_tu'      => 7,
         'gio_gui_den'     => 21,
         'android_gateway' => ['url' => '', 'tai_khoan' => '', 'mat_khau' => ''],
+        'android_cloud'   => ['url' => 'https://api.sms-gate.app/3rdparty/v1/message', 'tai_khoan' => '', 'mat_khau' => ''],
         'esms'            => ['api_key' => '', 'secret_key' => '', 'brandname' => ''],
     ];
 
@@ -97,6 +100,7 @@ function sms_cau_hinh(): array
     $ch['gio_gui_tu'] = max(0, min(24, (int)$ch['gio_gui_tu']));
     $ch['gio_gui_den'] = max(0, min(24, (int)$ch['gio_gui_den']));
     $ch['android_gateway'] = array_replace($macDinh['android_gateway'], is_array($ch['android_gateway']) ? $ch['android_gateway'] : []);
+    $ch['android_cloud'] = array_replace($macDinh['android_cloud'], is_array($ch['android_cloud']) ? $ch['android_cloud'] : []);
     $ch['esms'] = array_replace($macDinh['esms'], is_array($ch['esms']) ? $ch['esms'] : []);
 
     return $ch;
@@ -315,44 +319,110 @@ function sms_do_dai_gsm7(string $noiDung): int
 }
 
 /**
- * Soạn nội dung SMS nhắc trả thiết bị quá hạn: tiếng Việt KHÔNG DẤU, không quá 160 ký tự,
+ * Soạn nội dung SMS nhắc trả thiết bị quá hạn: tiếng Việt KHÔNG DẤU, không quá 160 ký tự GSM-7,
  * chỉ nhắc việc mượn - trả, không chứa nội dung quảng cáo.
- * Mẫu: "[QLTS] Ban {ho_ten} dang muon thiet bi, phieu {ma_phieu}, han tra {dd/mm HH:ii}. Vui long tra tai {ten_phong_truc}."
+ * Mẫu: "[QLTS] Ban {ho_ten} dang muon {thiet_bi}, han tra {dd/mm/YYYY HH:ii}. Vui long tra tai {ten_phong_truc}."
  *
- * @param array<string, mixed> $phieu Phải có: ho_ten (hoặc ten_nguoi_muon), ma_phieu_muon (hoặc ma_phieu), han_tra, ten_phong_truc
+ * @param array<string, mixed> $phieu Có: ho_ten (hoặc ten_nguoi_muon), han_tra, ten_phong_truc, thiet_bi_chua_tra (tùy chọn)
  * @return string Nội dung tin nhắn
  */
 function sms_tao_noi_dung_qua_han(array $phieu): string
 {
     $hoTen = sms_bo_dau((string)($phieu['ho_ten'] ?? $phieu['ten_nguoi_muon'] ?? ''));
-    $maPhieu = preg_replace('/[^A-Za-z0-9\-]/', '', (string)($phieu['ma_phieu_muon'] ?? $phieu['ma_phieu'] ?? '')) ?? '';
-    $tsHanTra = strtotime((string)($phieu['han_tra'] ?? ''));
-    $hanTra = $tsHanTra !== false ? date('d/m H:i', $tsHanTra) : '--/-- --:--';
+
+    $hanTraTho = trim((string)($phieu['han_tra'] ?? ''));
+    $tsHanTra = $hanTraTho !== '' ? strtotime($hanTraTho) : false;
+    $hanTra = $tsHanTra !== false ? date('d/m/Y H:i', $tsHanTra) : '--/--/---- --:--';
+
     $phongTruc = sms_bo_dau((string)($phieu['ten_phong_truc'] ?? ''));
     if ($phongTruc === '') {
         $phongTruc = 'phong truc';
     }
 
-    $ghep = static function (string $ten, string $phong) use ($maPhieu, $hanTra): string {
-        $noiDung = "[QLTS] Ban {$ten} dang muon thiet bi, phieu {$maPhieu}, han tra {$hanTra}. Vui long tra tai {$phong}.";
+    // Xác định tên thiết bị chưa trả đầu tiên (tối đa 30 ký tự) + hậu tố nếu còn thiết bị khác
+    $dsThietBi = is_array($phieu['thiet_bi_chua_tra'] ?? null) ? $phieu['thiet_bi_chua_tra'] : [];
+    $tenThietBi = '';
+    $tongSoLuong = 0;
+    foreach ($dsThietBi as $tb) {
+        if (!is_array($tb)) {
+            continue;
+        }
+        $sl = max(1, (int)($tb['so_luong'] ?? 1));
+        $tongSoLuong += $sl;
+        if ($tenThietBi === '') {
+            $tenSach = sms_bo_dau((string)($tb['ten_tai_san'] ?? ''));
+            if ($tenSach !== '') {
+                $tenThietBi = $tenSach;
+            }
+        }
+    }
+
+    $hauToThietBi = '';
+    if ($tenThietBi === '') {
+        $tenThietBi = 'thiet bi';
+    } else {
+        if (strlen($tenThietBi) > 30) {
+            $tenThietBi = rtrim(substr($tenThietBi, 0, 30), " .,-/(");
+            if ($tenThietBi === '') {
+                $tenThietBi = 'thiet bi';
+            }
+        }
+        $soConLai = max(0, $tongSoLuong - 1);
+        if ($soConLai > 0) {
+            $hauToThietBi = " +{$soConLai} thiet bi khac";
+        }
+    }
+
+    $ghep = static function (string $ten, string $tenTb, string $hauTo, string $phong) use ($hanTra): string {
+        $thietBiStr = trim($tenTb . $hauTo);
+        if ($thietBiStr === '') {
+            $thietBiStr = 'thiet bi';
+        }
+        $noiDung = "[QLTS] Ban {$ten} dang muon {$thietBiStr}, han tra {$hanTra}. Vui long tra tai {$phong}.";
         return preg_replace('/ {2,}/', ' ', $noiDung) ?? $noiDung;
     };
 
-    $noiDung = $ghep($hoTen, $phongTruc);
+    $noiDung = $ghep($hoTen, $tenThietBi, $hauToThietBi, $phongTruc);
 
-    // Rút gọn tên phòng trực rồi họ tên nếu vượt 160 ký tự
+    // Nếu vượt 160 ký tự GSM-7: rút gọn tên thiết bị trước, rồi phòng trực, rồi họ tên (KHÔNG cắt hạn trả)
     $du = sms_do_dai_gsm7($noiDung) - SMS_DO_DAI_TOI_DA;
-    if ($du > 0) {
-        $phongTruc = rtrim(substr($phongTruc, 0, max(8, strlen($phongTruc) - $du)));
-        $noiDung = $ghep($hoTen, $phongTruc);
+    if ($du > 0 && strlen($tenThietBi) > 8) {
+        $tenThietBi = rtrim(substr($tenThietBi, 0, max(8, strlen($tenThietBi) - $du)), " .,-/(");
+        if ($tenThietBi === '') {
+            $tenThietBi = 'thiet bi';
+        }
+        $noiDung = $ghep($hoTen, $tenThietBi, $hauToThietBi, $phongTruc);
     }
+
     $du = sms_do_dai_gsm7($noiDung) - SMS_DO_DAI_TOI_DA;
-    if ($du > 0) {
-        $hoTen = rtrim(substr($hoTen, 0, max(8, strlen($hoTen) - $du)));
-        $noiDung = $ghep($hoTen, $phongTruc);
+    if ($du > 0 && strlen($phongTruc) > 8) {
+        $phongTruc = rtrim(substr($phongTruc, 0, max(8, strlen($phongTruc) - $du)), " .,-/(");
+        if ($phongTruc === '') {
+            $phongTruc = 'phong';
+        }
+        $noiDung = $ghep($hoTen, $tenThietBi, $hauToThietBi, $phongTruc);
     }
+
+    $du = sms_do_dai_gsm7($noiDung) - SMS_DO_DAI_TOI_DA;
+    if ($du > 0 && strlen($hoTen) > 8) {
+        $hoTen = rtrim(substr($hoTen, 0, max(8, strlen($hoTen) - $du)), " .,-/(");
+        $noiDung = $ghep($hoTen, $tenThietBi, $hauToThietBi, $phongTruc);
+    }
+
+    // Bảo vệ cuối: đảm bảo luôn <= 160 GSM-7 mà tuyệt đối không cắt bớt năm/giờ hạn trả
     while (sms_do_dai_gsm7($noiDung) > SMS_DO_DAI_TOI_DA) {
-        $noiDung = substr($noiDung, 0, -1);
+        if (strlen($tenThietBi) > 1) {
+            $tenThietBi = rtrim(substr($tenThietBi, 0, -1), " .,-/(");
+        } elseif (strlen($phongTruc) > 1) {
+            $phongTruc = rtrim(substr($phongTruc, 0, -1), " .,-/(");
+        } elseif (strlen($hoTen) > 0) {
+            $hoTen = rtrim(substr($hoTen, 0, -1), " .,-/(");
+        } elseif ($hauToThietBi !== '') {
+            $hauToThietBi = rtrim(substr($hauToThietBi, 0, -1));
+        } else {
+            break;
+        }
+        $noiDung = $ghep($hoTen, $tenThietBi, $hauToThietBi, $phongTruc);
     }
 
     return $noiDung;
@@ -702,6 +772,11 @@ function sms_trong_khung_gio(array $cauHinh, ?int $bayGio = null): bool
  */
 function sms_mo_ta_ma_loi(string $maLoi): string
 {
+    if (str_starts_with($maLoi, 'local_') && str_contains($maLoi, '|cloud_')) {
+        [$phanLocal, $phanCloud] = explode('|cloud_', $maLoi, 2);
+        $maLocal = substr($phanLocal, 6);
+        return 'Không gửi được qua cả cổng Local (' . rtrim(sms_mo_ta_ma_loi($maLocal), '.') . ') và Cloud (' . rtrim(sms_mo_ta_ma_loi($phanCloud), '.') . ').';
+    }
     if (str_starts_with($maLoi, 'http_')) {
         return 'Cổng SMS trả về mã lỗi HTTP ' . substr($maLoi, 5) . '.';
     }
@@ -741,15 +816,18 @@ function sms_mo_ta_ma_loi(string $maLoi): string
 
 /**
  * Điều phối gửi tin tới nhà cung cấp theo cấu hình.
+ * Trả thêm 'nha_cung_cap_thuc_te' để nhật ký ghi đúng cổng đã dùng (đặc biệt với 'android_tu_dong').
  *
- * @return array{thanh_cong: bool, ma_loi: string}
+ * @return array{thanh_cong: bool, ma_loi: string, nha_cung_cap_thuc_te?: string}
  */
 function sms_gui_qua_nha_cung_cap(string $sdtChuan, string $noiDung, array $cauHinh): array
 {
     return match ($cauHinh['nha_cung_cap']) {
-        'mo_phong'        => sms_gui_mo_phong($sdtChuan, $noiDung),
-        'android_gateway' => sms_gui_android_gateway($sdtChuan, $noiDung, (array)$cauHinh['android_gateway']),
-        'esms'            => sms_gui_esms($sdtChuan, $noiDung, (array)$cauHinh['esms']),
+        'mo_phong'        => sms_gui_mo_phong($sdtChuan, $noiDung) + ['nha_cung_cap_thuc_te' => 'mo_phong'],
+        'android_gateway' => sms_gui_android_gateway($sdtChuan, $noiDung, (array)$cauHinh['android_gateway']) + ['nha_cung_cap_thuc_te' => 'android_gateway'],
+        'android_cloud'   => sms_gui_android_cloud($sdtChuan, $noiDung, (array)($cauHinh['android_cloud'] ?? [])) + ['nha_cung_cap_thuc_te' => 'android_cloud'],
+        'android_tu_dong' => sms_gui_android_tu_dong($sdtChuan, $noiDung, $cauHinh),
+        'esms'            => sms_gui_esms($sdtChuan, $noiDung, (array)$cauHinh['esms']) + ['nha_cung_cap_thuc_te' => 'esms'],
         default           => ['thanh_cong' => false, 'ma_loi' => 'nha_cung_cap_khong_hop_le'],
     };
 }
@@ -765,6 +843,97 @@ function sms_gui_mo_phong(string $sdtChuan, string $noiDung): array
 }
 
 /**
+ * Hàm nội bộ gửi POST JSON tới cổng Android SMS Gateway (dùng chung cho Local và Cloud).
+ * Phân biệt rõ lỗi pha kết nối (trước khi gửi được yêu cầu) với lỗi sau khi đã kết nối / đã có phản hồi HTTP.
+ *
+ * @param array{url?: string, tai_khoan?: string, mat_khau?: string} $ch
+ * @param bool $chiHttps Bắt buộc giao thức https:// (dùng cho Cloud)
+ * @param int $connectTimeout Thời gian chờ kết nối tối đa (giây)
+ * @param int $timeout Tổng thời gian chờ yêu cầu tối đa (giây)
+ * @return array{thanh_cong: bool, ma_loi: string, loi_ket_noi: bool}
+ */
+function sms_gui_http_android_gateway(string $sdtChuan, string $noiDung, array $ch, bool $chiHttps = false, int $connectTimeout = 5, int $timeout = 10): array
+{
+    $url = trim((string)($ch['url'] ?? ''));
+    $mauGiaoThuc = $chiHttps ? '~^https://~i' : '~^https?://~i';
+    if ($url === '' || !preg_match($mauGiaoThuc, $url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+        return ['thanh_cong' => false, 'ma_loi' => 'cau_hinh_url_khong_hop_le', 'loi_ket_noi' => false];
+    }
+
+    $duLieu = json_encode([
+        'textMessage'  => ['text' => $noiDung],
+        'phoneNumbers' => [$sdtChuan],
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    $tuyChon = [
+        'chi_https'       => $chiHttps,
+        'connect_timeout' => max(1, $connectTimeout),
+        'timeout'         => max(1, $timeout),
+    ];
+
+    // Điểm bơm giả lập HTTP chỉ dùng cho kiểm thử tự động (không gọi mạng thật)
+    $hamHttpGia = $GLOBALS['__sms_thu_nghiem']['ham_gui_http'] ?? null;
+    if (is_callable($hamHttpGia)) {
+        $kqGia = $hamHttpGia($url, (string)$duLieu, $ch, $tuyChon);
+        $maLoiCurl = (int)($kqGia['ma_loi_curl'] ?? 0);
+        $maHttp = (int)($kqGia['ma_http'] ?? 0);
+        $daKetNoi = (bool)($kqGia['da_ket_noi'] ?? ($maLoiCurl === 0 && $maHttp > 0));
+    } else {
+        if (!function_exists('curl_init')) {
+            return ['thanh_cong' => false, 'ma_loi' => 'thieu_curl', 'loi_ket_noi' => false];
+        }
+
+        $ketNoi = curl_init($url);
+        curl_setopt_array($ketNoi, [
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $duLieu,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
+            CURLOPT_CONNECTTIMEOUT => $tuyChon['connect_timeout'],
+            CURLOPT_TIMEOUT        => $tuyChon['timeout'],
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS      => $chiHttps ? CURLPROTO_HTTPS : (CURLPROTO_HTTP | CURLPROTO_HTTPS),
+        ]);
+
+        $taiKhoan = (string)($ch['tai_khoan'] ?? '');
+        if ($taiKhoan !== '') {
+            curl_setopt($ketNoi, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
+            curl_setopt($ketNoi, CURLOPT_USERPWD, $taiKhoan . ':' . (string)($ch['mat_khau'] ?? ''));
+        }
+
+        curl_exec($ketNoi);
+        $maLoiCurl = curl_errno($ketNoi);
+        $maHttp = (int)curl_getinfo($ketNoi, CURLINFO_RESPONSE_CODE);
+        $thoiGianKetNoi = (float)curl_getinfo($ketNoi, CURLINFO_CONNECT_TIME);
+        $thoiGianTruocTruyen = (float)curl_getinfo($ketNoi, CURLINFO_PRETRANSFER_TIME);
+        $soByteGui = (float)curl_getinfo($ketNoi, CURLINFO_SIZE_UPLOAD);
+        $daKetNoi = ($thoiGianKetNoi > 0.0) || ($thoiGianTruocTruyen > 0.0) || ($soByteGui > 0.0);
+        unset($ketNoi);
+    }
+
+    if ($maLoiCurl !== 0) {
+        // Chỉ coi là lỗi kết nối khi chưa kết nối được tới máy chủ (phân giải DNS / từ chối kết nối / SSL handshake / timeout kết nối)
+        $cacMaLoiKetNoi = [
+            defined('CURLE_COULDNT_RESOLVE_PROXY') ? CURLE_COULDNT_RESOLVE_PROXY : 5,
+            defined('CURLE_COULDNT_RESOLVE_HOST') ? CURLE_COULDNT_RESOLVE_HOST : 6,
+            defined('CURLE_COULDNT_CONNECT') ? CURLE_COULDNT_CONNECT : 7,
+            defined('CURLE_SSL_CONNECT_ERROR') ? CURLE_SSL_CONNECT_ERROR : 35,
+        ];
+        $maTimeout = defined('CURLE_OPERATION_TIMEDOUT') ? CURLE_OPERATION_TIMEDOUT : 28;
+        $laLoiKetNoi = in_array($maLoiCurl, $cacMaLoiKetNoi, true)
+            || ($maLoiCurl === $maTimeout && !$daKetNoi);
+
+        return ['thanh_cong' => false, 'ma_loi' => 'curl_' . $maLoiCurl, 'loi_ket_noi' => $laLoiKetNoi];
+    }
+
+    if ($maHttp < 200 || $maHttp >= 300) {
+        return ['thanh_cong' => false, 'ma_loi' => 'http_' . $maHttp, 'loi_ket_noi' => false];
+    }
+
+    return ['thanh_cong' => true, 'ma_loi' => '', 'loi_ket_noi' => false];
+}
+
+/**
  * Gửi qua ứng dụng Android SMS Gateway (github.com/capcom6/android-sms-gateway) chạy trên điện thoại trong mạng LAN.
  * POST JSON {"textMessage":{"text":...},"phoneNumbers":["+84..."]}, Basic Auth nếu có tài khoản, timeout 10 giây.
  * Mã HTTP 2xx (thường là 202 Accepted) được coi là đã giao cho điện thoại gửi.
@@ -774,50 +943,64 @@ function sms_gui_mo_phong(string $sdtChuan, string $noiDung): array
  */
 function sms_gui_android_gateway(string $sdtChuan, string $noiDung, array $ch): array
 {
-    $url = trim((string)($ch['url'] ?? ''));
-    if ($url === '' || !preg_match('~^https?://~i', $url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
-        return ['thanh_cong' => false, 'ma_loi' => 'cau_hinh_url_khong_hop_le'];
-    }
-    if (!function_exists('curl_init')) {
-        return ['thanh_cong' => false, 'ma_loi' => 'thieu_curl'];
-    }
+    $kq = sms_gui_http_android_gateway($sdtChuan, $noiDung, $ch, false, 5, 10);
+    return ['thanh_cong' => $kq['thanh_cong'], 'ma_loi' => $kq['ma_loi']];
+}
 
-    $duLieu = json_encode([
-        'textMessage'  => ['text' => $noiDung],
-        'phoneNumbers' => [$sdtChuan],
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+/**
+ * Gửi qua ứng dụng Android SMS Gateway chế độ Cloud Server (bắt buộc HTTPS).
+ * POST JSON {"textMessage":{"text":...},"phoneNumbers":["+84..."]}, Basic Auth, timeout 10 giây.
+ *
+ * @param array{url?: string, tai_khoan?: string, mat_khau?: string} $ch
+ * @return array{thanh_cong: bool, ma_loi: string}
+ */
+function sms_gui_android_cloud(string $sdtChuan, string $noiDung, array $ch): array
+{
+    $kq = sms_gui_http_android_gateway($sdtChuan, $noiDung, $ch, true, 5, 10);
+    return ['thanh_cong' => $kq['thanh_cong'], 'ma_loi' => $kq['ma_loi']];
+}
 
-    $ketNoi = curl_init($url);
-    curl_setopt_array($ketNoi, [
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $duLieu,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json'],
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_TIMEOUT        => 10,
-        CURLOPT_FOLLOWLOCATION => false,
-        CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-    ]);
-
-    $taiKhoan = (string)($ch['tai_khoan'] ?? '');
-    if ($taiKhoan !== '') {
-        curl_setopt($ketNoi, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
-        curl_setopt($ketNoi, CURLOPT_USERPWD, $taiKhoan . ':' . (string)($ch['mat_khau'] ?? ''));
-    }
-
-    curl_exec($ketNoi);
-    $maLoiCurl = curl_errno($ketNoi);
-    $maHttp = (int)curl_getinfo($ketNoi, CURLINFO_RESPONSE_CODE);
-    unset($ketNoi);
-
-    if ($maLoiCurl !== 0) {
-        return ['thanh_cong' => false, 'ma_loi' => 'curl_' . $maLoiCurl];
-    }
-    if ($maHttp < 200 || $maHttp >= 300) {
-        return ['thanh_cong' => false, 'ma_loi' => 'http_' . $maHttp];
+/**
+ * Chế độ tự động: thử cổng Local trước (CONNECTTIMEOUT ngắn 3 giây).
+ * CHỈ chuyển sang Cloud khi lỗi kết nối tới điện thoại trước khi gửi được yêu cầu.
+ * Không chuyển sang Cloud nếu Local đã phản hồi HTTP (kể cả 401/5xx) hoặc timeout sau khi đã kết nối (tránh gửi trùng).
+ *
+ * @param array<string, mixed> $cauHinh
+ * @return array{thanh_cong: bool, ma_loi: string, nha_cung_cap_thuc_te: string}
+ */
+function sms_gui_android_tu_dong(string $sdtChuan, string $noiDung, array $cauHinh): array
+{
+    $kqLocal = sms_gui_http_android_gateway($sdtChuan, $noiDung, (array)($cauHinh['android_gateway'] ?? []), false, 3, 10);
+    if ($kqLocal['thanh_cong']) {
+        return [
+            'thanh_cong'           => true,
+            'ma_loi'               => '',
+            'nha_cung_cap_thuc_te' => 'android_gateway',
+        ];
     }
 
-    return ['thanh_cong' => true, 'ma_loi' => ''];
+    if (!$kqLocal['loi_ket_noi']) {
+        return [
+            'thanh_cong'           => false,
+            'ma_loi'               => $kqLocal['ma_loi'],
+            'nha_cung_cap_thuc_te' => 'android_gateway',
+        ];
+    }
+
+    $kqCloud = sms_gui_http_android_gateway($sdtChuan, $noiDung, (array)($cauHinh['android_cloud'] ?? []), true, 5, 10);
+    if ($kqCloud['thanh_cong']) {
+        return [
+            'thanh_cong'           => true,
+            'ma_loi'               => '',
+            'nha_cung_cap_thuc_te' => 'android_cloud',
+        ];
+    }
+
+    return [
+        'thanh_cong'           => false,
+        'ma_loi'               => 'local_' . $kqLocal['ma_loi'] . '|cloud_' . $kqCloud['ma_loi'],
+        'nha_cung_cap_thuc_te' => 'android_cloud',
+    ];
 }
 
 /**
@@ -966,17 +1149,22 @@ function sms_tai_thiet_bi_chua_tra(int $phieuId): array
     if ($phieuId <= 0) {
         return [];
     }
-    $sql = "SELECT ts.ma_tai_san, ts.ten_tai_san
-            FROM chi_tiet_muon ctm
-            JOIN tai_san ts ON ctm.tai_san_id = ts.id
-            WHERE ctm.phieu_muon_id = ? AND ctm.thoi_gian_tra IS NULL
-            ORDER BY ctm.id ASC";
-    $stmt = db()->prepare($sql);
-    $stmt->bind_param('i', $phieuId);
-    $stmt->execute();
-    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
-    $stmt->close();
-    return $rows;
+    try {
+        $sql = "SELECT ts.ma_tai_san, ts.ten_tai_san
+                FROM chi_tiet_muon ctm
+                JOIN tai_san ts ON ctm.tai_san_id = ts.id
+                WHERE ctm.phieu_muon_id = ? AND ctm.thoi_gian_tra IS NULL
+                ORDER BY ctm.id ASC";
+        $stmt = db()->prepare($sql);
+        $stmt->bind_param('i', $phieuId);
+        $stmt->execute();
+        $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        $stmt->close();
+        return $rows;
+    } catch (Throwable $e) {
+        error_log('[SMS] Không tải được danh sách thiết bị chưa trả cho phiếu #' . $phieuId . ': ' . $e->getMessage());
+        return [];
+    }
 }
 
 /**
@@ -1209,6 +1397,9 @@ function sms_xu_ly_phieu(array $phieu, ?int $nhanVienId, ?int $phongTrucGioiHan 
                     $noiDung = sms_tao_noi_dung_qua_han($phieu);
                     $banGhiSms['do_dai_noi_dung'] = strlen($noiDung);
                     $kqSms = sms_gui_qua_nha_cung_cap($sdt, $noiDung, $chSms);
+                    if (!empty($kqSms['nha_cung_cap_thuc_te'])) {
+                        $banGhiSms['nha_cung_cap'] = (string)$kqSms['nha_cung_cap_thuc_te'];
+                    }
                     $ttSms = $kqSms['thanh_cong'] ? SMS_DA_GUI : SMS_LOI;
                     if (!sms_ghi_nhat_ky($banGhiSms + ['trang_thai' => $ttSms, 'ma_loi' => $kqSms['ma_loi']])) {
                         error_log('[SMS] Đã xử lý phiếu #' . $phieuId . ' (' . $ttSms . ') nhưng không ghi được nhật ký.');

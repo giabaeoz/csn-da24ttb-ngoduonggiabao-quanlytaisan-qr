@@ -716,8 +716,8 @@ function tong_quan_xu_huong_tuan(mysqli $db, array $nguoiDung, int $tuan = 0): a
         'tra'        => $dataTra,
         'tong_muon'  => $tongMuon,
         'tong_tra'   => $tongTra,
-        'tu_ngay'    => $thuHai->format('d/m'),
-        'den_ngay'   => $chuNhat->format('d/m'),
+        'tu_ngay'    => $thuHai->format('d/m/Y'),
+        'den_ngay'   => $chuNhat->format('d/m/Y'),
     ];
 }
 
@@ -1064,7 +1064,7 @@ function tong_quan_bieu_do_admin(mysqli $db, int $tuan = 0): array
     $kkDangMo = (int)($rowKk['kk_dang_mo'] ?? 0);
     $kkHoanTat = (int)($rowKk['kk_hoan_tat'] ?? 0);
 
-    $rowDc = $db->query("SELECT COUNT(*) AS tong_dc FROM dieu_chuyen")->fetch_assoc();
+    $rowDc = $db->query("SELECT COUNT(*) AS tong_dc FROM phieu_dieu_chuyen")->fetch_assoc();
     $tongDc = (int)($rowDc['tong_dc'] ?? 0);
 
     // 5. Chuỗi thời gian 14 ngày gần nhất cho biểu đồ đường trải dài (So sánh các phòng trực & toàn trường)

@@ -176,7 +176,7 @@ foreach ($danhSachNguoiMuon as $nm) {
                             <td class="text-center text-nowrap"><span class="badge rounded-pill bg-light text-dark border px-2 py-1"><?= $soChuaTraNm ?></span></td>
                             <td class="text-nowrap">
                                 <?php if ($soChuaTraNm > 0): ?>
-                                    <div class="mb-1 text-nowrap"><?= $hanTraNm !== '' ? date('d/m - H:i', strtotime($hanTraNm)) : '---' ?></div>
+                                    <div class="mb-1 text-nowrap"><?= $hanTraNm !== '' ? date('d/m/Y - H:i', strtotime($hanTraNm)) : '---' ?></div>
                                     <?php if ($soQuaHanNm > 0): ?>
                                         <span class="huy-hieu huy-hieu-nguy-hiem"><?= icon('alert-triangle') ?> <span>Quá hạn</span></span>
                                     <?php else: ?>

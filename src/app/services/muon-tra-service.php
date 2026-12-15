@@ -706,11 +706,22 @@ function muon_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 15)
         $types .= 'i';
     }
 
-    // 2. Lọc theo trạng thái phiếu (DANG_MUON / DA_TRA)
+    // 2. Lọc theo trạng thái phiếu (DANG_MUON / DA_TRA / QUA_HAN / TRA_MOT_PHAN)
     if (!empty($boLoc['trang_thai'])) {
-        $where .= " AND pm.trang_thai = ?";
-        $params[] = (string)$boLoc['trang_thai'];
-        $types .= 's';
+        $ttLoc = (string)$boLoc['trang_thai'];
+        if ($ttLoc === 'QUA_HAN') {
+            $where .= " AND pm.trang_thai = 'DANG_MUON' AND pm.han_tra IS NOT NULL AND pm.han_tra < NOW()";
+        } elseif ($ttLoc === 'TRA_MOT_PHAN') {
+            $where .= " AND pm.trang_thai = 'DANG_MUON' AND EXISTS (
+                SELECT 1 FROM chi_tiet_muon ctm_p WHERE ctm_p.phieu_muon_id = pm.id AND ctm_p.thoi_gian_tra IS NOT NULL
+            ) AND EXISTS (
+                SELECT 1 FROM chi_tiet_muon ctm_u WHERE ctm_u.phieu_muon_id = pm.id AND ctm_u.thoi_gian_tra IS NULL
+            )";
+        } else {
+            $where .= " AND pm.trang_thai = ?";
+            $params[] = $ttLoc;
+            $types .= 's';
+        }
     }
 
     // 3. Lọc theo ngày mượn (Y-m-d)

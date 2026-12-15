@@ -126,13 +126,16 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
                 <?= icon('calendar', 'bieu-tuong-sm') ?>
             </span>
             <select name="tuan" class="form-select border-start-0 ps-1 fw-semibold text-dark" onchange="this.form.submit()" aria-label="Chọn tuần thống kê">
+                <?php if (!empty($laLocTatCa)): ?>
+                    <option value="tat_ca" selected>Tất cả thời gian</option>
+                <?php endif; ?>
                 <?php if ($laLocTuanTuyChon): ?>
                     <option value="tuy_chon" selected>
-                        Tùy chọn (<?= $tuNgay !== '' ? date('d/m', strtotime($tuNgay)) : '...' ?> - <?= $denNgay !== '' ? date('d/m', strtotime($denNgay)) : '...' ?>)
+                        Tùy chọn (<?= $tuNgay !== '' ? date('d/m/Y', strtotime($tuNgay)) : '...' ?> - <?= $denNgay !== '' ? date('d/m/Y', strtotime($denNgay)) : '...' ?>)
                     </option>
                 <?php endif; ?>
                 <?php foreach ($danhSachTuan as $opt): ?>
-                    <option value="<?= (int)$opt['gia_tri'] ?>" <?= (!$laLocTuanTuyChon && $opt['dang_chon']) ? 'selected' : '' ?>>
+                    <option value="<?= (int)$opt['gia_tri'] ?>" <?= (!$laLocTuanTuyChon && empty($laLocTatCa) && $opt['dang_chon']) ? 'selected' : '' ?>>
                         <?= e($opt['nhan']) ?>
                     </option>
                 <?php endforeach; ?>
@@ -297,6 +300,9 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
     <div class="the-noi-dung p-3 mb-4">
         <form method="GET" action="<?= url('thong-ke/index.php') ?>">
             <input type="hidden" name="tab" value="muon-tra">
+            <?php if (!empty($laLocTatCa)): ?>
+                <input type="hidden" name="tuan" value="tat_ca">
+            <?php endif; ?>
             <?php if ($phongTrucFilter !== null && in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true)): ?>
                 <input type="hidden" name="phong_truc_id" value="<?= (int)$phongTrucFilter ?>">
             <?php endif; ?>
@@ -360,7 +366,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
     $hienNutNhacTk = nhac_qua_han_dang_bat() && co_quyen('nghiep_vu_muon_tra') && $phongTrucNhacTk > 0;
     ?>
     <div id="ketQuaNhacTk" class="d-none mb-3"></div>
-    <div class="the-noi-dung mb-4">
+    <div id="danh-sach-muon-tra" class="the-noi-dung mb-4">
         <div class="the-noi-dung-dau d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div>
                 <h3 class="tieu-de-khoi mb-0">Danh sách kết quả mượn - trả</h3>
@@ -369,7 +375,9 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
                 <?php if ($hienNutNhacTk): ?>
                     <div id="cauHinhNhacTk" class="d-none"
                         data-api="<?= e(url('api/gui-sms-qua-han.php')) ?>"
-                        data-csrf="<?= e(csrf_token()) ?>"></div>
+                        data-csrf="<?= e(csrf_token()) ?>"
+                        data-kenh-sms="<?= sms_dang_bat() ? '1' : '0' ?>"
+                        data-kenh-email="<?= email_dang_bat() ? '1' : '0' ?>"></div>
                     <button type="button" class="btn btn-sm btn-phu" data-nhac-tk="tat-ca">
                         <?= icon('bell', 'bieu-tuong-sm') ?>
                         <span>Nhắc tất cả quá hạn</span>
@@ -425,8 +433,8 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
                                         <?= $soTb ?>
                                     </td>
                                     <td class="text-nowrap">
-                                        <div class="small fw-semibold text-nowrap"><?= !empty($row['thoi_gian_muon']) ? date('d/m - H:i', strtotime((string)$row['thoi_gian_muon'])) : '-' ?></div>
-                                        <div class="small text-muted text-nowrap"><?= !empty($row['han_tra']) ? date('d/m - H:i', strtotime((string)$row['han_tra'])) : '-' ?></div>
+                                        <div class="small fw-semibold text-nowrap"><?= !empty($row['thoi_gian_muon']) ? date('d/m/Y - H:i', strtotime((string)$row['thoi_gian_muon'])) : '-' ?></div>
+                                        <div class="small text-muted text-nowrap"><?= !empty($row['han_tra']) ? date('d/m/Y - H:i', strtotime((string)$row['han_tra'])) : '-' ?></div>
                                     </td>
                                     <td class="text-nowrap">
                                         <?php if ($row['trang_thai'] === 'DA_TRA'): ?>
@@ -446,10 +454,17 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
                                                 <button type="button" class="btn-vien-thuoc" data-nhac-tk="phieu"
                                                     data-phieu-id="<?= (int)$row['id'] ?>"
                                                     data-ma-phieu="<?= e($row['ma_phieu_muon']) ?>"
+                                                    data-nguoi-muon="<?= e(trim(($row['ho_ten_nguoi_muon'] ?? '') . (!empty($row['ma_so_truong']) ? ' (' . $row['ma_so_truong'] . ')' : ''))) ?>"
+                                                    data-han-tra="<?= !empty($row['han_tra']) ? e(date('d/m/Y H:i', strtotime((string)$row['han_tra']))) : '' ?>"
                                                     title="Gửi nhắc trả thiết bị quá hạn (SMS / Email)">
                                                     <?= icon('bell', 'bieu-tuong-sm') ?>
                                                     <span>Nhắc trả</span>
                                                 </button>
+                                            <?php endif; ?>
+                                            <?php if ($row['trang_thai'] === 'DANG_MUON' && co_quyen('nghiep_vu_muon_tra')): ?>
+                                                <a href="<?= url('muon-tra/tra.php?ma_phieu=' . urlencode((string)$row['ma_phieu_muon'])) ?>" class="btn-vien-thuoc">
+                                                    <span>Nhận trả</span>
+                                                </a>
                                             <?php endif; ?>
                                             <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)$row['id'] . '&quay_lai=' . urlencode((string)($_SERVER['REQUEST_URI'] ?? url('thong-ke/index.php?tab=muon-tra')))) ?>" class="btn-vien-thuoc">
                                                 <span>Chi tiết</span>
@@ -1515,20 +1530,8 @@ $duLieuBieuDoJs = [
     (function() {
         if (window.__daGanNhacTk) return;
         window.__daGanNhacTk = true;
-        document.addEventListener('click', async function(e) {
-            const nut = e.target.closest('[data-nhac-tk]');
-            if (!nut || nut.disabled) return;
-            e.preventDefault();
 
-            const cauHinh = document.getElementById('cauHinhNhacTk');
-            if (!cauHinh) return;
-
-            const laTatCa = nut.dataset.nhacTk === 'tat-ca';
-            const thongDiep = laTatCa ?
-                'Gửi email nhắc trả cho tất cả phiếu quá hạn của phòng trực? Mỗi lượt tối đa 20 phiếu.' :
-                'Gửi email nhắc trả cho phiếu quá hạn ' + (nut.dataset.maPhieu || '') + '?';
-            if (!window.confirm(thongDiep)) return;
-
+        async function thucHienNhacTk(nut, cauHinh, laTatCa) {
             const nhan = nut.querySelector('span');
             const nhanCu = nhan ? nhan.textContent : '';
             nut.disabled = true;
@@ -1586,6 +1589,33 @@ $duLieuBieuDoJs = [
             } finally {
                 nut.disabled = false;
                 if (nhan) nhan.textContent = nhanCu;
+            }
+        }
+
+        document.addEventListener('click', function(e) {
+            const nut = e.target.closest('[data-nhac-tk]');
+            if (!nut || nut.disabled) return;
+            e.preventDefault();
+
+            const cauHinh = document.getElementById('cauHinhNhacTk');
+            if (!cauHinh) return;
+
+            const laTatCa = nut.dataset.nhacTk === 'tat-ca';
+            const tuyChon = {
+                laTatCa: laTatCa,
+                maPhieu: nut.dataset.maPhieu || '',
+                nguoiMuon: nut.dataset.nguoiMuon || '',
+                hanTra: nut.dataset.hanTra || '',
+                kenhSms: cauHinh.dataset.kenhSms === '1',
+                kenhEmail: cauHinh.dataset.kenhEmail === '1'
+            };
+
+            if (typeof window.moModalXacNhanNhacQuaHan === 'function') {
+                window.moModalXacNhanNhacQuaHan(tuyChon, function() {
+                    thucHienNhacTk(nut, cauHinh, laTatCa);
+                });
+            } else {
+                thucHienNhacTk(nut, cauHinh, laTatCa);
             }
         });
     })();
