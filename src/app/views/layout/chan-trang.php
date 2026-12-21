@@ -28,20 +28,8 @@ if (!defined('APP_KHOI_DONG')) {
             </p>
         </div>
 
-        <!-- Cột 2: Hỗ trợ -->
-        <div class="col-6 col-md-6 col-lg-3 ps-lg-5">
-            <div class="tieu-de-cot-chan">HỖ TRỢ</div>
-            <ul class="ds-cot-chan">
-                <li><a href="<?= url('huong-dan.php#muon-tra') ?>">Hướng dẫn mượn - trả</a></li>
-                <li><a href="<?= url('huong-dan.php#dieu-chuyen') ?>">Hướng dẫn điều chuyển</a></li>
-                <li><a href="<?= url('huong-dan.php#kiem-ke') ?>">Hướng dẫn kiểm kê</a></li>
-                <li><a href="<?= url('huong-dan.php#faq') ?>">Câu hỏi thường gặp</a></li>
-                <li><a href="<?= url('huong-dan.php#lien-he') ?>">Liên hệ hỗ trợ</a></li>
-            </ul>
-        </div>
-
-        <!-- Cột 3: Thông tin đồ án -->
-        <div class="col-6 col-md-6 col-lg-3">
+        <!-- Cột 2: Thông tin đồ án -->
+        <div class="col-6 col-md-6 col-lg-3 ps-lg-4">
             <div class="tieu-de-cot-chan">THÔNG TIN ĐỒ ÁN</div>
             <ul class="ds-cot-chan ds-cot-chan-chu">
                 <li><strong>Đồ án Cơ sở ngành</strong></li>
@@ -49,6 +37,18 @@ if (!defined('APP_KHOI_DONG')) {
                 <li><strong>SVTH: </strong>Ngô Dương Gia Bảo</li>
                 <li><strong>MSSV: </strong>110124008</li>
                 <li><strong>Lớp: </strong>DA24TTB</li>
+            </ul>
+        </div>
+
+        <!-- Cột 3: Hỗ trợ -->
+        <div class="col-6 col-md-6 col-lg-3 ps-lg-4">
+            <div class="tieu-de-cot-chan">HỖ TRỢ</div>
+            <ul class="ds-cot-chan">
+                <li><a href="<?= url('huong-dan.php#muon-tra') ?>">Hướng dẫn mượn - trả</a></li>
+                <li><a href="<?= url('huong-dan.php#dieu-chuyen') ?>">Hướng dẫn điều chuyển</a></li>
+                <li><a href="<?= url('huong-dan.php#kiem-ke') ?>">Hướng dẫn kiểm kê</a></li>
+                <li><a href="<?= url('huong-dan.php#faq') ?>">Câu hỏi thường gặp</a></li>
+                <li><a href="<?= url('huong-dan.php#lien-he') ?>">Liên hệ hỗ trợ</a></li>
             </ul>
         </div>
 
