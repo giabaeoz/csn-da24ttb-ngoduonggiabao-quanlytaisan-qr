@@ -230,7 +230,7 @@ $idsTaiSan = array_column($dsChiTiet, 'tai_san_id');
                                 <tr>
                                     <td class="text-muted text-nowrap"><?= $stt++ ?></td>
                                     <td class="text-nowrap">
-                                        <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id']) ?>"
+                                        <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id'] . '&quay_lai=' . urlencode(url('dieu-chuyen/chi-tiet.php?id=' . (int)$phieu['id']))) ?>"
                                             class="fw-bold text-primary text-decoration-none">
                                             <?= e($item['ma_tai_san']) ?>
                                         </a>

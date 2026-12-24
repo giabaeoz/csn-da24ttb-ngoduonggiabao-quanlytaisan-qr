@@ -299,7 +299,7 @@ $danhSachSuCo = $danhSachSuCo ?? [];
                             <?php foreach ($lichSuMuon as $muon): ?>
                                 <tr>
                                     <td class="fw-semibold text-primary text-nowrap">
-                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)($muon['phieu_muon_id'] ?? 0)) ?>" class="text-primary text-decoration-none">
+                                        <a href="<?= url('muon-tra/chi-tiet.php?id=' . (int)($muon['phieu_muon_id'] ?? 0) . '&quay_lai=' . urlencode(url('tai-san/chi-tiet.php?id=' . (int)($taiSan['id'] ?? 0)))) ?>" class="text-primary text-decoration-none">
                                             <?= e($muon['ma_phieu']) ?>
                                         </a>
                                     </td>
@@ -370,7 +370,7 @@ $danhSachSuCo = $danhSachSuCo ?? [];
                                     <td><?= e($dc['ly_do'] ?: '-') ?></td>
                                     <td class="text-nowrap"><?= e($dc['ten_nhan_vien_lap'] ?: '-') ?></td>
                                     <td class="text-end text-nowrap">
-                                        <a href="<?= url('dieu-chuyen/chi-tiet.php?id=' . (int)$dc['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                        <a href="<?= url('dieu-chuyen/chi-tiet.php?id=' . (int)$dc['id'] . '&quay_lai=' . urlencode(url('tai-san/chi-tiet.php?id=' . (int)($taiSan['id'] ?? 0)))) ?>" class="btn-vien-thuoc">Chi tiết</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -428,7 +428,7 @@ $danhSachSuCo = $danhSachSuCo ?? [];
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end text-nowrap">
-                                        <a href="<?= url('su-co/chi-tiet.php?id=' . (int)$sc['id']) ?>" class="btn-vien-thuoc">Chi tiết</a>
+                                        <a href="<?= url('su-co/chi-tiet.php?id=' . (int)$sc['id'] . '&quay_lai=' . urlencode(url('tai-san/chi-tiet.php?id=' . (int)($taiSan['id'] ?? 0)))) ?>" class="btn-vien-thuoc">Chi tiết</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
