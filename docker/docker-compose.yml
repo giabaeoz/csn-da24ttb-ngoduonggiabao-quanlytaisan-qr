@@ -8,7 +8,7 @@ services:
       dockerfile: docker/Dockerfile
     container_name: qlts-web
     ports:
-      - "8088:80"
+      - "8080:80"
     volumes:
       - ../:/var/www/html
     environment:
@@ -34,10 +34,7 @@ services:
       MYSQL_ROOT_PASSWORD: root_password
       MYSQL_DATABASE: dacsn_qlts_qr
     command: >
-      --default-authentication-plugin=mysql_native_password
-      --character-set-server=utf8mb4
-      --collation-server=utf8mb4_unicode_ci
-      --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION
+      --default-authentication-plugin=mysql_native_password --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION --skip-name-resolve
     volumes:
       - qlts-db-data:/var/lib/mysql
       # Tự động nạp cấu trúc bảng, dữ liệu mẫu và 3 tài khoản khi chạy lần đầu
@@ -45,7 +42,7 @@ services:
       - ../setup/du_lieu_mau.sql:/docker-entrypoint-initdb.d/02-du_lieu_mau.sql:ro
       - ./mysql/init/03-tai_khoan_mau.sql:/docker-entrypoint-initdb.d/03-tai_khoan_mau.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password" ]
       interval: 5s
       timeout: 5s
       retries: 10

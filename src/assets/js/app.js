@@ -1409,13 +1409,14 @@ window.inBienBanKiemKe = function () {
     iframe.style.border = '0';
     document.body.appendChild(iframe);
 
+    const tieuDeIn = khung.getAttribute('data-tieu-de-in') || 'Biên bản kiểm kê tài sản';
     const doc = iframe.contentWindow.document;
     doc.open();
     doc.write(`<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Biên bản kiểm kê tài sản</title>
+<title>${tieuDeIn}</title>
 <style>
   @page { size: A4; margin: 14mm 15mm; }
   * { box-sizing: border-box; color: #000000 !important; }
@@ -1862,6 +1863,7 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
         function hienThiKetQuaSheet(ma, json) {
             const coQuyenMuon = lopPhu.getAttribute('data-quyen-muon') === '1';
             const coQuyenDc = lopPhu.getAttribute('data-quyen-dieu-chuyen') === '1';
+            const coQuyenKk = lopPhu.getAttribute('data-quyen-kiem-ke') === '1';
 
             if (!json || !json.thanh_cong) {
                 const loi = (json && (json.loi || json.thong_diep)) || ('Không tìm thấy thông tin cho mã ' + ma);
@@ -1917,15 +1919,23 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
                 const pm = json.du_lieu;
                 const urlCt = lopPhu.getAttribute('data-url-chi-tiet-pm') + '?id=' + encodeURIComponent(pm.id);
                 const urlTra = lopPhu.getAttribute('data-url-tra') + '?ma_phieu=' + encodeURIComponent(pm.ma_phieu_muon || pm.ma_phieu || ma);
+                const daTra = pm.trang_thai === 'DA_TRA';
+                const nutTra = (!daTra && coQuyenMuon) ? '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>' : '';
+                const huyHieuPm = daTra
+                    ? '<span class="huy-hieu huy-hieu-thanh-cong">Đã trả đủ</span>'
+                    : '<span class="huy-hieu huy-hieu-chinh">Đang mượn</span>';
                 noiDungSheet.innerHTML =
-                    '<div class="mb-3">' +
+                    '<div class="d-flex justify-content-between align-items-start gap-2 mb-3">' +
+                    '<div>' +
                     '<div class="text-primary fw-bold small">PHIẾU MƯỢN</div>' +
                     '<div class="fw-bold text-dark fs-6">' + thoatHtml(pm.ma_phieu_muon || pm.ma_phieu || ma) + '</div>' +
-                    '<div class="text-muted small">Người mượn: ' + thoatHtml(pm.ten_nguoi_muon || '---') + '</div>' +
+                    '<div class="text-muted small">Người mượn: ' + thoatHtml(pm.ten_nguoi_muon || '---') + (pm.ma_phong ? ' · P. ' + thoatHtml(pm.ma_phong) : '') + '</div>' +
                     '</div>' +
-                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(2, minmax(0, 1fr));">' +
-                    (coQuyenMuon ? '<a href="' + urlTra + '" class="btn btn-chinh">Nhận trả</a>' : '') +
-                    '<a href="' + urlCt + '" class="btn btn-phu">Xem chi tiết</a>' +
+                    huyHieuPm +
+                    '</div>' +
+                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(' + (nutTra ? 2 : 1) + ', minmax(0, 1fr));">' +
+                    nutTra +
+                    '<a href="' + urlCt + '" class="btn ' + (nutTra ? 'btn-phu' : 'btn-chinh') + '">Xem chi tiết</a>' +
                     '</div>' +
                     '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
                 ganNutQuetTiep();
@@ -1935,12 +1945,90 @@ window.renderAnhThietBi = function (urlAnh, tenTaiSan, kichThuoc) {
             if (json.loai === 'DIEU_CHUYEN' && json.du_lieu) {
                 const dc = json.du_lieu;
                 const urlCt = lopPhu.getAttribute('data-url-chi-tiet-dc') + '?id=' + encodeURIComponent(dc.id);
+                const loTrinh = (dc.ma_phong_di && dc.ma_phong_den)
+                    ? '<div class="text-muted small">Từ ' + thoatHtml(dc.ma_phong_di) + ' → ' + thoatHtml(dc.ma_phong_den) + '</div>'
+                    : '';
                 noiDungSheet.innerHTML =
                     '<div class="mb-3">' +
                     '<div class="text-primary fw-bold small">PHIẾU ĐIỀU CHUYỂN</div>' +
                     '<div class="fw-bold text-dark fs-6">' + thoatHtml(dc.ma_dieu_chuyen || ma) + '</div>' +
+                    loTrinh +
                     '</div>' +
                     '<a href="' + urlCt + '" class="btn btn-chinh w-100">Xem chi tiết phiếu</a>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'KIEM_KE' && json.du_lieu) {
+                const kk = json.du_lieu;
+                const urlCt = lopPhu.getAttribute('data-url-chi-tiet-kk') + '?id=' + encodeURIComponent(kk.id);
+                const urlTh = lopPhu.getAttribute('data-url-thuc-hien-kk') + '?id=' + encodeURIComponent(kk.id);
+                const dangKk = kk.trang_thai === 'DANG_KIEM_KE';
+                const nutTh = (dangKk && coQuyenKk) ? '<a href="' + urlTh + '" class="btn btn-chinh">Thực hiện kiểm kê</a>' : '';
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                    '<div class="text-primary fw-bold small">ĐỢT KIỂM KÊ</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(kk.ma_dot_kiem_ke || ma) + '</div>' +
+                    '<div class="text-muted small">' + thoatHtml(kk.ten_dot_kiem_ke || '') + (kk.ten_phong_truc ? ' · ' + thoatHtml(kk.ten_phong_truc) : '') + '</div>' +
+                    '</div>' +
+                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(' + (nutTh ? 2 : 1) + ', minmax(0, 1fr));">' +
+                    nutTh +
+                    '<a href="' + urlCt + '" class="btn ' + (nutTh ? 'btn-phu' : 'btn-chinh') + '">Xem biên bản</a>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'SU_CO' && json.du_lieu) {
+                const sc = json.du_lieu;
+                const urlCt = lopPhu.getAttribute('data-url-chi-tiet-sc') + '?id=' + encodeURIComponent(sc.id);
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                    '<div class="text-danger fw-bold small">SỰ CỐ THIẾT BỊ</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(sc.ma_su_co || ma) + '</div>' +
+                    '<div class="text-muted small">' + thoatHtml(sc.ma_tai_san || '') + (sc.ten_tai_san ? ' · ' + thoatHtml(sc.ten_tai_san) : '') + '</div>' +
+                    '</div>' +
+                    '<a href="' + urlCt + '" class="btn btn-chinh w-100">Xem chi tiết sự cố</a>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'PHONG_HOC' && json.du_lieu) {
+                const ph = json.du_lieu;
+                const urlTs = lopPhu.getAttribute('data-url-tai-san') + '?tu_khoa=' + encodeURIComponent(ph.ma_phong || ma);
+                const urlMuon = lopPhu.getAttribute('data-url-muon');
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                    '<div class="text-primary fw-bold small">PHÒNG HỌC</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(ph.ma_phong || ma) + (ph.ten_phong ? ' · ' + thoatHtml(ph.ten_phong) : '') + '</div>' +
+                    (ph.toa_nha ? '<div class="text-muted small">Tòa nhà: ' + thoatHtml(ph.toa_nha) + '</div>' : '') +
+                    '</div>' +
+                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(' + (coQuyenMuon ? 2 : 1) + ', minmax(0, 1fr));">' +
+                    (coQuyenMuon ? '<a href="' + urlMuon + '" class="btn btn-chinh">Lập phiếu mượn</a>' : '') +
+                    '<a href="' + urlTs + '" class="btn ' + (coQuyenMuon ? 'btn-phu' : 'btn-chinh') + '">Thiết bị của phòng</a>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
+                ganNutQuetTiep();
+                return;
+            }
+
+            if (json.loai === 'NGUOI_MUON' && json.du_lieu) {
+                const nm = json.du_lieu;
+                const urlCt = lopPhu.getAttribute('data-url-chi-tiet-nm') + '?id=' + encodeURIComponent(nm.id);
+                const urlMuon = lopPhu.getAttribute('data-url-muon') + '?ma_so=' + encodeURIComponent(nm.ma_so_truong || ma);
+                noiDungSheet.innerHTML =
+                    '<div class="mb-3">' +
+                    '<div class="text-primary fw-bold small">NGƯỜI MƯỢN</div>' +
+                    '<div class="fw-bold text-dark fs-6">' + thoatHtml(nm.ho_ten || '---') + '</div>' +
+                    '<div class="text-muted small">' + thoatHtml(nm.ma_so_truong || ma) + (nm.lop_don_vi ? ' · ' + thoatHtml(nm.lop_don_vi) : '') + '</div>' +
+                    '</div>' +
+                    '<div class="d-grid gap-2" style="grid-template-columns: repeat(' + (coQuyenMuon ? 2 : 1) + ', minmax(0, 1fr));">' +
+                    (coQuyenMuon ? '<a href="' + urlMuon + '" class="btn btn-chinh">Lập phiếu mượn</a>' : '') +
+                    '<a href="' + urlCt + '" class="btn ' + (coQuyenMuon ? 'btn-phu' : 'btn-chinh') + '">Xem hồ sơ</a>' +
+                    '</div>' +
                     '<button type="button" class="btn btn-link text-muted w-100 mt-2" id="btnQuetTiepSheet">Quét tiếp</button>';
                 ganNutQuetTiep();
                 return;

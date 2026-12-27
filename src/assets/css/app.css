@@ -3740,7 +3740,6 @@ main.noi-dung-chinh {
 .bang-du-lieu tbody tr:hover,
 .ct-bang-gan-day tbody tr:hover {
   background-color: #F4F8FF;
-  box-shadow: inset 3px 0 0 var(--mau-chinh);
 }
 
 .bang-du-lieu tbody tr img,
@@ -4408,7 +4407,6 @@ body:not(.sidebar-thu-gon) .sidebar-menu .menu-item:hover {
   background-color: #EEF4FF;
   color: var(--mau-chinh);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--mau-chinh);
 }
 
 .hd-muc-noi-dung {

@@ -1,7 +1,7 @@
 FROM php:8.2-apache
 
 # Cài đặt các extension PHP cần thiết cho MySQLi và xử lý nâng cao
-RUN docker-php-ext-install mysqli pdo pdo_mysql
+RUN docker-php-ext-install mysqli pdo pdo_mysql opcache
 
 # Kích hoạt các module Apache cần thiết (rewrite, headers)
 RUN a2enmod rewrite headers

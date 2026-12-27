@@ -33,6 +33,13 @@ $danhSachSuCo = $danhSachSuCo ?? [];
         <h1 class="tieu-de-trang mb-0">Chi tiết thiết bị: <?= e($taiSan['ma_tai_san']) ?></h1>
     </div>
     <div class="d-flex align-items-center gap-2">
+        <?php $tuPhieuMuonId = doc_so_nguyen('tu_phieu_muon', 0, $_GET); ?>
+        <?php if ($tuPhieuMuonId > 0): ?>
+            <a href="<?= url('muon-tra/chi-tiet.php?id=' . $tuPhieuMuonId) ?>" class="btn btn-phu">
+                <?= icon('arrow-left', 'bieu-tuong-sm') ?>
+                <span>Trở về phiếu mượn</span>
+            </a>
+        <?php endif; ?>
         <a href="<?= e(url_quay_lai('tai-san/index.php')) ?>" class="btn btn-phu">
             <?= icon('arrow-left', 'bieu-tuong-sm') ?>
             <span>Quay lại</span>

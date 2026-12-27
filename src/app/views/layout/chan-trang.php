@@ -176,12 +176,18 @@ $coQuyenKiemKeMob = co_quyen('thuc_hien_kiem_ke');
     data-jsqr-src="<?= e(url('assets/vendor/jsqr/jsQR.js')) ?>"
     data-quyen-muon="<?= $coQuyenMuonTraMob ? '1' : '0' ?>"
     data-quyen-dieu-chuyen="<?= $coQuyenDieuChuyenMob ? '1' : '0' ?>"
+    data-quyen-kiem-ke="<?= $coQuyenKiemKeMob ? '1' : '0' ?>"
     data-url-muon="<?= e(url('muon-tra/muon.php')) ?>"
     data-url-tra="<?= e(url('muon-tra/tra.php')) ?>"
     data-url-dieu-chuyen="<?= e(url('dieu-chuyen/them.php')) ?>"
+    data-url-tai-san="<?= e(url('tai-san/index.php')) ?>"
     data-url-chi-tiet-ts="<?= e(url('tai-san/chi-tiet.php')) ?>"
     data-url-chi-tiet-pm="<?= e(url('muon-tra/chi-tiet.php')) ?>"
-    data-url-chi-tiet-dc="<?= e(url('dieu-chuyen/chi-tiet.php')) ?>">
+    data-url-chi-tiet-dc="<?= e(url('dieu-chuyen/chi-tiet.php')) ?>"
+    data-url-chi-tiet-kk="<?= e(url('kiem-ke/chi-tiet.php')) ?>"
+    data-url-thuc-hien-kk="<?= e(url('kiem-ke/thuc-hien.php')) ?>"
+    data-url-chi-tiet-sc="<?= e(url('su-co/chi-tiet.php')) ?>"
+    data-url-chi-tiet-nm="<?= e(url('nguoi-muon/chi-tiet.php')) ?>">
     <div class="qr-mob-dau">
         <button type="button" class="qr-mob-nut-tron" id="btnDongQuetQrMobile" aria-label="Đóng trình quét QR">
             <?= icon('x', 'bieu-tuong') ?>
@@ -210,8 +216,8 @@ $coQuyenKiemKeMob = co_quyen('thuc_hien_kiem_ke');
             <input type="text"
                 id="inputMaQrThuCong"
                 class="form-control"
-                placeholder="Nhập mã tài sản hoặc mã phiếu (VD: MC-01)..."
-                aria-label="Nhập mã tài sản thủ công">
+                placeholder="Nhập mã TS, phiếu (PM/DC/KK/SC), phòng hoặc MSSV..."
+                aria-label="Nhập mã QR thủ công">
             <button type="submit" class="btn btn-chinh flex-shrink-0">Tra cứu</button>
         </form>
     </div>

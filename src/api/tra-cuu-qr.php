@@ -11,6 +11,7 @@ require_once dirname(__DIR__) . '/app/services/tai-san-service.php';
 require_once dirname(__DIR__) . '/app/services/muon-tra-service.php';
 require_once dirname(__DIR__) . '/app/services/dieu-chuyen-service.php';
 require_once dirname(__DIR__) . '/app/services/danh-muc-service.php';
+require_once dirname(__DIR__) . '/app/services/nguoi-muon-service.php';
 
 yeu_cau_quyen('xem_danh_sach_tai_san');
 
@@ -100,9 +101,35 @@ if ($taiSan !== null) {
     ]);
 }
 
-// 2. Kiểm tra xem có phải mã phiếu mượn (PM-...)
-$phongTrucId = doc_so_nguyen('phong_truc_id', 0, $_GET);
+$maUpper = strtoupper($maQr);
+$nguoiDungQr = nguoi_dung_hien_tai();
+$laToanTruongQr = $nguoiDungQr && in_array($nguoiDungQr['vai_tro'] ?? '', [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true);
+$phongTrucId = (!$laToanTruongQr && !empty($nguoiDungQr['phong_truc_id']))
+    ? (int)$nguoiDungQr['phong_truc_id']
+    : doc_so_nguyen('phong_truc_id', 0, $_GET);
+
+// 2. Kiểm tra xem có phải mã phiếu mượn (PM-... kể cả đang mượn hoặc đã trả)
 $phieu = tra_tim_phieu_theo_tu_khoa($maQr, $phongTrucId > 0 ? $phongTrucId : null);
+if ($phieu === null && str_starts_with($maUpper, 'PM-')) {
+    $dbPm = db();
+    $sqlPm = "SELECT id FROM phieu_muon WHERE UPPER(ma_phieu_muon) = ?";
+    $paramsPm = [$maUpper];
+    $typesPm = 's';
+    if ($phongTrucId > 0) {
+        $sqlPm .= " AND phong_truc_id = ?";
+        $paramsPm[] = $phongTrucId;
+        $typesPm .= 'i';
+    }
+    $sqlPm .= " LIMIT 1";
+    $stmtPm = $dbPm->prepare($sqlPm);
+    $stmtPm->bind_param($typesPm, ...$paramsPm);
+    $stmtPm->execute();
+    $rowPm = $stmtPm->get_result()->fetch_assoc();
+    $stmtPm->close();
+    if ($rowPm) {
+        $phieu = muon_tim_theo_id((int)$rowPm['id'], $phongTrucId > 0 ? $phongTrucId : null);
+    }
+}
 if ($phieu !== null) {
     phan_hoi_json([
         'thanh_cong' => true,
@@ -112,8 +139,8 @@ if ($phieu !== null) {
 }
 
 // 3. Kiểm tra xem có phải mã phiếu điều chuyển (DC-...)
-if (str_starts_with($maQr, 'DC-')) {
-    $phieuDc = dieu_chuyen_tim_theo_ma($maQr);
+if (str_starts_with($maUpper, 'DC-')) {
+    $phieuDc = dieu_chuyen_tim_theo_ma($maUpper);
     if ($phieuDc !== null) {
         phan_hoi_json([
             'thanh_cong' => true,
@@ -123,10 +150,68 @@ if (str_starts_with($maQr, 'DC-')) {
     }
 }
 
-// 4. Kiểm tra xem có phải mã phòng học (phong_hoc)
+// 4. Kiểm tra xem có phải mã đợt kiểm kê (KK-...)
+if (str_starts_with($maUpper, 'KK-')) {
+    $dbKk = db();
+    $sqlKk = "SELECT dk.*, pt.ten_phong_truc, pt.ma_phong_truc
+              FROM dot_kiem_ke dk
+              LEFT JOIN phong_truc pt ON dk.phong_truc_id = pt.id
+              WHERE UPPER(dk.ma_dot_kiem_ke) = ?";
+    $paramsKk = [$maUpper];
+    $typesKk = 's';
+    if ($phongTrucId > 0) {
+        $sqlKk .= " AND dk.phong_truc_id = ?";
+        $paramsKk[] = $phongTrucId;
+        $typesKk .= 'i';
+    }
+    $sqlKk .= " LIMIT 1";
+    $stmtKk = $dbKk->prepare($sqlKk);
+    $stmtKk->bind_param($typesKk, ...$paramsKk);
+    $stmtKk->execute();
+    $dotKk = $stmtKk->get_result()->fetch_assoc();
+    $stmtKk->close();
+    if ($dotKk) {
+        phan_hoi_json([
+            'thanh_cong' => true,
+            'loai'       => 'KIEM_KE',
+            'du_lieu'    => $dotKk,
+        ]);
+    }
+}
+
+// 5. Kiểm tra xem có phải mã sự cố (SC-...)
+if (str_starts_with($maUpper, 'SC-')) {
+    $dbSc = db();
+    $sqlSc = "SELECT sc.*, ts.ma_tai_san, ts.ten_tai_san
+              FROM su_co_tai_san sc
+              JOIN tai_san ts ON sc.tai_san_id = ts.id
+              WHERE UPPER(sc.ma_su_co) = ?";
+    $paramsSc = [$maUpper];
+    $typesSc = 's';
+    if ($phongTrucId > 0) {
+        $sqlSc .= " AND ts.phong_truc_id = ?";
+        $paramsSc[] = $phongTrucId;
+        $typesSc .= 'i';
+    }
+    $sqlSc .= " LIMIT 1";
+    $stmtSc = $dbSc->prepare($sqlSc);
+    $stmtSc->bind_param($typesSc, ...$paramsSc);
+    $stmtSc->execute();
+    $suCo = $stmtSc->get_result()->fetch_assoc();
+    $stmtSc->close();
+    if ($suCo) {
+        phan_hoi_json([
+            'thanh_cong' => true,
+            'loai'       => 'SU_CO',
+            'du_lieu'    => $suCo,
+        ]);
+    }
+}
+
+// 6. Kiểm tra xem có phải mã phòng học (phong_hoc)
 $db = db();
-$stmtPh = $db->prepare("SELECT * FROM phong_hoc WHERE ma_phong = ? LIMIT 1");
-$stmtPh->bind_param('s', $maQr);
+$stmtPh = $db->prepare("SELECT * FROM phong_hoc WHERE UPPER(ma_phong) = ? LIMIT 1");
+$stmtPh->bind_param('s', $maUpper);
 $stmtPh->execute();
 $phongHoc = $stmtPh->get_result()->fetch_assoc();
 $stmtPh->close();
@@ -139,7 +224,17 @@ if ($phongHoc !== null) {
     ]);
 }
 
-$msgKhongThay = "Không tìm thấy thiết bị khớp với mã '$maQr'.";
+// 7. Kiểm tra xem có phải mã người mượn (MSSV / Mã giảng viên)
+$nguoiMuon = nguoi_muon_tim_theo_ma_so_truong($maQr);
+if ($nguoiMuon !== null) {
+    phan_hoi_json([
+        'thanh_cong' => true,
+        'loai'       => 'NGUOI_MUON',
+        'du_lieu'    => $nguoiMuon,
+    ]);
+}
+
+$msgKhongThay = "Không tìm thấy dữ liệu khớp với mã '$maQr'.";
 phan_hoi_json([
     'thanh_cong' => false,
     'loi'        => $msgKhongThay,

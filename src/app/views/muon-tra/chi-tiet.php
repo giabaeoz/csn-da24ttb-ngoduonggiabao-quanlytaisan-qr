@@ -403,7 +403,7 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                                 <tr>
                                     <td class="text-muted text-nowrap"><?= $idx + 1 ?></td>
                                     <td class="text-nowrap">
-                                        <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id']) ?>" class="fw-bold text-primary text-decoration-none">
+                                        <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id'] . '&tu_phieu_muon=' . (int)($phieu['id'] ?? 0)) ?>" class="fw-bold text-primary text-decoration-none">
                                             <?= e($item['ma_tai_san'] ?? '') ?>
                                         </a>
                                     </td>
@@ -417,7 +417,7 @@ $emailSuyRaTuMssv = ($emailHienThi !== null && $emailLuuDb === '');
                                                 </div>
                                             <?php endif; ?>
                                             <div>
-                                                <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id']) ?>" class="fw-semibold text-dark text-decoration-none">
+                                                <a href="<?= url('tai-san/chi-tiet.php?id=' . (int)$item['tai_san_id'] . '&tu_phieu_muon=' . (int)($phieu['id'] ?? 0)) ?>" class="fw-semibold text-dark text-decoration-none">
                                                     <?= e($item['ten_tai_san'] ?? '') ?>
                                                 </a>
                                                 <div class="mo-ta-phu">

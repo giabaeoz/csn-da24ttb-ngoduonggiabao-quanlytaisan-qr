@@ -34,25 +34,6 @@ $idsTaiSan = array_column($dsChiTiet, 'tai_san_id');
     </div>
 </div>
 
-<div class="print-only mb-4">
-    <div class="row align-items-center border-bottom pb-3 mb-3">
-        <div class="col-7 text-center">
-            <div class="fw-bold small text-uppercase">TRƯỜNG ĐẠI HỌC CÔNG NGHỆ</div>
-            <div class="fw-bold fs-6 text-uppercase">PHÒNG QUẢN TRỊ THIẾT BỊ & CƠ SỞ VẬT CHẤT</div>
-            <div class="small fst-italic">Số: ......./BB-ĐCTB</div>
-        </div>
-        <div class="col-5 text-center">
-            <div class="fw-bold small text-uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-            <div class="fw-bold small">Độc lập - Tự do - Hạnh phúc</div>
-            <div class="small fst-italic">Ngày <?= date('d') ?> tháng <?= date('m') ?> năm <?= date('Y') ?></div>
-        </div>
-    </div>
-    <div class="text-center my-3">
-        <h4 class="fw-bold text-uppercase mb-1">BIÊN BẢN BÀN GIAO & ĐIỀU CHUYỂN THIẾT BỊ</h4>
-        <div class="small text-muted">Mã phiếu: <strong><?= e($phieu['ma_dieu_chuyen']) ?></strong></div>
-    </div>
-</div>
-
 <div class="ct-thiet-bi-the mb-4">
     <!-- Đầu phiếu: Icon + Mã phiếu + Trạng thái & Nút tác vụ -->
     <div class="ct-dau-phieu">
@@ -81,7 +62,7 @@ $idsTaiSan = array_column($dsChiTiet, 'tai_san_id');
                 </a>
             <?php endif; ?>
 
-            <button type="button" class="btn btn-phu" onclick="window.print();">
+            <button type="button" class="btn btn-phu" onclick="inBienBanKiemKe();">
                 <?= icon('printer', 'bieu-tuong-sm') ?>
                 <span>In biên bản</span>
             </button>
@@ -260,25 +241,140 @@ $idsTaiSan = array_column($dsChiTiet, 'tai_san_id');
     </div>
 </div>
 
-<div class="print-only mt-4 pt-3">
-    <div class="row text-center">
-        <div class="col-4">
-            <div class="fw-bold small text-uppercase">NGƯỜI LẬP PHIẾU</div>
-            <div class="small text-muted fst-italic">(Ký và ghi rõ họ tên)</div>
-            <div class="khoang-ky-ten-in"></div>
-            <div class="fw-bold"><?= e($phieu['ho_ten_nguoi_lap']) ?></div>
+<?php
+$mocNgayDc = $phieu['thoi_gian_dieu_chuyen'] ?? '';
+$tsNgayDc = $mocNgayDc !== '' ? strtotime((string)$mocNgayDc) : time();
+if ($tsNgayDc === false) {
+    $tsNgayDc = time();
+}
+$ngayLapDcStr = sprintf(
+    'ngày %s tháng %s năm %s',
+    date('d', $tsNgayDc),
+    date('m', $tsNgayDc),
+    date('Y', $tsNgayDc)
+);
+$tenPhongTrucIn = trim((string)($phieu['ten_phong_truc_nhan_vien'] ?? ''));
+?>
+
+<div class="d-none" aria-hidden="true">
+    <div class="bien-ban-hanh-chinh" id="khungBienBanIn" data-tieu-de-in="Biên bản bàn giao và điều chuyển thiết bị">
+        <div class="bb-quoc-hieu">
+            <div class="bb-cot-trai">
+                <div class="bb-co-quan">BAN QUẢN LÝ THIẾT BỊ VÀ TÀI SẢN</div>
+                <div class="bb-don-vi"><?= $tenPhongTrucIn !== '' ? 'PHÒNG TRỰC: ' . e($tenPhongTrucIn) : 'BỘ PHẬN QUẢN LÝ TÀI SẢN' ?></div>
+                <div class="bb-gach-ngan"></div>
+                <div class="bb-so-hieu">Số: <?= e($phieu['ma_dieu_chuyen']) ?>/BB-ĐC</div>
+            </div>
+            <div class="bb-cot-phai">
+                <div class="bb-quoc-hieu-chinh">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+                <div class="bb-tieu-ngu">Độc lập - Tự do - Hạnh phúc</div>
+                <div class="bb-gach-tieu-ngu"></div>
+                <div class="bb-ngay-thang">Vĩnh Long, <?= e($ngayLapDcStr) ?></div>
+            </div>
         </div>
-        <div class="col-4">
-            <div class="fw-bold small text-uppercase">ĐẠI DIỆN TIẾP NHẬN</div>
-            <div class="small text-muted fst-italic">(Ký và ghi rõ họ tên)</div>
-            <div class="khoang-ky-ten-in"></div>
-            <div class="fw-bold">........................................</div>
+
+        <div class="bb-tieu-de-van-ban">
+            <h2>BIÊN BẢN BÀN GIAO VÀ ĐIỀU CHUYỂN THIẾT BỊ</h2>
+            <div class="bb-phu-de">Mã phiếu: <?= e($phieu['ma_dieu_chuyen']) ?></div>
         </div>
-        <div class="col-4">
-            <div class="fw-bold small text-uppercase">PHÒNG QUẢN TRỊ THIẾT BỊ</div>
-            <div class="small text-muted fst-italic">(Ký, đóng dấu xác nhận)</div>
-            <div class="khoang-ky-ten-in"></div>
-            <div class="fw-bold">........................................</div>
+
+        <div class="bb-thong-tin-chung">
+            <div class="bb-dong-thong-tin">
+                <span class="bb-nhan">1. Thời gian điều chuyển:</span>
+                <span><?= e(f_ngay_gio($phieu['thoi_gian_dieu_chuyen'])) ?></span>
+            </div>
+            <div class="bb-dong-thong-tin">
+                <span class="bb-nhan">2. Phòng nguồn (bàn giao):</span>
+                <span><?= e($phieu['ma_phong_di']) ?> - <?= e($phieu['ten_phong_di']) ?></span>
+            </div>
+            <div class="bb-dong-thong-tin">
+                <span class="bb-nhan">3. Phòng đích (tiếp nhận):</span>
+                <span><?= e($phieu['ma_phong_den']) ?> - <?= e($phieu['ten_phong_den']) ?></span>
+            </div>
+            <div class="bb-dong-thong-tin">
+                <span class="bb-nhan">4. Cán bộ lập phiếu:</span>
+                <span><?= e($phieu['ho_ten_nguoi_lap']) ?> (Mã NV: <?= e($phieu['ma_nhan_vien_lap']) ?>)</span>
+            </div>
+            <div class="bb-dong-thong-tin">
+                <span class="bb-nhan">5. Lý do điều chuyển:</span>
+                <span><?= e($phieu['ly_do']) ?></span>
+            </div>
+            <?php if (!empty($phieu['ghi_chu'])): ?>
+                <div class="bb-dong-thong-tin">
+                    <span class="bb-nhan">6. Ghi chú:</span>
+                    <span><?= e($phieu['ghi_chu']) ?></span>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <h3 class="bb-muc">I. DANH MỤC THIẾT BỊ BÀN GIAO, ĐIỀU CHUYỂN (<?= $tongThietBi ?>)</h3>
+        <div class="bb-khung-bang">
+            <table class="bb-bang">
+                <thead>
+                    <tr>
+                        <th class="bb-c-stt">STT</th>
+                        <th class="bb-c-ma">Mã tài sản</th>
+                        <th>Tên thiết bị</th>
+                        <th>Loại / Hãng &middot; Model</th>
+                        <th class="bb-c-kq">Tình trạng</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($dsChiTiet)): ?>
+                        <tr>
+                            <td colspan="6" class="bb-can-giua">Không có thiết bị trong phiếu.</td>
+                        </tr>
+                    <?php else: ?>
+                        <?php foreach ($dsChiTiet as $idx => $item): ?>
+                            <?php
+                            $tinhTrangItem = (string)($item['tinh_trang'] ?? 'TOT');
+                            $tenTinhTrang = 'Tốt';
+                            if ($tinhTrangItem === 'MAT') {
+                                $tenTinhTrang = 'Mất';
+                            } elseif ($tinhTrangItem !== 'TOT') {
+                                $tenTinhTrang = 'Hư hỏng';
+                            }
+                            $hangModel = trim((string)($item['hang_san_xuat'] ?? '') . (!empty($item['model']) ? ' · ' . $item['model'] : ''));
+                            $moTaLoai = trim((string)($item['ten_loai_tai_san'] ?? '') . ($hangModel !== '' ? ' (' . $hangModel . ')' : ''));
+                            ?>
+                            <tr>
+                                <td class="bb-can-giua"><?= $idx + 1 ?></td>
+                                <td class="bb-ma"><?= e($item['ma_tai_san']) ?></td>
+                                <td><?= e($item['ten_tai_san']) ?></td>
+                                <td><?= e($moTaLoai !== '' ? $moTaLoai : '-') ?></td>
+                                <td class="bb-can-giua"><?= e($tenTinhTrang) ?></td>
+                                <td><?= e($item['ghi_chu_chi_tiet'] ?: '') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="bb-ket-luan">
+            Hai bên thống nhất bàn giao đầy đủ số lượng thiết bị nêu trên theo đúng hiện trạng thực tế. Biên bản được lập thành 02 bản có giá trị như nhau, mỗi bên giữ 01 bản để theo dõi và đối chiếu.
+        </p>
+
+        <div class="bb-chu-ky">
+            <div class="bb-cot-ky">
+                <div class="bb-chuc-danh">NGƯỜI LẬP PHIẾU</div>
+                <div class="bb-huong-dan-ky">(Ký, ghi rõ họ tên)</div>
+                <div class="bb-khoang-ky"></div>
+                <div class="bb-ten-nguoi-ky"><?= e($phieu['ho_ten_nguoi_lap']) ?></div>
+            </div>
+            <div class="bb-cot-ky">
+                <div class="bb-chuc-danh">ĐẠI DIỆN TIẾP NHẬN</div>
+                <div class="bb-huong-dan-ky">(Ký, ghi rõ họ tên)</div>
+                <div class="bb-khoang-ky"></div>
+                <div class="bb-ten-nguoi-ky">&nbsp;</div>
+            </div>
+            <div class="bb-cot-ky">
+                <div class="bb-chuc-danh">XÁC NHẬN CỦA ĐƠN VỊ QUẢN LÝ</div>
+                <div class="bb-huong-dan-ky">(Ký, ghi rõ họ tên và đóng dấu)</div>
+                <div class="bb-khoang-ky"></div>
+                <div class="bb-ten-nguoi-ky">&nbsp;</div>
+            </div>
         </div>
     </div>
 </div>

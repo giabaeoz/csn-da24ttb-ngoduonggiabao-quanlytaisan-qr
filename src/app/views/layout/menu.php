@@ -21,14 +21,14 @@ $tenPhong = $nguoiDung['ten_phong_truc'] ?? 'Phòng trực thiết bị';
 <aside class="sidebar-app" id="sidebarApp">
     <div class="sidebar-dau">
         <div class="d-flex align-items-center justify-content-between gap-2">
-            <div class="d-flex align-items-center gap-3 min-w-0">
+            <a href="<?= url('tong-quan.php') ?>" class="d-flex align-items-center gap-3 min-w-0 text-decoration-none" aria-label="Về trang tổng quan">
                 <div class="logo-box">
                     <img src="<?= url('assets/images/logo-he-thong.png?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/images/logo-he-thong.png')) ?>" alt="Logo TÀI SẢN QR" class="logo-anh" width="52" height="52">
                 </div>
                 <div class="min-w-0">
                     <div class="ten-he-thong">HỆ THỐNG QUẢN LÝ BẰNG MÃ QR</div>
                 </div>
-            </div>
+            </a>
             <button type="button" id="btnDongMenuMobile" class="nut-dong-menu-mobile d-inline-flex d-lg-none" aria-label="Đóng menu">
                 <?= icon('x', 'bieu-tuong') ?>
             </button>
