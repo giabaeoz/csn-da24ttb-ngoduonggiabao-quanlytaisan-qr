@@ -3799,6 +3799,94 @@ body:not(.sidebar-thu-gon) .sidebar-menu .menu-item:hover {
   animation: hienDropdownMuot 180ms var(--ease-muot);
 }
 
+/* Chuyển trang liền mạch: thanh bên và thanh trên đứng yên, nội dung mờ dần sang trang mới,
+   mục menu và tab đang chọn trượt tới vị trí mới. Trình duyệt chưa hỗ trợ sẽ chuyển trang như cũ.
+   Quy tắc bật @view-transition nằm trong <head> (dau-trang.php, dang-nhap.php) để kịp lúc trang hiện. */
+.sidebar-app {
+  view-transition-name: thanh-ben;
+}
+
+.topbar-app {
+  view-transition-name: thanh-tren;
+}
+
+.thanh-dieu-huong-day {
+  view-transition-name: thanh-day;
+}
+
+.sidebar-menu .menu-item.active {
+  view-transition-name: menu-dang-chon;
+}
+
+main.noi-dung-chinh .btn-tab-xanh.active {
+  view-transition-name: tab-dang-chon;
+}
+
+/* Hộp thoại hoặc menu điện thoại đang che thanh bên thì chuyển cả trang như một lớp */
+body.modal-open .sidebar-app,
+body.modal-open .topbar-app,
+body.modal-open .thanh-dieu-huong-day,
+body.modal-open .menu-item.active,
+body.modal-open .btn-tab-xanh.active,
+body.menu-mobile-mo .sidebar-app,
+body.menu-mobile-mo .topbar-app,
+body.menu-mobile-mo .thanh-dieu-huong-day,
+body.menu-mobile-mo .menu-item.active,
+body.menu-mobile-mo .btn-tab-xanh.active {
+  view-transition-name: none !important;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-muot);
+}
+
+::view-transition-group(menu-dang-chon),
+::view-transition-group(tab-dang-chon) {
+  animation-duration: 320ms;
+}
+
+/* Các khung cố định giống nhau giữa hai trang nên thay ngay, tránh nhấp nháy */
+::view-transition-old(thanh-ben),
+::view-transition-old(thanh-tren),
+::view-transition-old(thanh-day) {
+  display: none;
+}
+
+::view-transition-new(thanh-ben),
+::view-transition-new(thanh-tren),
+::view-transition-new(thanh-day) {
+  animation: none;
+}
+
+/* Khối nội dung chờ hiện khi cuộn tới (lớp do app.js gắn và gỡ) */
+.cho-hien {
+  opacity: 0;
+}
+
+/* Biểu đồ chưa kịp đo kích thước không đẩy rộng trang */
+main.noi-dung-chinh canvas {
+  max-width: 100%;
+}
+
+/* Bảng gợi ý, lịch chọn ngày mở êm */
+.bang-goi-y-chuc-nang:not(.d-none),
+.bo-chon-ngay-popup:not(.d-none) {
+  animation: hienTabMuot 180ms var(--ease-muot);
+}
+
+@media print {
+  .cho-hien {
+    opacity: 1 !important;
+  }
+
+  ::view-transition {
+    display: none;
+  }
+}
+
 /* Tôn trọng tùy chọn giảm chuyển động của hệ điều hành */
 @media (prefers-reduced-motion: reduce) {
 
@@ -5213,7 +5301,7 @@ body:not(.sidebar-thu-gon) .sidebar-menu .menu-item:hover {
     max-width: none;
   }
 
-  /* Tinh chỉnh đồng bộ khoảng đệm, nút, tab, dropdown và phân trang cho màn hình 360px–390px */
+  /* Tinh chỉnh đồng bộ khoảng đệm, nút, tab, dropdown và phân trang cho màn hình 360px-390px */
   .topbar-app>.d-flex.gap-3 {
     gap: 6px !important;
   }
