@@ -493,6 +493,9 @@ function kiem_ke_ghi_nhan(array $duLieu, int $nhanVienId, ?int $phongTrucId = nu
         if (!$dot) {
             throw new RuntimeException("Không tìm thấy đợt kiểm kê.");
         }
+        if ($phongTrucId !== null && $phongTrucId > 0 && (int)$dot['phong_truc_id'] !== $phongTrucId) {
+            throw new RuntimeException("Đợt kiểm kê này thuộc phòng trực khác.");
+        }
         if ($dot['trang_thai'] !== 'DANG_KIEM_KE') {
             throw new RuntimeException("Đợt kiểm kê này đã kết thúc, không thể thay đổi kết quả.");
         }
@@ -584,6 +587,9 @@ function kiem_ke_hoan_tat(int $dotKiemKeId, int $nhanVienId, ?int $phongTrucId =
         if (!$dot) {
             throw new RuntimeException("Không tìm thấy đợt kiểm kê.");
         }
+        if ($phongTrucId !== null && $phongTrucId > 0 && (int)$dot['phong_truc_id'] !== $phongTrucId) {
+            throw new RuntimeException("Đợt kiểm kê này thuộc phòng trực khác.");
+        }
         if ($dot['trang_thai'] !== 'DANG_KIEM_KE') {
             throw new RuntimeException("Đợt kiểm kê này không ở trạng thái đang kiểm kê.");
         }
@@ -628,8 +634,8 @@ function kiem_ke_hoan_tat(int $dotKiemKeId, int $nhanVienId, ?int $phongTrucId =
                 $stmtSc->execute();
                 $stmtSc->close();
 
-                // Chuyển tài sản sang NGỪNG SỬ DỤNG
-                $db->execute_query("UPDATE tai_san SET trang_thai = 'NGUNG_SU_DUNG' WHERE id = ?", [$taiSanId]);
+                // Chuyển tài sản sang tình trạng MẤT, NGỪNG SỬ DỤNG
+                $db->execute_query("UPDATE tai_san SET tinh_trang = 'MAT', trang_thai = 'NGUNG_SU_DUNG' WHERE id = ?", [$taiSanId]);
                 $soSuCo++;
                 continue;
             }
@@ -662,8 +668,8 @@ function kiem_ke_hoan_tat(int $dotKiemKeId, int $nhanVienId, ?int $phongTrucId =
                 $stmtSc->execute();
                 $stmtSc->close();
 
-                // Tạm thời dừng cho mượn để chờ xử lý điều chuyển vị trí
-                $db->execute_query("UPDATE tai_san SET trang_thai = 'NGUNG_SU_DUNG' WHERE id = ?", [$taiSanId]);
+                // Tạm thời dừng cho mượn để chờ xử lý vị trí (thiết bị đang bảo trì thì giữ nguyên BẢO TRÌ)
+                $db->execute_query("UPDATE tai_san SET trang_thai = 'NGUNG_SU_DUNG' WHERE id = ? AND trang_thai <> 'BAO_TRI'", [$taiSanId]);
                 $soSuCo++;
             }
         }
@@ -712,7 +718,7 @@ function kiem_ke_huy(int $dotKiemKeId, string $lyDoHuy, int $nhanVienHuyId, ?int
 
     $db->begin_transaction();
     try {
-        $stmtDot = $db->prepare("SELECT id, trang_thai FROM dot_kiem_ke WHERE id = ? FOR UPDATE");
+        $stmtDot = $db->prepare("SELECT id, trang_thai, phong_truc_id FROM dot_kiem_ke WHERE id = ? FOR UPDATE");
         $stmtDot->bind_param('i', $dotKiemKeId);
         $stmtDot->execute();
         $dot = $stmtDot->get_result()->fetch_assoc();
@@ -720,6 +726,9 @@ function kiem_ke_huy(int $dotKiemKeId, string $lyDoHuy, int $nhanVienHuyId, ?int
 
         if (!$dot) {
             throw new RuntimeException("Không tìm thấy đợt kiểm kê.");
+        }
+        if ($phongTrucId !== null && $phongTrucId > 0 && (int)$dot['phong_truc_id'] !== $phongTrucId) {
+            throw new RuntimeException("Đợt kiểm kê này thuộc phòng trực khác.");
         }
         if ($dot['trang_thai'] !== 'DANG_KIEM_KE') {
             throw new RuntimeException("Chỉ có thể hủy đợt kiểm kê đang thực hiện.");

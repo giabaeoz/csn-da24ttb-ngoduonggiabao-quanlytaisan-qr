@@ -16,9 +16,9 @@ $maDieuChuyen = trim((string)($_GET['ma'] ?? ''));
 
 $phieu = null;
 if ($id > 0) {
-    $phieu = dieu_chuyen_tim_theo_id($id);
+    $phieu = dieu_chuyen_tim_theo_id($id, pham_vi_phong_truc());
 } elseif ($maDieuChuyen !== '') {
-    $phieu = dieu_chuyen_tim_theo_ma($maDieuChuyen);
+    $phieu = dieu_chuyen_tim_theo_ma($maDieuChuyen, pham_vi_phong_truc());
 }
 
 if ($phieu === null) {

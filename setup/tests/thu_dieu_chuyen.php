@@ -19,6 +19,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/dieu-chuyen-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/muon-tra-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/tai-san-service.php';
@@ -237,7 +238,7 @@ try {
         'xac_nhan_tuong_thich' => '1',
         'tai_san_ids'          => [$tsIds['SAI_PHONG']],
     ], $nhanVien1Id, $phongTruc1Id);
-    kt_assert(!$kq6['thanh_cong'] && str_contains($kq6['loi'], 'không ở phòng học nguồn'),
+    kt_assert(!$kq6['thanh_cong'] && str_contains($kq6['loi'], 'không phải phòng học nguồn'),
         "Chặn thiết bị không ở phòng học nguồn đã chọn");
 
     // TEST 7: Chặn tài sản không ở trạng thái Sẵn sàng / Hư hỏng
@@ -251,7 +252,7 @@ try {
     kt_assert(!$kq7['thanh_cong'] && (str_contains($kq7['loi'], 'sẵn sàng') || str_contains($kq7['loi'], 'tình trạng tốt')),
         "Chặn thiết bị không ở trạng thái Tốt hoặc đang bảo trì");
 
-    // TEST 8: Chặn tài sản đang có phiếu mượn chưa trả
+    // TEST 8: Thiết bị đang mượn được chuyển phòng, phiếu mượn giữ nguyên
     $kq8 = dieu_chuyen_tao([
         'phong_hoc_di_id'      => $phongHoc1Id,
         'phong_hoc_den_id'     => $phongHoc2Id,
@@ -259,8 +260,10 @@ try {
         'xac_nhan_tuong_thich' => '1',
         'tai_san_ids'          => [$tsIds['DANG_MUON']],
     ], $nhanVien1Id, $phongTruc1Id);
-    kt_assert(!$kq8['thanh_cong'] && (str_contains($kq8['loi'], 'mượn') || str_contains($kq8['loi'], 'sẵn sàng')),
-        "Chặn điều chuyển thiết bị đang được mượn chưa hoàn trả");
+    $dieuChuyenMuonId = (int)($kq8['id'] ?? 0);
+    $tsSauChuyen = $db->execute_query("SELECT trang_thai, phong_hoc_hien_tai_id FROM tai_san WHERE id = ?", [$tsIds['DANG_MUON']])->fetch_assoc();
+    kt_assert($kq8['thanh_cong'] && $tsSauChuyen['trang_thai'] === 'DANG_MUON' && (int)$tsSauChuyen['phong_hoc_hien_tai_id'] === $phongHoc2Id,
+        "Điều chuyển thiết bị đang mượn: đổi phòng, vẫn giữ trạng thái Đang mượn");
 
     // TEST 9: Chặn tài sản không tương thích cấu hình phòng đích (Panasonic vs Daikin)
     $kq9 = dieu_chuyen_tao([
@@ -341,6 +344,10 @@ try {
     if ($dieuChuyenId > 0) {
         $db->execute_query("DELETE FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id = ?", [$dieuChuyenId]);
         $db->execute_query("DELETE FROM phieu_dieu_chuyen WHERE id = ?", [$dieuChuyenId]);
+    }
+    if (!empty($dieuChuyenMuonId)) {
+        $db->execute_query("DELETE FROM chi_tiet_dieu_chuyen WHERE dieu_chuyen_id = ?", [$dieuChuyenMuonId]);
+        $db->execute_query("DELETE FROM phieu_dieu_chuyen WHERE id = ?", [$dieuChuyenMuonId]);
     }
     if ($dotKiemKeId > 0) {
         $db->execute_query("DELETE FROM dot_kiem_ke WHERE id = ?", [$dotKiemKeId]);

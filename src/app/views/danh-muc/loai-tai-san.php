@@ -107,11 +107,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                         ];
                                         ?>
                                         <button type="button" class="btn-bieu-tuong" title="Xem"
-                                            onclick='xemChiTietNhanh(<?= json_encode("Loại tài sản: " . ($loai["ten_loai"] ?? "")) ?>, <?= json_encode($chiTietLoai, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                            onclick='xemChiTietNhanh(<?= json_encode("Loại tài sản: " . ($loai["ten_loai"] ?? ""), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>, <?= json_encode($chiTietLoai, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                             <?= icon('eye') ?>
                                         </button>
                                         <button type="button" class="btn-bieu-tuong" title="Sửa"
-                                            onclick='moModalSua(<?= json_encode($loai, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                            onclick='moModalSua(<?= json_encode($loai, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                             <?= icon('pencil') ?>
                                         </button>
 

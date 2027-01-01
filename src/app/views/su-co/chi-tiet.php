@@ -244,7 +244,7 @@ $buoc = $daXuLy ? 3 : ($dangXuLy ? 2 : 1);
                         ],
                         'MAT' => [
                             'TIM_THAY'       => ['Đã tìm thấy thiết bị', 'SAN_SANG', 'TOT'],
-                            'XAC_NHAN_MAT'   => ['Xác nhận mất vĩnh viễn (lập biên bản / đề nghị bồi thường)', 'NGUNG_SU_DUNG', 'HU_HONG'],
+                            'XAC_NHAN_MAT'   => ['Xác nhận mất vĩnh viễn (lập biên bản / đề nghị bồi thường)', 'NGUNG_SU_DUNG', 'MAT'],
                         ],
                         'SAI_VI_TRI' => [
                             'DIEU_CHUYEN_LAI' => ['Đã điều chuyển về đúng vị trí', 'SAN_SANG', 'TOT'],
@@ -297,6 +297,9 @@ $buoc = $daXuLy ? 3 : ($dangXuLy ? 2 : 1);
                             <select name="tinh_trang_tai_san" id="tinhTrangSau" class="o-nhap">
                                 <option value="TOT" selected>Hoạt động tốt (Bình thường)</option>
                                 <option value="HU_HONG">Vẫn hư hỏng (Cần thanh lý/bãi bỏ)</option>
+                                <?php if ($suCo['loai_su_co'] === 'MAT'): ?>
+                                <option value="MAT">Mất vĩnh viễn</option>
+                                <?php endif; ?>
                             </select>
                         </div>
 

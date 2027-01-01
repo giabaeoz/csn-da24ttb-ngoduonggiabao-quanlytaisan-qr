@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/muon-tra-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/tai-san-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/danh-muc-service.php';
@@ -47,6 +48,8 @@ register_shutdown_function(static function () use ($db, &$nguoiMuonId, &$tsAId, 
     } catch (Throwable $e) {
     }
 });
+
+$phongThuId = tao_phong_hoc_thu_d6();
 
 // 1. Kiểm tra khóa kiểm kê khi bàn trực bình thường
 $khoaKK = muon_kiem_tra_khoa_kiem_ke(1);
@@ -114,7 +117,7 @@ kiem_thu('Khởi tạo 3 thiết bị thử nghiệm (Linh hoạt, Panasonic, So
 // 3. Thử mượn thiết bị không tương thích (Tài sản C - Sony vào phòng B31.101)
 $resMuonSai = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1, // B31.101
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1, // D6
     'nhan_vien_lap_id'      => 1, // Admin / NV
     'danh_sach_tai_san_id'  => [$tsCId],
@@ -129,7 +132,7 @@ kiem_thu(
 // 4. Mượn hợp lệ (Tài sản A - Linh hoạt và Tài sản B - Khớp model Sony)
 $resMuonDung = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1, // B31.101
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1, // D6
     'nhan_vien_lap_id'      => 1,
     'danh_sach_tai_san_id'  => [$tsAId, $tsBId],
@@ -176,7 +179,7 @@ kiem_thu('Bảng chi_tiet_muon ghi nhận đủ 2 bản ghi, cột tai_san_chua_
 // 7. Thử mượn lại chính thiết bị A (đang mượn) -> Kiểm tra chặn ở tầng nghiệp vụ
 $resMuonTrung = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1,
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1,
     'nhan_vien_lap_id'      => 1,
     'danh_sach_tai_san_id'  => [$tsAId],
@@ -207,8 +210,8 @@ kiem_thu('Ràng buộc UNIQUE cột sinh tai_san_chua_tra_id chặn mượn 2 l�
 // 9. Kiểm tra cập nhật vị trí thiết bị tới phòng học đích
 $tsSauMuon = tai_san_tim_theo_id($tsAId);
 kiem_thu(
-    'Cập nhật vị trí phòng học hiện tại của thiết bị (phong_hoc_hien_tai_id = 1)',
-    $tsSauMuon !== null && (int)$tsSauMuon['phong_hoc_hien_tai_id'] === 1 && $tsSauMuon['trang_thai'] === TRANG_THAI_DANG_MUON
+    'Cập nhật vị trí phòng học hiện tại của thiết bị ',
+    $tsSauMuon !== null && (int)$tsSauMuon['phong_hoc_hien_tai_id'] === $phongThuId && $tsSauMuon['trang_thai'] === TRANG_THAI_DANG_MUON
 );
 
 // 10. Kiểm tra đọc chi tiết phiếu mượn qua hàm muon_tim_theo_id
@@ -237,7 +240,7 @@ kiem_thu('Phát hiện bàn trực đang có đợt kiểm kê (DANG_KIEM_KE)', 
 // 13. Thử tạo phiếu mượn khi đang kiểm kê -> Phải bị từ chối
 $resMuonKhiKk = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1,
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1,
     'nhan_vien_lap_id'      => 1,
     'danh_sach_tai_san_id'  => [$tsBId],
@@ -269,7 +272,7 @@ $tsHongId = $resTsHong['id'];
 
 $resMuonHong = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1,
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1,
     'nhan_vien_lap_id'      => 1,
     'danh_sach_tai_san_id'  => [$tsHongId],

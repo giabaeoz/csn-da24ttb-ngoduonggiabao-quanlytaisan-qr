@@ -37,6 +37,16 @@ if ($hanhDong === 'tra_cuu') {
         phan_hoi_json(['thanh_cong' => false, 'loi' => 'Không tìm thấy thiết bị trong hệ thống.', 'thong_diep' => 'Không tìm thấy thiết bị trong hệ thống.'], 404);
     }
 
+    $dotKk = kiem_ke_tim_theo_id($dotId, $phongTrucId > 0 ? $phongTrucId : null);
+    if ($dotKk === null || $dotKk['trang_thai'] !== KIEM_KE_DANG_KIEM_KE) {
+        $loiDot = 'Đợt kiểm kê không tồn tại, đã kết thúc hoặc không thuộc phòng trực của bạn.';
+        phan_hoi_json(['thanh_cong' => false, 'loi' => $loiDot, 'thong_diep' => $loiDot], 404);
+    }
+    if ((int)$taiSan['phong_truc_id'] !== (int)$dotKk['phong_truc_id']) {
+        $loiTs = 'Thiết bị này thuộc phòng trực khác, không nằm trong đợt kiểm kê.';
+        phan_hoi_json(['thanh_cong' => false, 'loi' => $loiTs, 'thong_diep' => $loiTs], 422);
+    }
+
     // Tìm bản ghi chi tiết kiểm kê của tài sản này trong đợt
     $db = db();
     $stmt = $db->prepare("SELECT ct.*, ct.ket_qua AS ket_qua_kiem_ke,

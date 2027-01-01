@@ -37,6 +37,12 @@ if ($id > 0) {
     $danhSachIn = $res['danh_sach'];
 }
 
+// Nhân viên trực chỉ in tem thiết bị thuộc phòng trực của mình
+$phamVi = pham_vi_phong_truc();
+if ($phamVi !== null) {
+    $danhSachIn = array_values(array_filter($danhSachIn, static fn(array $ts): bool => (int)$ts['phong_truc_id'] === $phamVi));
+}
+
 if (empty($danhSachIn)) {
     phan_hoi_loi_404('Không có tài sản nào được chọn để in tem mã QR.');
 }

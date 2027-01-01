@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/tai-san-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/danh-muc-service.php';
 require_once __DIR__ . '/ho_tro.php';
@@ -15,6 +16,8 @@ require_once __DIR__ . '/ho_tro.php';
 echo "============================================================\n";
 echo "  BÀI THỬ 5: QUẢN LÝ TÀI SẢN & ĐỘ TƯƠNG THÍCH MÃ QR (G4)\n";
 echo "============================================================\n\n";
+
+$phongThuId = tao_phong_hoc_thu_d6();
 
 // 1. Kiểm thử lấy danh sách tài sản mẫu ban đầu
 $resDs = tai_san_danh_sach([], 1, 20);
@@ -43,7 +46,7 @@ $resThem = tai_san_luu([
     'phong_truc_id'       => 1, // D6
     'hang_san_xuat'       => 'Daikin',
     'model'               => 'FTKB25W',
-    'phong_hoc_phu_hop_id' => 1, // B31.101 (gợi ý vị trí tủ)
+    'phong_hoc_phu_hop_id' => $phongThuId, // phòng thử thuộc D6
     'pham_vi_tuong_thich' => TUONG_THICH_THEO_THIET_BI,
     'ngay_dua_vao_su_dung' => date('Y-m-d'),
     'mo_ta'               => 'Thiết bị tạo tự động để kiểm thử',
@@ -78,16 +81,16 @@ $resTrungQr = tai_san_luu([
 kiem_thu('Chặn tạo trùng Mã QR', $resTrungQr['thanh_cong'] === false);
 
 // 7. KIỂM THỬ THUẬT TOÁN TƯƠNG THÍCH PHÒNG HỌC (THEO ĐỀ BÀI)
-$phongB31_101 = phong_hoc_tim_theo_id(1); // Có Máy lạnh Daikin FTKB25W
-$phongD6_201  = phong_hoc_tim_theo_id(6); // Chỉ có Máy lạnh Panasonic CU-N9
+$phongB31_101 = phong_hoc_tim_theo_id($phongThuId); // Có Máy lạnh Daikin FTKB25W
+$phongD6_201  = phong_hoc_tim_theo_id(11); // D61.101 - chỉ có máy lạnh Panasonic CU-N9
 
 // 7.1. Tương thích theo Hãng & Model: Thiết bị Daikin FTKB25W với phòng B31.101 (CÓ máy lạnh Daikin FTKB25W)
 $kqTuongThichHopLe = tai_san_kiem_tra_tuong_thich($tsMoi, $phongB31_101);
 kiem_thu('Tương thích Hãng/Model HỢP LỆ (Daikin FTKB25W với phòng B31.101)', $kqTuongThichHopLe['tuong_thich'] === true, $kqTuongThichHopLe['ly_do']);
 
-// 7.2. Tương thích theo Hãng & Model: Thiết bị Daikin FTKB25W với phòng D61.201 (KHÔNG có Daikin)
+// 7.2. Tương thích theo Hãng & Model: Thiết bị Daikin FTKB25W với phòng D61.101 (KHÔNG có Daikin)
 $kqTuongThichKhongHopLe = tai_san_kiem_tra_tuong_thich($tsMoi, $phongD6_201);
-kiem_thu('Từ chối tương thích khi phòng không có thiết bị cùng Hãng (Daikin với phòng D61.201)', $kqTuongThichKhongHopLe['tuong_thich'] === false, $kqTuongThichKhongHopLe['ly_do']);
+kiem_thu('Từ chối tương thích khi phòng không có thiết bị cùng Hãng (Daikin với phòng D61.101)', $kqTuongThichKhongHopLe['tuong_thich'] === false, $kqTuongThichKhongHopLe['ly_do']);
 
 // 7.3. Tương thích LINH HOẠT: Cáp HDMI hoặc Máy chiếu di động dùng được cho mọi phòng
 $tsLinhHoat = tai_san_tim_theo_id(1); // MC-0001 linh hoạt
@@ -102,7 +105,7 @@ $resSua = tai_san_luu([
     'phong_truc_id'       => 1,
     'hang_san_xuat'       => 'Daikin',
     'model'               => 'FTKB35W',
-    'phong_hoc_phu_hop_id' => 2, // B31.102
+    'phong_hoc_phu_hop_id' => 6, // D61.201
     'pham_vi_tuong_thich' => TUONG_THICH_THEO_THIET_BI,
 ], $idTsTest);
 $tsDaSua = tai_san_tim_theo_id($idTsTest);

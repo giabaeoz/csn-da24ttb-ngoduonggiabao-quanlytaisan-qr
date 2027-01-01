@@ -102,6 +102,42 @@ function dang_nhap(string $tenDangNhap, string $matKhau): bool {
 }
 
 /**
+ * Đối chiếu phiên đăng nhập với bảng nhan_vien.
+ * Tài khoản đã bị khóa hoặc xóa thì gỡ khỏi phiên; vai trò, phòng trực thay đổi thì cập nhật lại.
+ */
+function phien_dong_bo_tai_khoan(): void {
+    $nguoiDung = nguoi_dung_hien_tai();
+    if ($nguoiDung === null) {
+        return;
+    }
+
+    $id = (int)($nguoiDung['id'] ?? 0);
+    $stmt = db()->prepare("SELECT nv.ho_ten, nv.so_dien_thoai, nv.vai_tro, nv.phong_truc_id, nv.dang_hoat_dong,
+                                  pt.ten_phong_truc, pt.ma_phong_truc
+                           FROM nhan_vien nv
+                           LEFT JOIN phong_truc pt ON nv.phong_truc_id = pt.id
+                           WHERE nv.id = ? LIMIT 1");
+    $stmt->bind_param('i', $id);
+    $stmt->execute();
+    $nhanVien = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$nhanVien || (int)$nhanVien['dang_hoat_dong'] !== 1) {
+        unset($_SESSION['nguoi_dung']);
+        return;
+    }
+
+    $_SESSION['nguoi_dung'] = array_merge($nguoiDung, [
+        'ho_ten'         => (string)$nhanVien['ho_ten'],
+        'so_dien_thoai'  => (string)($nhanVien['so_dien_thoai'] ?? ''),
+        'vai_tro'        => (string)$nhanVien['vai_tro'],
+        'phong_truc_id'  => $nhanVien['phong_truc_id'] !== null ? (int)$nhanVien['phong_truc_id'] : null,
+        'ten_phong_truc' => (string)($nhanVien['ten_phong_truc'] ?? ''),
+        'ma_phong_truc'  => (string)($nhanVien['ma_phong_truc'] ?? ''),
+    ]);
+}
+
+/**
  * Đăng xuất và hủy toàn bộ phiên làm việc.
  */
 function dang_xuat(): void {
@@ -145,6 +181,18 @@ function yeu_cau_dang_nhap(): array {
  */
 function tai_khoan_hien_tai(): ?array {
     return nguoi_dung_hien_tai();
+}
+
+/**
+ * Phạm vi phòng trực được xem dữ liệu: Nhân viên trực chỉ xem phòng của mình,
+ * Quản lý và Quản trị xem toàn trường (null).
+ */
+function pham_vi_phong_truc(): ?int {
+    $nguoiDung = nguoi_dung_hien_tai();
+    if ($nguoiDung === null || $nguoiDung['vai_tro'] !== VAI_TRO_NHAN_VIEN || empty($nguoiDung['phong_truc_id'])) {
+        return null;
+    }
+    return (int)$nguoiDung['phong_truc_id'];
 }
 
 /**

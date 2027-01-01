@@ -4,12 +4,15 @@
  * Bộ điều khiển trang Tra cứu, thống kê.
  * Gồm 3 tab nghiệp vụ: Mượn - trả, Điều chuyển, Kiểm kê.
  * Mỗi tab mặc định lọc theo Tuần này (có bộ chọn tuần) và hiển thị biểu đồ tương ứng.
+ * Quản lý có bộ biểu đồ nghiệp vụ chia theo phòng trực; Quản trị có thêm tab Hệ thống
+ * và chỉ xem biểu đồ ở tab đó (thong-ke-vai-tro-service.php).
  */
 
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/core/khoi-dong.php';
 require_once dirname(__DIR__) . '/app/services/thong-ke-service.php';
+require_once dirname(__DIR__) . '/app/services/thong-ke-vai-tro-service.php';
 require_once dirname(__DIR__) . '/app/services/danh-muc-service.php';
 require_once dirname(__DIR__) . '/app/services/muon-tra-service.php';
 require_once dirname(__DIR__) . '/app/services/dieu-chuyen-service.php';
@@ -30,10 +33,12 @@ if (!in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true) 
     $phongTrucFilter = $reqPt > 0 ? $reqPt : null;
 }
 
-// Mặc định mở tab Mượn - trả khi vào trang (đã bỏ tab Biểu đồ riêng)
-$tab = trim((string)($_GET['tab'] ?? 'muon-tra'));
-if (!in_array($tab, ['muon-tra', 'dieu-chuyen', 'kiem-ke'], true)) {
-    $tab = 'muon-tra';
+// Mặc định mở tab Mượn - trả khi vào trang; Quản trị mở tab Hệ thống
+$laQuanTri = $nguoiDung['vai_tro'] === VAI_TRO_QUAN_TRI;
+$cacTab = $laQuanTri ? ['he-thong', 'muon-tra', 'dieu-chuyen', 'kiem-ke'] : ['muon-tra', 'dieu-chuyen', 'kiem-ke'];
+$tab = trim((string)($_GET['tab'] ?? $cacTab[0]));
+if (!in_array($tab, $cacTab, true)) {
+    $tab = $cacTab[0];
 }
 
 // =========================================================================
@@ -428,12 +433,13 @@ if ($tab === 'muon-tra') {
 // TAB 2: ĐIỀU CHUYỂN
 // =========================================================================
 elseif ($tab === 'dieu-chuyen') {
-    $ketQuaDc = dieu_chuyen_danh_sach([
+    $boLocDc = [
         'tu_khoa'       => $tuKhoa,
         'tu_ngay'       => $tuNgay,
         'den_ngay'      => $denNgay,
         'phong_truc_id' => $phongTrucFilter ?? 0,
-    ], $trang, $soMoiTrang);
+    ];
+    $ketQuaDc = dieu_chuyen_danh_sach($boLocDc, $trang, $soMoiTrang);
     $danhSachDc = $ketQuaDc['danh_sach'] ?? [];
     $tongSo = $ketQuaDc['tong_so'] ?? 0;
     $tongSoTrang = $ketQuaDc['tong_trang'] ?? $ketQuaDc['tong_so_trang'] ?? 1;
@@ -541,7 +547,12 @@ elseif ($tab === 'dieu-chuyen') {
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Mã phiếu', 'Ngày chuyển', 'Phòng đi', 'Phòng đến', 'Số thiết bị', 'Người tạo']);
-        foreach ($danhSachDc as $dc) {
+        // Xuất đủ mọi trang của kết quả lọc, không chỉ trang đang xem
+        $dsXuat = [];
+        for ($p = 1; $p <= (int)$tongSoTrang; $p++) {
+            $dsXuat = array_merge($dsXuat, dieu_chuyen_danh_sach($boLocDc, $p, $soMoiTrang)['danh_sach']);
+        }
+        foreach ($dsXuat as $dc) {
             fputcsv($out, [
                 $dc['ma_dieu_chuyen'] ?? '',
                 dinh_dang_ngay_gio($dc['thoi_gian_dieu_chuyen'] ?? $dc['thoi_gian_tao'] ?? null),
@@ -560,13 +571,14 @@ elseif ($tab === 'dieu-chuyen') {
 // TAB 3: KIỂM KÊ
 // =========================================================================
 elseif ($tab === 'kiem-ke') {
-    $ketQuaKk = kiem_ke_danh_sach([
+    $boLocKk = [
         'tu_khoa'       => $tuKhoa,
         'trang_thai'    => $trangThai,
         'tu_ngay'       => $tuNgay,
         'den_ngay'      => $denNgay,
         'phong_truc_id' => $phongTrucFilter ?? 0,
-    ], $trang, $soMoiTrang);
+    ];
+    $ketQuaKk = kiem_ke_danh_sach($boLocKk, $trang, $soMoiTrang);
     $danhSachKk = $ketQuaKk['danh_sach'] ?? [];
     $tongSo = $ketQuaKk['tong_so'] ?? 0;
     $tongSoTrang = $ketQuaKk['tong_trang'] ?? $ketQuaKk['tong_so_trang'] ?? 1;
@@ -668,18 +680,54 @@ elseif ($tab === 'kiem-ke') {
         echo "\xEF\xBB\xBF";
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Mã đợt', 'Tên đợt kiểm kê', 'Phòng trực', 'Ngày tạo', 'Trạng thái']);
-        foreach ($danhSachKk as $kk) {
+        // Xuất đủ mọi trang của kết quả lọc, không chỉ trang đang xem
+        $dsXuat = [];
+        for ($p = 1; $p <= (int)$tongSoTrang; $p++) {
+            $dsXuat = array_merge($dsXuat, kiem_ke_danh_sach($boLocKk, $p, $soMoiTrang)['danh_sach']);
+        }
+        foreach ($dsXuat as $kk) {
             fputcsv($out, [
                 $kk['ma_dot_kiem_ke'] ?? '',
                 $kk['ten_dot_kiem_ke'] ?? '',
                 $kk['ten_phong_truc'] ?? '-',
                 dinh_dang_ngay_gio($kk['thoi_gian_bat_dau'] ?? null),
-                $kk['trang_thai'] ?? '',
+                nhan_trang_thai_kiem_ke($kk['trang_thai'] ?? null),
             ]);
         }
         fclose($out);
         exit;
     }
+}
+
+// =========================================================================
+// THẺ SỐ LIỆU VÀ BIỂU ĐỒ RIÊNG CHO QUẢN LÝ, QUẢN TRỊ (nhân viên trực dùng bộ gốc)
+// =========================================================================
+$theVaiTro = [];
+$bieuDoVaiTro = [];
+if ($tab === 'he-thong') {
+    $theVaiTro = tk_the_he_thong();
+    $bieuDoVaiTro = tk_bieu_do_he_thong();
+} elseif ($nguoiDung['vai_tro'] === VAI_TRO_QUAN_LY) {
+    $locBieuDo = match ($tab) {
+        'muon-tra'    => ['sql' => $where, 'kieu' => $types, 'tham_so' => $params],
+        'dieu-chuyen' => ['sql' => $whereDcSql, 'kieu' => $dcTypes, 'tham_so' => $dcParams],
+        'kiem-ke'     => ['sql' => $whereKkSql, 'kieu' => $kkTypes, 'tham_so' => $kkParams],
+    };
+
+    // Sự cố lọc theo cùng phòng trực và khoảng ngày với các đợt kiểm kê
+    $locSuCo = $locBieuDo;
+    $locSuCo['sql'] = str_replace(
+        ['dk.phong_truc_id', 'dk.thoi_gian_bat_dau'],
+        ['ts.phong_truc_id', 'sc.thoi_gian_phat_hien'],
+        $locBieuDo['sql']
+    );
+    $thuHaiTamTuan = array_reverse(array_column($danhSachTuan, 'tu_ngay'));
+
+    $theVaiTro = tk_the_quan_ly($tab, $locBieuDo, $locSuCo, $phongTrucFilter);
+    $bieuDoVaiTro = [
+        ...tk_xu_huong_quan_ly($tab, $thuHaiTamTuan, $locBieuDo, $phongTrucFilter),
+        ...tk_bieu_do_quan_ly($tab, $locBieuDo, $locSuCo, $dayMocNgay, $phongTrucFilter),
+    ];
 }
 
 $tieuDeTrang = 'Tra cứu, thống kê';

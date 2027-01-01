@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 // Khởi động hệ thống trước khi xuất dữ liệu ra màn hình
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once __DIR__ . '/ho_tro.php';
 
 echo "============================================================\n";

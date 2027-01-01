@@ -301,7 +301,9 @@ function su_co_bao_cao(array $duLieu, int $nhanVienLapId, ?int $phongTrucId = nu
         // Cập nhật trạng thái tài sản theo loại sự cố
         if ($loaiSuCo === 'HU_HONG') {
             $db->execute_query("UPDATE tai_san SET tinh_trang = 'HU_HONG', trang_thai = 'BAO_TRI' WHERE id = ?", [$taiSanId]);
-        } elseif ($loaiSuCo === 'MAT' || $loaiSuCo === 'SAI_VI_TRI') {
+        } elseif ($loaiSuCo === 'MAT') {
+            $db->execute_query("UPDATE tai_san SET tinh_trang = 'MAT', trang_thai = 'NGUNG_SU_DUNG' WHERE id = ?", [$taiSanId]);
+        } elseif ($loaiSuCo === 'SAI_VI_TRI') {
             $db->execute_query("UPDATE tai_san SET trang_thai = 'NGUNG_SU_DUNG' WHERE id = ?", [$taiSanId]);
         }
 
@@ -431,13 +433,20 @@ function su_co_hoan_tat_xu_ly(int $suCoId, array $duLieu, int $nhanVienId, ?int 
     }
 
     $tinhTrangMoi = trim((string)($duLieu['tinh_trang_tai_san'] ?? 'TOT'));
-    if (!in_array($tinhTrangMoi, ['TOT', 'HU_HONG'], true)) {
+    if (!in_array($tinhTrangMoi, ['TOT', 'HU_HONG', 'MAT'], true)) {
         $tinhTrangMoi = 'TOT';
     }
 
     $trangThaiMoi = trim((string)($duLieu['trang_thai_tai_san'] ?? 'SAN_SANG'));
     if (!in_array($trangThaiMoi, ['SAN_SANG', 'BAO_TRI', 'NGUNG_SU_DUNG'], true)) {
         $trangThaiMoi = 'SAN_SANG';
+    }
+    if ($maHinhThuc === 'XAC_NHAN_MAT') {
+        $tinhTrangMoi = 'MAT';
+        $trangThaiMoi = 'NGUNG_SU_DUNG';
+    }
+    if ($trangThaiMoi === 'SAN_SANG' && $tinhTrangMoi !== 'TOT') {
+        return ['thanh_cong' => false, 'loi' => 'Chỉ thiết bị hoạt động tốt mới được đưa về trạng thái Sẵn sàng cho mượn.'];
     }
 
     $phongHocMoiId = doc_so_nguyen('phong_hoc_moi_id', 0, $duLieu);
@@ -461,7 +470,19 @@ function su_co_hoan_tat_xu_ly(int $suCoId, array $duLieu, int $nhanVienId, ?int 
             throw new RuntimeException("Bạn không có quyền xử lý sự cố của phòng trực này.");
         }
 
+        if ($sc['trang_thai'] === 'DA_XU_LY') {
+            throw new RuntimeException("Sự cố này đã được xử lý hoàn tất từ trước, không thể ghi đè kết quả.");
+        }
+
         $taiSanId = (int)$sc['tai_san_id'];
+
+        // Thiết bị còn trong phiếu mượn chưa trả thì giữ trạng thái Đang mượn thay vì Sẵn sàng
+        if ($trangThaiMoi === 'SAN_SANG') {
+            $dangMuon = $db->execute_query("SELECT id FROM chi_tiet_muon WHERE tai_san_id = ? AND thoi_gian_tra IS NULL LIMIT 1", [$taiSanId])->num_rows > 0;
+            if ($dangMuon) {
+                $trangThaiMoi = 'DANG_MUON';
+            }
+        }
 
         // Cập nhật sự cố sang DA_XU_LY, thoi_gian_xu_ly = GREATEST(NOW(), thoi_gian_phat_hien) để đảm bảo ck_su_co_thoi_gian
         $sqlUpdateSc = "UPDATE su_co_tai_san 

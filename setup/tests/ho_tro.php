@@ -43,3 +43,22 @@ function tong_ket_kiem_thu(string $tenBoKiemThu): void {
     }
 }
 
+/**
+ * Tạo phòng học thử thuộc phạm vi phòng trực D6, có thiết bị cố định giống phòng B31.101.
+ * Gọi sau register_shutdown_function() của bộ thử để phòng được xóa sau cùng.
+ */
+function tao_phong_hoc_thu_d6(): int {
+    $db = db();
+    $ma = 'D61.TEST' . rand(1000, 9999);
+    $db->execute_query("INSERT INTO phong_hoc (ma_phong, ten_phong, toa_nha, tang, thiet_bi_phong, dang_hoat_dong)
+        SELECT ?, 'Phòng học thử D6', 'D61', '1', thiet_bi_phong, 1 FROM phong_hoc WHERE ma_phong = 'B31.101'", [$ma]);
+    $id = (int)$db->insert_id;
+    register_shutdown_function(static function () use ($db, $id): void {
+        try {
+            $db->execute_query("DELETE FROM phong_hoc WHERE id = ?", [$id]);
+        } catch (Throwable $e) {
+            echo "  [CHÚ Ý] Chưa xóa được phòng học thử #$id: " . $e->getMessage() . "\n";
+        }
+    });
+    return $id;
+}

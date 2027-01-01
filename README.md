@@ -34,7 +34,7 @@ Hệ thống cung cấp giải pháp chuyển đổi số toàn diện cho công
 
 - **Ngôn ngữ lập trình:** PHP 8.2+ thuần (`declare(strict_types=1);`, MySQLi Prepared Statements, `$db->execute_query()`). Không dùng Composer, không dùng Framework cồng kềnh.
 - **Cơ sở dữ liệu:** MySQL 8.0+ (hỗ trợ ràng buộc CHECK, Generated Column `STORED`, Transaction `FOR UPDATE`).
-- **Giao diện & Trực quan hóa:** HTML5, CSS3, Bootstrap 5.3, Bootstrap Icons.
+- **Giao diện & Trực quan hóa:** HTML5, CSS3, Bootstrap 5.3, bộ biểu tượng SVG lưu cục bộ.
 - **Thư viện JavaScript cục bộ (100% Offline, không phụ thuộc CDN):**
   - `qrcode.js`: Sinh mã QR phía trình duyệt trên tem in tài sản.
   - `jsQR`: Giải mã camera luồng video trực tiếp để nhận diện mã QR.

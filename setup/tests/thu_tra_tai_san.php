@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/muon-tra-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/tai-san-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/danh-muc-service.php';
@@ -51,6 +52,8 @@ register_shutdown_function(static function () use ($db, &$nguoiMuonId, &$ts1Id, 
     }
 });
 
+$phongThuId = tao_phong_hoc_thu_d6();
+
 // 1. Chuẩn bị dữ liệu kiểm thử độc lập
 $maSvTest = 'SV_TRA_' . rand(1000, 9999);
 $resNm = nguoi_muon_luu([
@@ -88,7 +91,7 @@ $ts2Id = $resTs2['id'];
 // Tạo phiếu mượn gồm cả 2 tài sản trên
 $resMuon = muon_tao_phieu([
     'nguoi_muon_id'         => $nguoiMuonId,
-    'phong_hoc_id'          => 1, // B31.101
+    'phong_hoc_id'          => $phongThuId,
     'phong_truc_id'         => 1, // D6
     'nhan_vien_lap_id'      => 1, // Admin
     'danh_sach_tai_san_id'  => [$ts1Id, $ts2Id],

@@ -55,6 +55,9 @@ if (!defined('APP_KHOI_DONG')) {
  * @var list<int> $kkChartSoDot
  * @var array<string, mixed> $kkKetQuaDoiChieu
  * @var list<array<string, mixed>> $danhSachKk
+ * @var list<array{so: string, nhan: string, mau: string, icon: string}> $theVaiTro Thẻ số liệu riêng của Quản lý / Quản trị
+ * @var bool $laQuanTri
+ * @var list<array<string, mixed>> $bieuDoVaiTro Biểu đồ riêng của Quản lý và tab Hệ thống, rỗng ở các trường hợp còn lại
  */
 
 $tieuDeTrang = 'Tra cứu, thống kê';
@@ -84,6 +87,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
         <h1 class="tieu-de-trang mb-0">Tra cứu, thống kê</h1>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
+        <?php if ($tab !== 'he-thong'): ?>
         <a href="<?= url('thong-ke/bao-cao.php' . ($phongTrucFilter !== null ? '?phong_truc_id=' . (int)$phongTrucFilter : '')) ?>" class="btn btn-chinh">
             <?= icon('clipboard-check', 'bieu-tuong-sm') ?>
             <span>Xuất báo cáo</span>
@@ -92,6 +96,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
             <?= icon('save', 'bieu-tuong-sm') ?>
             <span>Xuất Excel</span>
         </a>
+        <?php endif; ?>
         <button type="button" class="btn btn-phu" onclick="window.print()">
             <?= icon('printer', 'bieu-tuong-sm') ?>
             <span>In báo cáo</span>
@@ -102,6 +107,12 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
 <!-- Thanh chuyển tab nghiệp vụ + Bộ lọc xem theo tuần -->
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <div class="d-flex align-items-center flex-wrap gap-2">
+        <?php if ($laQuanTri): ?>
+            <a class="btn-tab-xanh <?= $tab === 'he-thong' ? 'active' : '' ?>" href="<?= $taoUrlTab('he-thong') ?>">
+                <?= icon('layout-dashboard', 'bieu-tuong-sm') ?>
+                <span>Hệ thống</span>
+            </a>
+        <?php endif; ?>
         <a class="btn-tab-xanh <?= $tab === 'muon-tra' ? 'active' : '' ?>" href="<?= $taoUrlTab('muon-tra') ?>">
             <?= icon('repeat', 'bieu-tuong-sm') ?>
             <span>Mượn - trả</span>
@@ -116,6 +127,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
         </a>
     </div>
 
+    <?php if ($tab !== 'he-thong'): ?>
     <form method="GET" action="<?= url('thong-ke/index.php') ?>" class="m-0">
         <input type="hidden" name="tab" value="<?= e($tab) ?>">
         <?php if ($phongTrucFilter !== null && in_array($nguoiDung['vai_tro'], [VAI_TRO_QUAN_TRI, VAI_TRO_QUAN_LY], true)): ?>
@@ -142,10 +154,18 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
             </select>
         </div>
     </form>
+    <?php endif; ?>
 </div>
 
-<?php if ($tab === 'muon-tra'): ?>
+<?php if ($tab === 'he-thong'): ?>
 
+    <?php require __DIR__ . '/bieu-do-vai-tro.php'; ?>
+
+<?php elseif ($tab === 'muon-tra'): ?>
+
+    <?php if ($bieuDoVaiTro): ?>
+        <?php require __DIR__ . '/bieu-do-vai-tro.php'; ?>
+    <?php elseif (!$laQuanTri): ?>
     <!-- 4 THẺ KPI MƯỢN - TRẢ TRONG TUẦN -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-xl-3">
@@ -295,6 +315,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- BỘ LỌC CHI TIẾT MƯỢN - TRẢ -->
     <div class="the-noi-dung p-3 mb-4">
@@ -519,6 +540,9 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
 
 <?php elseif ($tab === 'dieu-chuyen'): ?>
 
+    <?php if ($bieuDoVaiTro): ?>
+        <?php require __DIR__ . '/bieu-do-vai-tro.php'; ?>
+    <?php elseif (!$laQuanTri): ?>
     <!-- 4 THẺ KPI ĐIỀU CHUYỂN TRONG TUẦN -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-xl-3">
@@ -607,6 +631,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- BỘ LỌC CHI TIẾT ĐIỀU CHUYỂN -->
     <div class="the-noi-dung p-3 mb-4">
@@ -689,6 +714,9 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
 
 <?php elseif ($tab === 'kiem-ke'): ?>
 
+    <?php if ($bieuDoVaiTro): ?>
+        <?php require __DIR__ . '/bieu-do-vai-tro.php'; ?>
+    <?php elseif (!$laQuanTri): ?>
     <!-- 4 THẺ KPI KIỂM KÊ TRONG TUẦN -->
     <div class="row g-3 mb-4">
         <div class="col-12 col-sm-6 col-xl-3">
@@ -808,6 +836,7 @@ $taoUrlTab = static function (string $tenTab) use ($thamSoChuyenTab): string {
             </div>
         </div>
     </div>
+    <?php endif; ?>
 
     <!-- BỘ LỌC CHI TIẾT KIỂM KÊ -->
     <div class="the-noi-dung p-3 mb-4">
@@ -946,6 +975,9 @@ $duLieuBieuDoJs = [
     <?= json_encode($duLieuBieuDoJs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>
 </script>
 <script src="<?= url('assets/vendor/chartjs/chart.umd.min.js') ?>"></script>
+<?php if ($bieuDoVaiTro): ?>
+<script src="<?= url('assets/js/bieu-do-vai-tro.js?v=' . @filemtime(dirname(__DIR__, 3) . '/assets/js/bieu-do-vai-tro.js')) ?>"></script>
+<?php endif; ?>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         if (typeof Chart === 'undefined') return;

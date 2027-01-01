@@ -503,7 +503,7 @@ function nguoi_muon_luu_khi_muon(array $duLieu): array {
 }
 
 /**
- * Xóa hồ sơ người mượn (tự động giải phóng thiết bị đang mượn nếu có và dọn lịch sử phiếu mượn liên kết).
+ * Xóa hồ sơ người mượn khi chưa phát sinh phiếu mượn nào (giữ nguyên lịch sử truy vết).
  */
 function nguoi_muon_xoa(int $id): array {
     $db = db();
@@ -511,45 +511,23 @@ function nguoi_muon_xoa(int $id): array {
         return ['thanh_cong' => false, 'loi' => 'ID người mượn không hợp lệ.'];
     }
 
-    $db->begin_transaction();
+    $stmtDem = $db->prepare("SELECT COUNT(*) FROM phieu_muon WHERE nguoi_muon_id = ?");
+    $stmtDem->bind_param('i', $id);
+    $stmtDem->execute();
+    $soPhieu = (int)$stmtDem->get_result()->fetch_row()[0];
+    $stmtDem->close();
+    if ($soPhieu > 0) {
+        return ['thanh_cong' => false, 'loi' => "Không thể xóa người mượn này vì đã có $soPhieu phiếu mượn trong lịch sử."];
+    }
+
     try {
-        // 1. Hoàn trả trạng thái SAN_SANG cho các thiết bị người này đang mượn chưa trả (nếu có)
-        $sqlTs = "UPDATE tai_san ts
-                  JOIN chi_tiet_muon ctm ON ctm.tai_san_id = ts.id
-                  JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
-                  SET ts.trang_thai = 'SAN_SANG', ts.phong_hoc_hien_tai_id = NULL
-                  WHERE pm.nguoi_muon_id = ? AND ctm.thoi_gian_tra IS NULL";
-        $stmtTs = $db->prepare($sqlTs);
-        $stmtTs->bind_param('i', $id);
-        $stmtTs->execute();
-        $stmtTs->close();
-
-        // 2. Xóa chi tiết mượn thuộc các phiếu mượn của người này
-        $sqlCtm = "DELETE ctm FROM chi_tiet_muon ctm
-                   JOIN phieu_muon pm ON ctm.phieu_muon_id = pm.id
-                   WHERE pm.nguoi_muon_id = ?";
-        $stmtCtm = $db->prepare($sqlCtm);
-        $stmtCtm->bind_param('i', $id);
-        $stmtCtm->execute();
-        $stmtCtm->close();
-
-        // 3. Xóa các phiếu mượn của người này
-        $stmtPm = $db->prepare("DELETE FROM phieu_muon WHERE nguoi_muon_id = ?");
-        $stmtPm->bind_param('i', $id);
-        $stmtPm->execute();
-        $stmtPm->close();
-
-        // 4. Xóa hồ sơ người mượn
         $stmt = $db->prepare("DELETE FROM nguoi_muon WHERE id = ?");
         $stmt->bind_param('i', $id);
         $stmt->execute();
         $stmt->close();
-
-        $db->commit();
         return ['thanh_cong' => true, 'loi' => ''];
-    } catch (Throwable $e) {
-        $db->rollback();
-        return ['thanh_cong' => false, 'loi' => 'Không thể xóa hồ sơ người mượn: ' . $e->getMessage()];
+    } catch (mysqli_sql_exception $e) {
+        return ['thanh_cong' => false, 'loi' => 'Không thể xóa hồ sơ người mượn vì đang có dữ liệu liên kết.'];
     }
 }
 

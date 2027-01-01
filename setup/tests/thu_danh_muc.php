@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/danh-muc-service.php';
 require_once __DIR__ . '/ho_tro.php';
 
@@ -94,8 +95,10 @@ kiem_thu('Chặn tạo trùng mã phòng học', $resTrungPh['thanh_cong'] === f
 $resXoaPh = phong_hoc_xoa($idPhTest);
 kiem_thu('Xóa phòng học test khi chưa có tài sản liên kết', $resXoaPh['thanh_cong'] === true);
 
-// Kiểm tra chặn xóa phòng học B31.101 (đang có thiết bị gán nhãn)
+// Kiểm tra chặn xóa phòng học đang có thiết bị gán nhãn
+db()->query("UPDATE tai_san SET phong_hoc_phu_hop_id = 1 WHERE id = 1");
 $resXoaB31 = phong_hoc_xoa(1);
+db()->query("UPDATE tai_san SET phong_hoc_phu_hop_id = NULL WHERE id = 1");
 kiem_thu('Chặn xóa phòng học B31.101 do đang liên kết tài sản', $resXoaB31['thanh_cong'] === false, $resXoaB31['loi']);
 
 // -------------------------------------------------------------

@@ -13,7 +13,8 @@ yeu_cau_quyen('xem_danh_sach_tai_san');
 $id = doc_so_nguyen('id', 0, $_GET);
 $taiSan = tai_san_tim_theo_id($id);
 
-if ($taiSan === null) {
+$phamVi = pham_vi_phong_truc();
+if ($taiSan === null || ($phamVi !== null && (int)$taiSan['phong_truc_id'] !== $phamVi)) {
     phan_hoi_loi_404('Không tìm thấy thiết bị yêu cầu.');
 }
 

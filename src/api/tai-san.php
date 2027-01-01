@@ -28,7 +28,8 @@ if ($maQr !== '') {
     $taiSan = tai_san_tim_theo_id($id);
 }
 
-if ($taiSan === null) {
+$phamVi = pham_vi_phong_truc();
+if ($taiSan === null || ($phamVi !== null && (int)$taiSan['phong_truc_id'] !== $phamVi)) {
     phan_hoi_json([
         'thanh_cong' => false,
         'loi'        => 'Không tìm thấy tài sản trong hệ thống.',

@@ -812,8 +812,9 @@ function muon_danh_sach(array $boLoc = [], int $trang = 1, int $soMoiTrang = 15)
  * @param int $id ID phiếu mượn
  * @return array|null
  */
-function muon_tim_theo_id(int $id): ?array {
+function muon_tim_theo_id(int $id, ?int $phongTrucId = null): ?array {
     $db = db();
+    $locPhongTruc = ($phongTrucId !== null && $phongTrucId > 0) ? ' AND pm.phong_truc_id = ' . $phongTrucId : '';
     $cotEmail = (function_exists('nguoi_muon_co_cot_email') && nguoi_muon_co_cot_email()) ? ', nm.email' : '';
     $sql = "SELECT pm.*,
                    pm.ma_phieu_muon AS ma_phieu,
@@ -828,7 +829,7 @@ function muon_tim_theo_id(int $id): ?array {
             JOIN phong_hoc ph ON pm.phong_hoc_id = ph.id
             JOIN phong_truc pt ON pm.phong_truc_id = pt.id
             JOIN nhan_vien nv ON pm.nhan_vien_lap_id = nv.id
-            WHERE pm.id = ?
+            WHERE pm.id = ?{$locPhongTruc}
             LIMIT 1";
 
     $stmt = $db->prepare($sql);

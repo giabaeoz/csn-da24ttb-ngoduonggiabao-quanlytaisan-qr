@@ -149,8 +149,7 @@ Nghiệp vụ chuyển dịch thiết bị giữa các phòng học khi có nhu 
 5. **Điều kiện tài sản được điều chuyển:**
    - Thuộc phòng trực của nhân viên.
    - Vị trí hiện tại phải đúng là phòng học nguồn: `tai_san.phong_hoc_hien_tai_id == phong_hoc_di_id`.
-   - Tình trạng và trạng thái: `trang_thai = 'SAN_SANG'` và `tinh_trang = 'TOT'`.
-   - Không có phiếu mượn chưa trả.
+   - Tình trạng và trạng thái: `trang_thai` là `SAN_SANG` hoặc `DANG_MUON` (thiết bị đang mượn được chuyển phòng, phiếu mượn giữ nguyên) và `tinh_trang = 'TOT'`.
    - Tương thích với phòng học đích (`transfer_asset_compatible`).
 6. **Thực thi:**
    - Sinh mã điều chuyển `DC-YYYYMMDD-XXXXXXXX`.

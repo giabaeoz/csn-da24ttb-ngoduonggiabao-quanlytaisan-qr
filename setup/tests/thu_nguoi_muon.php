@@ -7,12 +7,26 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/nguoi-muon-service.php';
 require_once __DIR__ . '/ho_tro.php';
 
 echo "============================================================\n";
 echo "  BÀI THỬ 4: QUẢN LÝ HỒ SƠ NGƯỜI MƯỢN & TRA CỨU NHANH (G3)\n";
 echo "============================================================\n\n";
+
+// Tạo sẵn 5 hồ sơ để không phụ thuộc dữ liệu mẫu
+$dsHoSoThu = [
+    ['110124001', 'Nguyễn Văn An', 'SINH_VIEN', '0912345671'],
+    ['GV001', 'Nguyễn Ngọc Đan Thanh', 'GIANG_VIEN', '0912345672'],
+    ['TEST_HS3', 'Hồ sơ thử 3', 'SINH_VIEN', '0912345673'],
+    ['TEST_HS4', 'Hồ sơ thử 4', 'SINH_VIEN', '0912345674'],
+    ['TEST_HS5', 'Hồ sơ thử 5', 'SINH_VIEN', '0912345675'],
+];
+$idHoSoThu = [];
+foreach ($dsHoSoThu as [$ms, $ten, $loaiNm, $sdtNm]) {
+    $idHoSoThu[] = (int)nguoi_muon_luu(['ma_so_truong' => $ms, 'ho_ten' => $ten, 'loai_nguoi_muon' => $loaiNm, 'so_dien_thoai' => $sdtNm])['id'];
+}
 
 // 1. Kiểm thử lấy danh sách và phân trang
 $resDs = nguoi_muon_danh_sach([], 1, 10);
@@ -91,9 +105,16 @@ kiem_thu(
 $lichSu = nguoi_muon_lich_su_muon($idNmTest);
 kiem_thu('Truy vấn lịch sử mượn trả (người mới tạo có 0 lượt)', is_array($lichSu) && count($lichSu) === 0);
 
-// 10. Xóa người mượn test
+// 10. Chặn xóa khi đã có phiếu mượn, cho xóa khi chưa có
+db()->execute_query("INSERT INTO phieu_muon (ma_phieu_muon, nguoi_muon_id, phong_hoc_id, phong_truc_id, nhan_vien_lap_id, han_tra) VALUES (?, ?, 1, 1, 1, DATE_ADD(NOW(), INTERVAL 1 DAY))", ['PM-TEST-' . $idNmTest, $idNmTest]);
+kiem_thu('Chặn xóa người mượn đã có phiếu mượn', nguoi_muon_xoa($idNmTest)['thanh_cong'] === false && nguoi_muon_tim_theo_id($idNmTest) !== null);
+db()->execute_query("DELETE FROM phieu_muon WHERE nguoi_muon_id = ?", [$idNmTest]);
 $resXoa = nguoi_muon_xoa($idNmTest);
 kiem_thu('Xóa người mượn an toàn khi chưa phát sinh giao dịch', $resXoa['thanh_cong'] === true);
+
+foreach (array_filter($idHoSoThu) as $idHs) {
+    nguoi_muon_xoa($idHs);
+}
 
 // Tổng kết
 tong_ket_kiem_thu('Quản lý Người mượn (G3)');

@@ -24,6 +24,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/kiem-ke-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/muon-tra-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/dieu-chuyen-service.php';

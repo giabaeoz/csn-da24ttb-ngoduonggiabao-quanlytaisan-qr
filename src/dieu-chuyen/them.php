@@ -36,7 +36,10 @@ $duLieu = [
 ];
 
 if (la_post()) {
-    kiem_tra_csrf();
+    if (!csrf_kiem_tra()) {
+        dat_thong_bao('nguy_hiem', 'Phiên làm việc bảo mật đã hết hạn. Vui lòng thử lại.');
+        chuyen_huong('dieu-chuyen/them.php');
+    }
 
     if ($dangKiemKe) {
         dat_thong_bao('nguy_hiem', 'Phòng trực hiện đang có đợt kiểm kê tài sản đang diễn ra. Hoạt động điều chuyển tạm thời bị khóa.');

@@ -217,7 +217,7 @@ $viTriKetThuc = ($trang - 1) * 15 + count($danhSachTaiSan);
                                 <td class="text-nowrap">
                                     <button type="button" class="btn btn-sm btn-phu font-monospace fw-bold py-1 px-2 text-nowrap"
                                         title="Bấm để xem mã QR của <?= e($ts['ma_tai_san']) ?>"
-                                        onclick="xemQrModal('<?= e($ts['ma_tai_san']) ?>', '<?= e($ts['ten_tai_san']) ?>', '<?= url('tai-san/in-qr.php?id=' . (int)$ts['id']) ?>')">
+                                        onclick='xemQrModal(<?= json_encode((string)$ts['ma_tai_san'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>, <?= json_encode((string)$ts['ten_tai_san'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>, "<?= url('tai-san/in-qr.php?id=' . (int)$ts['id']) ?>")'>
                                         <?= icon('qr-code', 'bieu-tuong-sm') ?>
                                         <span><?= e($ts['ma_tai_san']) ?></span>
                                     </button>

@@ -165,11 +165,11 @@ require dirname(__DIR__) . '/layout/dau-trang.php';
                                         $coTheXoaPh = (int)$ph['so_tai_san_hien_tai'] === 0 && (int)$ph['so_tai_san_gan_nhan'] === 0;
                                         ?>
                                         <button type="button" class="btn-bieu-tuong" title="Xem"
-                                            onclick='xemChiTietNhanh(<?= json_encode("Phòng học: " . ($ph["ma_phong"] ?? "")) ?>, <?= json_encode($chiTietPh, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                            onclick='xemChiTietNhanh(<?= json_encode("Phòng học: " . ($ph["ma_phong"] ?? ""), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>, <?= json_encode($chiTietPh, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                             <?= icon('eye') ?>
                                         </button>
                                         <button type="button" class="btn-bieu-tuong" title="Sửa"
-                                            onclick='moModalSua(<?= json_encode($ph, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                            onclick='moModalSua(<?= json_encode($ph, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                                             <?= icon('pencil') ?>
                                         </button>
 

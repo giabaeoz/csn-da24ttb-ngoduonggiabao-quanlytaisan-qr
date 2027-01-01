@@ -129,6 +129,16 @@ function phong_truc_xoa(int $id): array {
         return ['thanh_cong' => false, 'loi' => "Không thể xóa phòng trực này vì đang quản lý $soTs tài sản. Bạn có thể chọn tắt hoạt động thay vì xóa."];
     }
 
+    // 3. Kiểm tra lịch sử phiếu mượn và đợt kiểm kê
+    $checkLs = $db->prepare("SELECT (SELECT COUNT(*) FROM phieu_muon WHERE phong_truc_id = ?) + (SELECT COUNT(*) FROM dot_kiem_ke WHERE phong_truc_id = ?)");
+    $checkLs->bind_param('ii', $id, $id);
+    $checkLs->execute();
+    $soLs = (int)$checkLs->get_result()->fetch_row()[0];
+    $checkLs->close();
+    if ($soLs > 0) {
+        return ['thanh_cong' => false, 'loi' => "Không thể xóa phòng trực này vì đã có $soLs phiếu mượn hoặc đợt kiểm kê trong lịch sử. Bạn có thể chọn tắt hoạt động thay vì xóa."];
+    }
+
     $stmt = $db->prepare("DELETE FROM phong_truc WHERE id = ?");
     $stmt->bind_param('i', $id);
     $stmt->execute();
@@ -425,6 +435,17 @@ function phong_hoc_xoa(int $id): array {
     $checkPm->close();
     if ($soPm > 0) {
         return ['thanh_cong' => false, 'loi' => "Không thể xóa phòng học này vì đã có $soPm giao dịch mượn tài sản trong lịch sử truy vết."];
+    }
+
+    // 3. Kiểm tra lịch sử điều chuyển và kiểm kê
+    $checkLs = $db->prepare("SELECT (SELECT COUNT(*) FROM phieu_dieu_chuyen WHERE phong_hoc_di_id = ? OR phong_hoc_den_id = ?)
+                                  + (SELECT COUNT(*) FROM chi_tiet_kiem_ke WHERE phong_hoc_so_sach_id = ? OR phong_hoc_thuc_te_id = ?)");
+    $checkLs->bind_param('iiii', $id, $id, $id, $id);
+    $checkLs->execute();
+    $soLs = (int)$checkLs->get_result()->fetch_row()[0];
+    $checkLs->close();
+    if ($soLs > 0) {
+        return ['thanh_cong' => false, 'loi' => "Không thể xóa phòng học này vì đã có $soLs bản ghi điều chuyển hoặc kiểm kê trong lịch sử. Bạn có thể chọn tắt hoạt động để tạm ẩn."];
     }
 
     $stmt = $db->prepare("DELETE FROM phong_hoc WHERE id = ?");

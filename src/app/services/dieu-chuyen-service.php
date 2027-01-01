@@ -244,7 +244,7 @@ function dieu_chuyen_tim_theo_id(int $id, ?int $phongTrucId = null): ?array
  * @param string $maDieuChuyen Mã phiếu điều chuyển (DC-YYYYMMDD-XXXXXXXX)
  * @return array|null Dữ liệu phiếu
  */
-function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array
+function dieu_chuyen_tim_theo_ma(string $maDieuChuyen, ?int $phongTrucId = null): ?array
 {
     $maDieuChuyen = trim($maDieuChuyen);
     if ($maDieuChuyen === '') {
@@ -260,7 +260,7 @@ function dieu_chuyen_tim_theo_ma(string $maDieuChuyen): ?array
     if (!$row) {
         return null;
     }
-    return dieu_chuyen_tim_theo_id((int)$row['id']);
+    return dieu_chuyen_tim_theo_id((int)$row['id'], $phongTrucId);
 }
 
 /**

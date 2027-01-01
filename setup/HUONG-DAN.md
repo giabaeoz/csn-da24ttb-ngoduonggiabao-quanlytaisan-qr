@@ -13,7 +13,7 @@ Chỉ cần máy tính đã cài đặt **Docker Desktop**, mở PowerShell tạ
 docker compose -f docker/docker-compose.yml up -d
 ```
 
-- **Hệ thống Web:** [http://localhost:8088](http://localhost:8088)
+- **Hệ thống Web:** [http://localhost:8080](http://localhost:8080)
 - **phpMyAdmin:** [http://localhost:8081](http://localhost:8081)
 - **Tài khoản đăng nhập có sẵn:**
   - `admin` / `admin123` (Quản trị viên)
@@ -197,7 +197,7 @@ Mở trình duyệt truy cập:
 
 ### 5.3. Phân hệ Điều chuyển thiết bị
 - Chuyển thiết bị giữa hai phòng học (`phong_hoc_di` ➔ `phong_hoc_den`).
-- Thiết bị phải đang nằm ở phòng học đi, sẵn sàng, tình trạng tốt, phù hợp cấu hình thiết bị cố định tại phòng đến.
+- Thiết bị phải đang nằm ở phòng học đi, sẵn sàng hoặc đang mượn tại phòng đó, tình trạng tốt, phù hợp cấu hình thiết bị cố định tại phòng đến.
 - Bắt buộc nhập lý do điều chuyển và tick xác nhận cam kết kiểm tra tương thích.
 - Phiếu điều chuyển sinh mã `DC-YYYYMMDD-XXXXXXXX`, lưu trữ lịch sử để truy vết luân chuyển.
 
@@ -237,7 +237,7 @@ Mở trình duyệt truy cập:
 ---
 
 ### 5.7. Nhắc trả thiết bị quá hạn qua SMS & Email
-- **Phạm vi duy nhất:** chỉ nhắc phiếu `DANG_MUON` có `han_tra < NOW()`. Không gửi SMS/Email khi lập phiếu, trả, điều chuyển, kiểm kê.
+- **Phạm vi:** chỉ nhắc phiếu `DANG_MUON` có `han_tra < NOW()`. Không gửi SMS/Email khi trả, điều chuyển, kiểm kê. Riêng khi lập phiếu mượn, hệ thống gửi email xác nhận kèm mã QR phiếu nếu kênh email đang bật và người mượn có email.
 - **Bật tính năng:** sao chép mục `'sms'` và/hoặc `'email'` từ `src/app/config/config.example.php` sang `config.local.php`. Thiếu mục nào thì kênh đó mặc định **tắt**. Mặc định SMS dùng `nha_cung_cap = 'mo_phong'` (không gửi thật, chỉ ghi nhật ký); Email dùng PHPMailer qua SMTP (mặc định tắt, mật khẩu ứng dụng Gmail chỉ điền trong `config.local.php`).
 - **Thao tác:** Nhân viên phòng trực bấm **Nhắc** ở dòng phiếu quá hạn hoặc **Nhắc tất cả quá hạn** trong trang Lịch sử mượn - trả. Lịch sử nhắc theo từng kênh xem ở trang chi tiết phiếu.
 - **Giới hạn chung:** mỗi phiếu tối đa 3 lượt nhắc, cách nhau 24 giờ, chỉ gửi 07:00 - 21:00, tối đa 20 phiếu mỗi lô. Một lượt nhắc (có ít nhất 1 kênh gửi thành công) được tính là 1 lần cho cả hai kênh.
@@ -283,6 +283,16 @@ ALTER TABLE nguoi_muon ADD COLUMN email VARCHAR(100) NULL AFTER so_dien_thoai;
 
 ---
 
+### 5.9. Chạy bộ kiểm thử tự động (chỉ chạy trên CSDL thử)
+Bộ kiểm thử thêm, sửa, xóa dữ liệu thật trong CSDL đang kết nối, vì vậy nó từ chối chạy nếu tên CSDL không có chữ `thu` hoặc `test`. Tạo CSDL thử `qlts_thu` rồi chạy trong Docker:
+
+```powershell
+docker exec qlts-db sh -c 'export MYSQL_PWD=$MYSQL_ROOT_PASSWORD; mysql -uroot -e \"DROP DATABASE IF EXISTS qlts_thu; CREATE DATABASE qlts_thu CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci\"; cat /docker-entrypoint-initdb.d/0*.sql | sed s/dacsn_qlts_qr/qlts_thu/g | mysql -uroot --default-character-set=utf8mb4 qlts_thu'
+docker exec -e DB_DATABASE=qlts_thu qlts-web php setup/tests/chay_tat_ca.php
+```
+
+---
+
 ## 6. HƯỚNG DẪN DÀNH CHO SINH VIÊN BẢO VỆ ĐỒ ÁN
 
 Khi bảo vệ trước Hội đồng chấm Đồ án Cơ sở ngành, giảng viên thường tập trung vào các câu hỏi kỹ thuật và kiến trúc:
@@ -300,8 +310,8 @@ Khi bảo vệ trước Hội đồng chấm Đồ án Cơ sở ngành, giảng 
 > **Trả lời:** Toàn bộ hệ thống áp dụng cấu trúc 4 bước nghiêm ngặt trên mỗi trang:
 > 1. *Kiểm tra phân quyền:* Gọi `yeu_cau_quyen(...)` kiểm tra RBAC.
 > 2. *Xử lý POST (PRG Pattern):* Kiểm tra CSRF token, gọi Service tương ứng để xử lý CSDL trong transaction, sau đó chuyển hướng `chuyen_huong(...)` để tránh F5 gửi lại form.
-> 3. *Chuẩn bị dữ liệu hiển thị:* Gọi các hàm đọc dữ liệu từ Service, hoàn toàn không viết câu lệnh SQL trong Controller.
-> 4. *Hiển thị View:* Gọi `hien_thi(...)` nạp View HTML, View chỉ việc lặp và in dữ liệu qua hàm bảo vệ XSS `e()`.
+> 3. *Chuẩn bị dữ liệu hiển thị:* Phần lớn dữ liệu đọc qua các hàm trong Service; một số trang tổng hợp như thống kê và chi tiết tài sản có truy vấn đọc ngay trong Controller.
+> 4. *Hiển thị View:* Dùng `require` nạp tệp View HTML, View chỉ việc lặp và in dữ liệu qua hàm bảo vệ XSS `e()`.
 
 ---
 

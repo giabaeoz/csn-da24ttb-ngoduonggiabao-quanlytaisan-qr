@@ -58,7 +58,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         } else {
             $thongBaoLoi = $ketQua['loi'];
             // Tải lại phiếu để người dùng tiếp tục thao tác
-            $phieuHienTai = muon_tim_theo_id((int)($_POST['phieu_muon_id'] ?? 0));
+            $phieuHienTai = muon_tim_theo_id((int)($_POST['phieu_muon_id'] ?? 0), pham_vi_phong_truc());
         }
     }
 }
@@ -69,7 +69,7 @@ $maPhieuCanTim = trim((string)($_GET['ma_phieu'] ?? ''));
 $tuKhoaCanTim = trim((string)($_GET['tu_khoa'] ?? $_GET['ma_qr'] ?? ''));
 
 if ($idCanTim > 0 && $phieuHienTai === null) {
-    $phieuHienTai = muon_tim_theo_id($idCanTim);
+    $phieuHienTai = muon_tim_theo_id($idCanTim, pham_vi_phong_truc());
     if ($phieuHienTai === null) {
         $thongBaoLoiTimKiem = "Không tìm thấy phiếu mượn có ID #$idCanTim trong hệ thống.";
     } elseif ($phieuHienTai['trang_thai'] !== PHIEU_MUON_DANG_MUON) {

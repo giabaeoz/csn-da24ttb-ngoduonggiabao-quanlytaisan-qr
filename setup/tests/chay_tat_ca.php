@@ -19,6 +19,7 @@ echo "  HỆ THỐNG KIỂM THỬ TỰ ĐỘNG TOÀN DIỆN (CHAY_TAT_CA.PHP)\n"
 echo "============================================================\n";
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 $canResetDb = in_array('--reset-db', $argv ?? [], true);
 if ($canResetDb) {
     $sqlMauDau = file_get_contents(dirname(__DIR__) . '/du_lieu_mau.sql');

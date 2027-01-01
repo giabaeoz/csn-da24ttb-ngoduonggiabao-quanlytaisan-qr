@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/src/app/core/khoi-dong.php';
+require_once __DIR__ . '/chot_an_toan.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/sms-service.php';
 require_once dirname(__DIR__, 2) . '/src/app/services/nguoi-muon-service.php';
 require_once __DIR__ . '/ho_tro.php';
